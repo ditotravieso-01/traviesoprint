@@ -9,7 +9,10 @@ APP_USER="travieso"
 APP_DIR="/opt/${APP_NAME}"
 SERVICE_NAME="traviesoprint"
 VENV="${APP_DIR}/venv"
+
+# Colores
 GREEN='\033[0;32m'; YELLOW='\033[1;33m'; BLUE='\033[0;34m'; RED='\033[0;31m'; NC='\033[0m'
+
 log() { echo -e "${BLUE}[DEPLOY]${NC} $*"; }
 ok()  { echo -e "${GREEN}[  OK  ]${NC} $*"; }
 warn(){ echo -e "${YELLOW}[ WARN ]${NC} $*"; }
@@ -54,18 +57,17 @@ sudo -u "${APP_USER}" "${VENV}/bin/pip" install -r "${APP_DIR}/requirements.txt"
 ok "Dependencias actualizadas."
 
 # ============================================================
-# NUEVO: Crear columnas UVJ si no existen (idempotente)
+# NUEVO: Asegurar columnas UVJ (idempotente)
 # ============================================================
 log "Asegurando columnas para papel adhesivo UVJ..."
-sudo -u "${APP_USER}" sqlite3 "${DB}" <<'SQL' || true
-ALTER TABLE productos ADD COLUMN formato VARCHAR(20) NOT NULL DEFAULT 'rollo';
-ALTER TABLE productos ADD COLUMN area_por_hoja FLOAT DEFAULT 0.0;
-ALTER TABLE productos ADD COLUMN ancho_util_hoja FLOAT DEFAULT 0.0;
-ALTER TABLE archivo_adjunto ADD COLUMN impresion_tipo VARCHAR(20) NOT NULL DEFAULT 'normal';
-SQL
-ok "Columnas UVJ listas (si ya existían, se omitieron)."
+if [ -f "${APP_DIR}/scripts/asegurar_columnas_uvj.py" ]; then
+    sudo -u "${APP_USER}" "${VENV}/bin/python" "${APP_DIR}/scripts/asegurar_columnas_uvj.py"
+    ok "Columnas UVJ aseguradas."
+else
+    warn "Script de columnas no encontrado, omitiendo."
+fi
 
-# Migraciones
+# Migraciones (Flask-Migrate)
 log "Aplicando migraciones..."
 sudo -u "${APP_USER}" bash -c "
 cd '${APP_DIR}'
