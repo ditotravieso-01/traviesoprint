@@ -320,6 +320,10 @@ class ArchivoAdjunto(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.now)
     producto_id = db.Column(db.Integer, db.ForeignKey('productos.id'), nullable=True)
     parametros_etiqueta = db.Column(db.Text, nullable=True)
+    # ---- NUEVO: tipo de impresión ----
+    impresion_tipo = db.Column(db.String(20), default='normal', nullable=False)
+    # 'normal' | 'uvj'
+    # ----------------------------------
     producto = db.relationship('Producto', backref='archivos_asociados')
 
     def to_dict(self):
@@ -461,6 +465,14 @@ class Producto(db.Model):
     tipo_rel = db.relationship('TipoProducto', back_populates='productos')
     unidad_rel = db.relationship('Unidad', back_populates='productos')
     movimientos = db.relationship('Movimiento', backref='producto', lazy='dynamic')
+    # ---- NUEVO: soporte para papel adhesivo por hojas (UVJ) ----
+    formato = db.Column(db.String(20), default='rollo', nullable=False)
+    # 'rollo' | 'hoja'
+    area_por_hoja = db.Column(db.Float, default=0.0)
+    # m² por hoja (ej. 0.44 para papel adhesivo)
+    ancho_util_hoja = db.Column(db.Float, default=0.0)
+    # ancho útil en metros (ej. 0.96 para papel adhesivo)
+    # ----------------------------------------------------------------
 
     def get_atributo(self, key, default=None):
         if self.atributos_extra:

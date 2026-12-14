@@ -368,7 +368,7 @@ def _get_form_context(form_data=None, edit=False, order=None):
     productos = Producto.query.filter(
         Producto.stock > 0,
         Producto.es_material_impresion == True,
-        Producto.largo_rollo > 0
+        db.or_(Producto.largo_rollo > 0, Producto.formato == 'hoja')
     ).order_by(Producto.nombre).all()
     productos_data = [
         {
@@ -377,7 +377,12 @@ def _get_form_context(form_data=None, edit=False, order=None):
             'stock_metros': round(p.stock_metros, 2) if p.stock_metros else 0,
             'ancho_rollo': p.ancho_rollo, 'largo_rollo': p.largo_rollo,
             'gap_panno_cm': p.gap_panno_cm if p.gap_panno_cm is not None else GAP_PAÑOS_DEFAULT_CM,
-            'es_material_impresion': p.es_material_impresion
+            'es_material_impresion': p.es_material_impresion,
+            # ===== Campos para papel adhesivo UVJ =====
+            'formato': getattr(p, 'formato', 'rollo'),
+            'area_por_hoja': getattr(p, 'area_por_hoja', 0.0),
+            'ancho_util_hoja': getattr(p, 'ancho_util_hoja', 0.0),
+            # =================================================
         }
         for p in productos
     ]
@@ -587,7 +592,19 @@ def consumir_materiales(orden_id):
         producto.stock_comprometido = producto.stock_comprometido or 0.0
         producto.stock_comprometido_metros = producto.stock_comprometido_metros or 0.0
 
-        if producto.largo_rollo and producto.largo_rollo > 0:
+        if getattr(producto, 'formato', None) == 'hoja':
+            # Papel adhesivo UVJ: consumir en hojas
+            consumo_hojas = item.cantidad_estimada or 0.0
+            if consumo_hojas <= 0:
+                return False, f"Consumo estimado cero para {producto.nombre}"
+            if producto.stock < consumo_hojas:
+                return False, f"Stock insuficiente de hojas para {producto.nombre}"
+            producto.stock -= consumo_hojas
+            producto.stock_comprometido = max(0.0, producto.stock_comprometido - consumo_hojas)
+            consumo_metros = 0.0
+            consumo_unidades = consumo_hojas
+        elif producto.largo_rollo and producto.largo_rollo > 0:
+            # Rollos: consumir en metros
             consumo_metros = item.cantidad_estimada or 0.0
             if consumo_metros <= 0:
                 return False, f"Consumo estimado cero para {producto.nombre}"
@@ -599,6 +616,7 @@ def consumir_materiales(orden_id):
             producto.stock -= consumo_unidades
             producto.stock_comprometido = max(0.0, producto.stock_comprometido - consumo_unidades)
         else:
+            # Otros productos por unidades
             consumo_unidades = item.cantidad_estimada or 0.0
             if consumo_unidades <= 0:
                 return False, f"Consumo estimado cero para {producto.nombre}"
@@ -624,20 +642,177 @@ def consumir_materiales(orden_id):
 # ==========================================
 # PROCESAR LÍNEA DE ETIQUETAS
 # ==========================================
+def _procesar_linea_etiqueta_uvj(
+    order, producto, ancho_cm, alto_cm, precio, mesa, girar, auto_girar,
+    unidad, cantidad_original, nombre_visible, order_num_para_comentario, fav_id
+):
+    """
+    UVJ (papel adhesivo por hojas): cada paño ES una hoja.
+    La orientación se elige con el MISMO criterio que la calculadora de
+    etiquetas (capacidad por m² = columnas × filas_por_m²), y luego se
+    calcula la distribución DENTRO de una hoja (ancho_util_hoja × largo_hoja).
+    Regla de negocio: 1 m² facturado = 2 hojas (2 × area_por_hoja m² reales).
+    """
+    from app.services.calculadora_etiquetas import MARGEN_CORTE_MM, MARGEN_MESA_MM
+
+    ancho_hoja = producto.ancho_util_hoja or 0.96
+    area_hoja = producto.area_por_hoja or 0.44
+    largo_hoja = area_hoja / ancho_hoja if ancho_hoja > 0 else 0.4583
+
+    util_mm = ancho_hoja * 1000.0 - 2 * MARGEN_CORTE_MM
+    largo_mm = largo_hoja * 1000.0
+    largo_1m2_mm = 1000.0 / ancho_hoja if ancho_hoja > 0 else 1041.67
+    add_mm = MARGEN_MESA_MM if mesa else 0.0
+
+    if ancho_cm <= 0 or alto_cm <= 0:
+        return None, None, None, 'Medidas de etiqueta inválidas.'
+    if util_mm <= 0 or largo_mm <= 0:
+        return None, None, None, 'La hoja no tiene área útil suficiente.'
+
+    def _lay(w_cm, h_cm):
+        cw = w_cm * 10.0 + add_mm
+        ch = h_cm * 10.0 + add_mm
+        return {
+            'cols': int(util_mm // cw) if cw > 0 else 0,
+            'filas': int(largo_mm // ch) if ch > 0 else 0,
+            'filas_m2': int(largo_1m2_mm // ch) if ch > 0 else 0,
+            'cw': cw, 'ch': ch,
+        }
+
+    lay_n = _lay(ancho_cm, alto_cm)
+    lay_g = _lay(alto_cm, ancho_cm)
+
+    if auto_girar:
+        cap_n = lay_n['cols'] * lay_n['filas_m2']
+        cap_g = lay_g['cols'] * lay_g['filas_m2']
+        chosen, rot = (lay_g, True) if cap_g > cap_n else (lay_n, False)
+    elif girar:
+        chosen, rot = lay_g, True
+    else:
+        chosen, rot = lay_n, False
+
+    cols = chosen['cols']
+    filas = chosen['filas']
+    cw = chosen['cw']
+    ch = chosen['ch']
+
+    etiq_por_hoja = cols * filas
+    if etiq_por_hoja <= 0:
+        return None, None, None, (
+            f'La etiqueta {ancho_cm}x{alto_cm} cm no cabe en una hoja '
+            f'de {ancho_hoja:.2f} x {largo_hoja:.2f} m.'
+        )
+
+    cant = float(cantidad_original or 0)
+    if cant <= 0:
+        return None, None, None, 'Cantidad inválida.'
+
+    if unidad == 'unidades':
+        hojas = max(1, math.ceil(cant / etiq_por_hoja))
+        area_facturada = round(hojas * area_hoja, 4)
+    else:
+        hojas = max(1, math.ceil(cant * 2))
+        area_facturada = round(cant, 4)
+
+    n_etiquetas = etiq_por_hoja * hojas
+    material_m2 = round(hojas * area_hoja, 4)
+    largo_total = round(hojas * largo_hoja, 4)
+
+    area_util = (util_mm / 1000.0) * largo_hoja * hojas
+    area_etiq = cols * filas * (cw / 1000.0) * (ch / 1000.0) * hojas
+    merma_op = max(0.0, area_util - area_etiq)
+    merma_pct = (merma_op / area_util * 100) if area_util > 0 else 0.0
+    merma_borde = max(0.0, (ancho_hoja - util_mm / 1000.0) * largo_hoja * hojas)
+    costo = round(round(area_facturada, 1) * precio, 2)
+
+    disponible = producto.get_stock_unidades_disponible()
+    if hojas > disponible:
+        return None, None, None, (
+            f'Stock insuficiente de "{producto.nombre}". '
+            f'Disponible: {disponible:.0f} hojas, requerido: {hojas}'
+        )
+
+    adjunto = ArchivoAdjunto(
+        orden_id=order.id, nombre_original='',
+        nombre_visible=nombre_visible or f'Etiquetas UVJ {ancho_cm}x{alto_cm} cm',
+        material=producto.nombre, ruta=None,
+        cantidad=cant, unidad=unidad, producto_id=producto.id,
+        parametros_etiqueta=json.dumps({
+            'tipo': 'etiqueta',
+            'ancho': ancho_cm, 'alto': alto_cm, 'tipo_rollo': f'{ancho_hoja:.2f}m',
+            'modo': unidad, 'cantidad': cant,
+            'precio': precio, 'mesa': mesa, 'girar': girar, 'auto_girar': auto_girar,
+            'es_rotado': rot, 'orientacion': 'girada' if rot else 'normal',
+            'filas_minimas': None,
+            'area_m2': area_facturada,
+            'etiquetas_por_m2': etiq_por_hoja * 2,
+            'costo_estimado': costo,
+            'metros_completos': hojas, 'resto_etiquetas': 0,
+            'columnas': cols, 'filas': filas,
+            'n_etiquetas': n_etiquetas,
+            'consumo_lineal': largo_total, 'consumo_base': largo_total,
+            'ancho_util_usado': ancho_hoja, 'ancho_real_usado': ancho_hoja,
+            'gap_usado_cm': 0, 'cut_largo_m': 0,
+            'n_paños': hojas,
+            'largo_gaps_m': 0, 'largo_cut_m': 0,
+            'largo_etiquetas_m': round(filas * (ch / 1000.0) * hojas, 4),
+            'largo_total_m': largo_total,
+            'material_consumido_m2': material_m2,
+            'merma_operativa_m2': round(merma_op, 4),
+            'merma_operativa_pct': round(merma_pct, 2),
+            'area_util_rollo_m2': round(area_util, 4),
+            'area_etiquetas_m2': round(area_etiq, 4),
+            'merma_borde_rollo_m2': round(merma_borde, 4),
+            'merma_total_m2': round(merma_op + merma_borde, 4),
+            'ancho_cell_usado_m': cw / 1000.0,
+            'alto_cell_usado_m': ch / 1000.0,
+            'impresion_tipo': 'uvj',
+            'hojas_necesarias': hojas,
+            'etiquetas_por_hoja': etiq_por_hoja,
+            'area_por_hoja': area_hoja,
+            'ancho_util_hoja': ancho_hoja,
+            'largo_hoja_m': round(largo_hoja, 4),
+            'fav_id': fav_id,
+        })
+    )
+
+    producto.stock_comprometido = (producto.stock_comprometido or 0) + hojas
+    op = OrdenProducto(orden_id=order.id, producto_id=producto.id, cantidad_estimada=hojas)
+    mov = Movimiento(
+        producto_id=producto.id, tipo='reserva',
+        cantidad=hojas, cantidad_metros=0.0,
+        comentario=(
+            f'Reserva UVJ para {order_num_para_comentario or "sin número"} — '
+            f'{hojas} hoja(s) × {etiq_por_hoja} etiq/hoja = {n_etiquetas} etiq · '
+            f'{"girada" if rot else "normal"} {cols}×{filas} · '
+            f'hoja {ancho_hoja:.2f}×{largo_hoja:.2f} m ({area_hoja} m²) · '
+            f'{area_facturada:.2f} m² facturados · {material_m2:.2f} m² reales'
+        ),
+        orden_id=order.id, usuario_id=current_user.id
+    )
+    return adjunto, op, mov, None
+
+
 def _procesar_linea_etiqueta(
     order, producto, ancho_cm, alto_cm, precio, mesa, girar, auto_girar,
     unidad, cantidad_original, ancho_util_override, nombre_visible,
     order_num_para_comentario, fav_id=None
 ):
+    # ===== UVJ: cálculo por hoja individual, no por metro cuadrado continuo =====
+    if getattr(producto, 'formato', None) == 'hoja':
+        return _procesar_linea_etiqueta_uvj(
+            order, producto, ancho_cm, alto_cm, precio, mesa, girar, auto_girar,
+            unidad, cantidad_original, nombre_visible, order_num_para_comentario, fav_id
+        )
+    # ===========================================================================
+
     ancho_real = producto.ancho_rollo or 1.34
     ancho_util_efectivo = ancho_util_override if ancho_util_override else ancho_real
-
     if ancho_util_efectivo > ancho_real + 0.001:
         return None, None, None, (
             f'El ancho útil ({ancho_util_efectivo:.2f} m) no puede ser mayor '
             f'que el ancho real del rollo ({ancho_real:.2f} m).'
         )
-
     from app.modulos.etiquetas import calcular_datos
     if unidad == 'unidades':
         cantidad_str_calc = str(cantidad_original) if cantidad_original else '0'
@@ -645,7 +820,6 @@ def _procesar_linea_etiqueta(
     else:
         area_str_calc = str(cantidad_original) if cantidad_original else ''
         cantidad_str_calc = ''
-
     calculo = calcular_datos(
         ancho_cm=ancho_cm, alto_cm=alto_cm, precio_m2=precio,
         mesa_activo=mesa, girar_activo=girar, auto_girar_activo=auto_girar,
@@ -654,39 +828,30 @@ def _procesar_linea_etiqueta(
     )
     if calculo['error']:
         return None, None, None, calculo['error']
-
     simData = calculo['simData']
     columnas = simData.get('columnas', 1)
-
     ancho_columna_efectivo = ancho_util_efectivo / columnas if columnas > 0 else 0
     ancho_col_m = ancho_cm / 100.0
     alto_col_m = alto_cm / 100.0
-
     if ancho_col_m > ancho_columna_efectivo:
-        es_rotado = True  # No cabe a lo ancho, obligatorio rotar
+        es_rotado = True
     elif alto_col_m > ancho_columna_efectivo:
-        es_rotado = False # No cabe a lo alto (rotado), obligatorio sin rotar
+        es_rotado = False
     else:
-        # Si ambos caben, elegimos el que esté más cerca del ancho de columna
         diff_unrotado = abs(ancho_columna_efectivo - ancho_col_m)
         diff_rotado = abs(ancho_columna_efectivo - alto_col_m)
         es_rotado = diff_rotado < diff_unrotado
-
     if es_rotado:
         alto_cell_m = (ancho_cm / 100.0) + (MARGEN_MESA_M if mesa else 0)
         ancho_cell_m = (alto_cm / 100.0) + (MARGEN_MESA_M if mesa else 0)
     else:
         alto_cell_m = (alto_cm / 100.0) + (MARGEN_MESA_M if mesa else 0)
         ancho_cell_m = (ancho_cm / 100.0) + (MARGEN_MESA_M if mesa else 0)
-
     gap_cm = producto.gap_panno_cm if producto.gap_panno_cm is not None else GAP_PAÑOS_DEFAULT_CM
-
     filas_minimas = None
     if unidad == 'unidades' and cantidad_original and columnas > 0:
         filas_minimas = math.ceil(cantidad_original / columnas)
-
     area_total_inicial = simData['areaTotal']
-
     merma_data = calcular_merma_operativa(
         area_facturada=area_total_inicial,
         ancho_util_efectivo=ancho_util_efectivo,
@@ -697,20 +862,16 @@ def _procesar_linea_etiqueta(
         columnas=columnas,
         filas_minimas=filas_minimas
     )
-
     area_total = merma_data['area_facturada_m2']
     consumo_reserva = merma_data['largo_total_m']
-
     if consumo_reserva <= 0:
         return None, None, None, 'El consumo estimado es cero.'
-
     disponible_metros = producto.get_stock_metros_disponible()
     if consumo_reserva > disponible_metros:
         return None, None, None, (
             f'Stock insuficiente para "{producto.nombre}". '
             f'Disponible: {disponible_metros:.2f} m lineales, requerido: {consumo_reserva:.2f} m'
         )
-
     etiquetas_por_m2 = columnas * merma_data['filas']
     metros_completos = 0
     resto_etiquetas = 0
@@ -720,12 +881,10 @@ def _procesar_linea_etiqueta(
         if resto > 0:
             filas_extra = math.ceil(resto / columnas)
             resto_etiquetas = int(filas_extra * columnas)
-
     if ancho_util_efectivo == int(ancho_util_efectivo):
         tipo_rollo = f'{int(ancho_util_efectivo)}m'
     else:
         tipo_rollo = f'{ancho_util_efectivo:.2f}'.rstrip('0').rstrip('.') + 'm'
-
     adjunto = ArchivoAdjunto(
         orden_id=order.id, nombre_original='',
         nombre_visible=nombre_visible or f'Etiquetas {ancho_cm}x{alto_cm} cm',
@@ -763,19 +922,17 @@ def _procesar_linea_etiqueta(
             'merma_total_m2': merma_data['merma_total_m2'],
             'ancho_cell_usado_m': ancho_cell_m,
             'alto_cell_usado_m': alto_cell_m,
+            'impresion_tipo': 'normal',
             'fav_id': fav_id,
         })
     )
-
     producto.stock_comprometido_metros = (producto.stock_comprometido_metros or 0) + consumo_reserva
     if producto.largo_rollo and producto.largo_rollo > 0:
         unidades_a_reservar = consumo_reserva / producto.largo_rollo
     else:
         unidades_a_reservar = consumo_reserva
     producto.stock_comprometido = (producto.stock_comprometido or 0) + unidades_a_reservar
-
     op = OrdenProducto(orden_id=order.id, producto_id=producto.id, cantidad_estimada=consumo_reserva)
-
     mov = Movimiento(
         producto_id=producto.id, tipo='reserva',
         cantidad=unidades_a_reservar, cantidad_metros=consumo_reserva,
@@ -791,7 +948,6 @@ def _procesar_linea_etiqueta(
         ),
         orden_id=order.id, usuario_id=current_user.id
     )
-
     return adjunto, op, mov, None
 
 # ==========================================
@@ -922,12 +1078,16 @@ def _procesar_linea_cartel(
 def _liberar_reserva(producto, cantidad_metros):
     if not producto or not cantidad_metros:
         return
-    producto.stock_comprometido_metros = max(0, (producto.stock_comprometido_metros or 0) - cantidad_metros)
-    if producto.largo_rollo and producto.largo_rollo > 0:
-        unidades_a_liberar = cantidad_metros / producto.largo_rollo
+    if getattr(producto, 'formato', None) == 'hoja':
+        # Para hojas, cantidad_metros en realidad son hojas (ver create_order/edit_order)
+        producto.stock_comprometido = max(0, (producto.stock_comprometido or 0) - cantidad_metros)
     else:
-        unidades_a_liberar = cantidad_metros
-    producto.stock_comprometido = max(0, (producto.stock_comprometido or 0) - unidades_a_liberar)
+        producto.stock_comprometido_metros = max(0, (producto.stock_comprometido_metros or 0) - cantidad_metros)
+        if producto.largo_rollo and producto.largo_rollo > 0:
+            unidades_a_liberar = cantidad_metros / producto.largo_rollo
+        else:
+            unidades_a_liberar = cantidad_metros
+        producto.stock_comprometido = max(0, (producto.stock_comprometido or 0) - unidades_a_liberar)
 
 # ==========================================
 # ACTUALIZAR FAV_ID EN PARÁMETROS EXISTENTES
@@ -1075,7 +1235,7 @@ def create_order():
                     db.session.rollback()
                     context = _get_form_context(form_data=request.form, edit=False, order=None)
                     return render_template('form_orden.html', **context)
-                if not producto.largo_rollo or producto.largo_rollo <= 0:
+                if getattr(producto, 'formato', None) != 'hoja' and (not producto.largo_rollo or producto.largo_rollo <= 0):
                     flash(f'Línea {i+1}: El producto "{producto.nombre}" no tiene largo de rollo definido.', 'danger')
                     db.session.rollback()
                     context = _get_form_context(form_data=request.form, edit=False, order=None)
@@ -1113,7 +1273,7 @@ def create_order():
                     db.session.rollback()
                     context = _get_form_context(form_data=request.form, edit=False, order=None)
                     return render_template('form_orden.html', **context)
-                if not producto.largo_rollo or producto.largo_rollo <= 0:
+                if getattr(producto, 'formato', None) != 'hoja' and (not producto.largo_rollo or producto.largo_rollo <= 0):
                     flash(f'Línea {i+1}: El producto "{producto.nombre}" no tiene largo de rollo definido.', 'danger')
                     db.session.rollback()
                     context = _get_form_context(form_data=request.form, edit=False, order=None)
@@ -1575,7 +1735,7 @@ def edit_order(order_id):
                     db.session.rollback()
                     context = _get_form_context(form_data=request.form, edit=True, order=order)
                     return render_template('form_orden.html', **context)
-                if not producto.largo_rollo or producto.largo_rollo <= 0:
+                if getattr(producto, 'formato', None) != 'hoja' and (not producto.largo_rollo or producto.largo_rollo <= 0):
                     flash(f'Línea {i+1}: El producto no tiene largo de rollo definido.', 'danger')
                     db.session.rollback()
                     context = _get_form_context(form_data=request.form, edit=True, order=order)
@@ -1613,7 +1773,7 @@ def edit_order(order_id):
                     db.session.rollback()
                     context = _get_form_context(form_data=request.form, edit=True, order=order)
                     return render_template('form_orden.html', **context)
-                if not producto.largo_rollo or producto.largo_rollo <= 0:
+                if getattr(producto, 'formato', None) != 'hoja' and (not producto.largo_rollo or producto.largo_rollo <= 0):
                     flash(f'Línea {i+1}: El producto no tiene largo de rollo definido.', 'danger')
                     db.session.rollback()
                     context = _get_form_context(form_data=request.form, edit=True, order=order)

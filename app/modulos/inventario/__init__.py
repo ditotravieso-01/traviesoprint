@@ -928,6 +928,12 @@ def crear_producto():
         es_material_impresion = request.form.get('es_material_impresion') == 'on'
         es_consumible = request.form.get('es_consumible') == 'on'
 
+        # ===== NUEVO (Fase 2): formato de hoja =====
+        formato = request.form.get('formato', 'rollo')
+        area_por_hoja = request.form.get('area_por_hoja', type=float, default=0.0)
+        ancho_util_hoja = request.form.get('ancho_util_hoja', type=float, default=0.0)
+        # ===========================================
+
         atributos_extra = {}
         if categoria_id:
             grupo = get_grupo_atributos_para_categoria(categoria_id)
@@ -978,7 +984,10 @@ def crear_producto():
             inversion_total=0.0,
             es_material_impresion=es_material_impresion,
             es_consumible=es_consumible,
-            atributos_extra=atributos_extra if atributos_extra else None
+            formato=formato,
+            area_por_hoja=area_por_hoja,
+            ancho_util_hoja=ancho_util_hoja,
+                atributos_extra=atributos_extra if atributos_extra else None
         )
         if fecha_vencimiento:
             try:
@@ -1042,6 +1051,9 @@ def editar_producto(producto_id):
         producto.merma_porcentaje = request.form.get('merma_porcentaje', type=float, default=0.0)
         producto.es_material_impresion = request.form.get('es_material_impresion') == 'on'
         producto.es_consumible = request.form.get('es_consumible') == 'on'
+        producto.formato = request.form.get('formato', 'rollo')
+        producto.area_por_hoja = request.form.get('area_por_hoja', type=float, default=0.0)
+        producto.ancho_util_hoja = request.form.get('ancho_util_hoja', type=float, default=0.0)
         fecha_vencimiento = request.form.get('fecha_vencimiento', '')
         stock_metros = request.form.get('stock_metros', type=float)
         if stock_metros is not None:
@@ -1127,6 +1139,9 @@ def duplicar_producto(producto_id):
         inversion_total=0.0,
         es_material_impresion=original.es_material_impresion,
         es_consumible=original.es_consumible,
+        formato=original.formato,
+        area_por_hoja=original.area_por_hoja,
+        ancho_util_hoja=original.ancho_util_hoja,
         atributos_extra=original.atributos_extra
     )
     db.session.add(nueva)
@@ -1239,6 +1254,8 @@ def comprar():
     if producto.largo_rollo and producto.largo_rollo > 0:
         metros_agregados = cantidad * producto.largo_rollo
         producto.stock_metros += metros_agregados
+    elif producto.formato == 'hoja':
+        metros_agregados = 0.0
     else:
         metros_agregados = cantidad_metros if cantidad_metros else cantidad
         producto.stock_metros += metros_agregados
@@ -1301,7 +1318,7 @@ def ajustar():
     cantidad = abs(diferencia)
 
     producto.stock = stock_real
-    producto.stock_metros = stock_real * (producto.largo_rollo or 1)
+    producto.stock_metros = 0.0 if producto.formato == 'hoja' else stock_real * (producto.largo_rollo or 1)
 
     movimiento = Movimiento(
         producto_id=producto.id,

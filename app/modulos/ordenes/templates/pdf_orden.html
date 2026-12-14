@@ -335,35 +335,59 @@
                     {% if tipo == 'etiqueta' %}
                         {% set _a = params.area_m2|float %}
                         {% set _p = params.precio|float %}
-                        {% set _costo = "%.1f"|format(_a * _p) %}
-                        
-                        {% set total_filas = params.filas|default(0, true)|int %}
-                        {% set cols = params.columnas|default(1, true)|int %}
-                        {% set alto_cell = params.alto_cell_usado_m|default(0.05, true)|float %}
-                        {% set ancho_util = params.ancho_util_usado|default(1.30, true)|float %}
-                        {% set filas_max = (1.0 / ancho_util / alto_cell)|int if alto_cell > 0 and ancho_util > 0 else 1 %}
-                        {% set panos_completos = (total_filas / filas_max)|int if filas_max > 0 else 0 %}
-                        {% set filas_restantes = total_filas % filas_max if filas_max > 0 else total_filas %}
-                        {% set etiq_completo = filas_max * cols %}
-                        {% set etiq_restante = filas_restantes * cols %}
-                        
-                        <span class="strong">{{ params.n_etiquetas or 0 }} etiquetas</span>
-                        
-                        {% if total_filas > filas_max %}
-                            {% if filas_restantes > 0 %}
-                                · <span class="gold">{{ panos_completos }} paño(s) de {{ etiq_completo }} + {{ etiq_restante }} en el último</span>
-                            {% else %}
-                                · <span class="gold">{{ panos_completos }} paño(s) de {{ etiq_completo }} etiq.</span>
+                        {% set _costo = "%.2f"|format(_a * _p) %}
+                        {% if params.impresion_tipo is defined and params.impresion_tipo == 'uvj' %}
+                            {% set hojas = params.hojas_necesarias|default(1, true)|int %}
+                            {% set cols = params.columnas|default(1, true)|int %}
+                            {% set filas_hoja = params.filas|default(1, true)|int %}
+                            {% set etiq_hoja = params.etiquetas_por_hoja|default(cols * filas_hoja, true)|int %}
+                            {% set es_uni = params.modo == 'unidades' %}
+                            {% set ped = params.cantidad|default(0, true)|float %}
+                            {% set filas_ult = filas_hoja %}
+                            {% if es_uni and ped > 0 and etiq_hoja > 0 and cols > 0 %}
+                                {% set resto_u = ped - (hojas - 1) * etiq_hoja %}
+                                {% set filas_ult = ((resto_u / cols)|round(0, 'ceil'))|int %}
+                                {% if filas_ult > filas_hoja %}{% set filas_ult = filas_hoja %}{% endif %}
+                                {% if filas_ult < 1 %}{% set filas_ult = 1 %}{% endif %}
                             {% endif %}
+                            {% set producidas = (hojas - 1) * etiq_hoja + filas_ult * cols if es_uni else hojas * etiq_hoja %}
+                            {{ producidas }} etiquetas
+                            · {{ hojas }} hoja{{ 's' if hojas != 1 else '' }} de {{ etiq_hoja }} etiq/hoja
+                            {% if es_uni and filas_ult < filas_hoja %}
+                                · última hoja: {{ filas_ult }} fila{{ 's' if filas_ult != 1 else '' }} ({{ filas_ult * cols }} etiq)
+                            {% endif %}
+                            <br>
+                            {{ "%.1f"|format(params.ancho|float) }}×{{ "%.1f"|format(params.alto|float) }} cm
+                            · hoja {{ "%.2f"|format(params.ancho_util_hoja|default(0.96, true)|float) }}×{{ "%.2f"|format(params.largo_hoja_m|default(0.46, true)|float) }} m
+                            · {{ "%.2f"|format(params.material_consumido_m2|default(0, true)|float) }} m² reales / {{ "%.2f"|format(_a) }} m² facturados
+                            · Costo ${{ _costo }}
+                            · Merma {{ "%.1f"|format(params.merma_operativa_pct|default(0, true)|float) }}%
                         {% else %}
-                            · <span class="gold">{{ etiq_completo }} etiq/paño</span>
+                            {% set total_filas = params.filas|default(0, true)|int %}
+                            {% set cols = params.columnas|default(1, true)|int %}
+                            {% set alto_cell = params.alto_cell_usado_m|default(0.05, true)|float %}
+                            {% set ancho_util = params.ancho_util_usado|default(1.30, true)|float %}
+                            {% set filas_max = (1.0 / ancho_util / alto_cell)|int if alto_cell > 0 and ancho_util > 0 else 1 %}
+                            {% set panos_completos = (total_filas / filas_max)|int if filas_max > 0 else 0 %}
+                            {% set filas_restantes = total_filas % filas_max if filas_max > 0 else total_filas %}
+                            {% set etiq_completo = filas_max * cols %}
+                            {% set etiq_restante = filas_restantes * cols %}
+                            {{ params.n_etiquetas or 0 }} etiquetas
+                            {% if total_filas > filas_max %}
+                                {% if filas_restantes > 0 %}
+                                    · {{ panos_completos }} paño(s) de {{ etiq_completo }} + {{ etiq_restante }} en el último
+                                {% else %}
+                                    · {{ panos_completos }} paño(s) de {{ etiq_completo }} etiq.
+                                {% endif %}
+                            {% else %}
+                                · {{ etiq_completo }} etiq/paño
+                            {% endif %}
+                            <br>
+                            {{ "%.1f"|format(params.ancho|float) }}×{{ "%.1f"|format(params.alto|float) }} cm
+                            · útil {{ "%.1f"|format(params.ancho_util_usado|float) if params.ancho_util_usado else '—' }} m
+                            · Costo ${{ _costo }}
+                            · Merma {{ "%.1f"|format(params.merma_operativa_pct|float) if params.merma_operativa_pct is defined else '0' }}%
                         {% endif %}
-                        
-                        <span class="line2">
-                            {{ "%.1f"|format(params.ancho|float) }}×{{ "%.1f"|format(params.alto|float) }} cm 
-                            · útil <span class="strong">{{ "%.1f"|format(params.ancho_util_usado|float) if params.ancho_util_usado else '—' }} m</span>
-                            · Costo <span class="strong">${{ _costo }}</span>
-                            · Merma <span class="gold">{{ "%.1f"|format(params.merma_operativa_pct|float) if params.merma_operativa_pct is defined else '0' }}%</span>
                         </span>
                     {% else %}
                         <span style="color:#b8b8c0;">—</span>

@@ -1618,11 +1618,21 @@
                                     <line x1="16" y1="17" x2="8" y2="17"></line>
                                     <polyline points="10 9 9 9 8 9"></polyline>
                                 </svg>
+                            {% if params.impresion_tipo is defined and params.impresion_tipo == 'uvj' %}
+                            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px 0;padding:10px 14px;border-radius:12px;background:linear-gradient(135deg,#faf6f0,#f5ede0);border:1.5px solid #e5d4b8;font:600 12.5px/1.4 'Inter',sans-serif;color:#78350f;">
+                                <strong>UVJ · papel adhesivo</strong>
+                                <span style="padding:3px 10px;border-radius:999px;background:rgba(16,185,129,.14);border:1.5px solid rgba(16,185,129,.4);color:#065f46;font-weight:800;">{{ params.hojas_necesarias or 0 }} hoja{{ 's' if (params.hojas_necesarias or 0) != 1 else '' }}</span>
+                                <span><strong>{{ params.etiquetas_por_hoja or 0 }}</strong> etiq/hoja ({{ params.columnas or 0 }} × {{ params.filas or 0 }})</span>
+                                <span><strong>{{ params.n_etiquetas or 0 }}</strong> etiq totales</span>
+                                <span>hoja {{ params.ancho_util_hoja|round(2) }} × {{ params.largo_hoja_m|round(2) }} m ({{ params.area_por_hoja }} m²)</span>
+                                <span><strong>{{ params.material_consumido_m2|round(2) }}</strong> m² reales / <strong>{{ params.area_m2|round(2) }}</strong> m² facturados · 1 m² = 2 hojas</span>
+                            </div>
+                            {% endif %}
                                 Vista COMERCIAL (cliente)
                             </h5>
                             <div class="panel-rows">
                                 <div class="panel-row"><span class="lbl">Área solicitada</span><span class="val">{{ params.area_m2|round(1) }} m²</span></div>
-                                <div class="panel-row"><span class="lbl">Etiquetas que caben</span><span class="val">{{ params.n_etiquetas or 0 }} ({{ params.filas or 0 }} × {{ params.columnas or 0 }})</span></div>
+                                <div class="panel-row"><span class="lbl">Etiquetas que caben</span><span class="val">{% if params.impresion_tipo is defined and params.impresion_tipo == 'uvj' %}{{ params.n_etiquetas or 0 }} ({{ params.etiquetas_por_hoja or 0 }} etiq/hoja × {{ params.hojas_necesarias or 0 }} hoja{{ 's' if (params.hojas_necesarias or 0) != 1 else '' }}){% else %}{{ params.n_etiquetas or 0 }} ({{ params.filas or 0 }} × {{ params.columnas or 0 }}){% endif %}</span></div>
                                 <div class="panel-row"><span class="lbl">Ancho útil</span><span class="val">{{ params.ancho_util_usado|round(2) }} m</span></div>                                <div class="panel-row"><span class="lbl">Orientación</span><span class="val">
                                     {% if params.auto_girar %}Inteligente{% elif params.girar %}Girada{% else %}Normal{% endif %}
                                 </span></div>
@@ -1644,7 +1654,7 @@
                             </h5>
                             <div class="panel-rows">
                                 <div class="panel-row"><span class="lbl">Ancho real del rollo</span><span class="val">{{ params.ancho_real_usado|round(2) }} m</span></div>
-                                <div class="panel-row"><span class="lbl">Paños a imprimir</span><span class="val">{{ params.n_paños or 1 }} paño{{ 's' if (params.n_paños or 1) > 1 else '' }}</span></div>
+                                <div class="panel-row"><span class="lbl">Paños a imprimir</span><span class="val">{% if params.impresion_tipo is defined and params.impresion_tipo == 'uvj' %}{{ params.hojas_necesarias or 1 }} hoja{{ 's' if (params.hojas_necesarias or 1) != 1 else '' }} ({{ params.etiquetas_por_hoja or 0 }} etiq/hoja){% else %}{{ params.n_paños or 1 }} paño{{ 's' if (params.n_paños or 1) > 1 else '' }}{% endif %}</span></div>
                                 <div class="panel-row"><span class="lbl">Largo etiquetas</span><span class="val">{{ params.largo_etiquetas_m|round(2) }} m</span></div>
                                 <div class="panel-row"><span class="lbl">+ Cut mark</span><span class="val">+ {{ params.cut_largo_m|round(2) }} m</span></div>
                                 <div class="panel-row"><span class="lbl">Largo total consumido</span><span class="val">{{ params.largo_total_m|round(2) }} m</span></div>
