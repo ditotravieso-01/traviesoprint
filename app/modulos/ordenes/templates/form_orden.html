@@ -4606,13 +4606,17 @@ if (typeof pdfjsLib !== 'undefined') {
 window.addEventListener('load', function() {
     setTimeout(function() {
         document.querySelectorAll('tr.etiquetas-params-row[data-params-id^="edit-"]').forEach(function(row) {
-            try { if (typeof calcularLinea === 'function') calcularLinea(row); } catch(e) { console.warn('[form] load-retry etiqueta', e); }
+            try {
+                if (row.querySelector('.uvj-strip') || row.querySelector('.uvj-chip') || row.querySelector('.uvj-ov')) return;
+                if (typeof calcularLinea === 'function') calcularLinea(row);
+            } catch(e) { console.warn('[form] load-retry etiqueta', e); }
         });
         document.querySelectorAll('tr.carteles-params-row[data-params-id^="edit-"]').forEach(function(row) {
             try { if (typeof calcularLineaCartel === 'function') calcularLineaCartel(row); } catch(e) { console.warn('[form] load-retry cartel', e); }
         });
     }, 900);
 });
+
 // ===== Manejar cambio de producto para papel adhesivo UVJ =====
 document.addEventListener('DOMContentLoaded', function() {
     const selectsProducto = document.querySelectorAll('select[name^="producto_"], select[name="productos_ids[]"]');
@@ -4627,7 +4631,6 @@ document.addEventListener('DOMContentLoaded', function() {
             const areaPorHoja = parseFloat(selectedOption.dataset.areaPorHoja) || 0.44;
             const anchoRollo = parseFloat(selectedOption.dataset.anchoRollo) || 1.34;
             
-            // Buscar el campo "Ancho útil (m)" asociado a esta línea
             const row = this.closest('tr') || this.closest('.linea-row');
             if (!row) return;
             
@@ -4635,20 +4638,17 @@ document.addEventListener('DOMContentLoaded', function() {
             if (!anchoUtilInput) return;
             
             if (formato === 'hoja') {
-                // Papel adhesivo: usar ancho_util_hoja y deshabilitar edición
                 anchoUtilInput.value = anchoUtilHoja;
                 anchoUtilInput.readOnly = true;
                 anchoUtilInput.style.background = '#f0f0f0';
                 anchoUtilInput.title = `Ancho útil de hoja (no editable): ${anchoUtilHoja} m`;
             } else {
-                // Rollo: usar ancho_rollo y permitir edición
                 anchoUtilInput.value = anchoRollo;
                 anchoUtilInput.readOnly = false;
                 anchoUtilInput.style.background = '';
                 anchoUtilInput.title = 'Ancho útil (editable, máx. ancho real del rollo)';
             }
             
-            // Disparar evento de cambio para que otros scripts recalculen
             anchoUtilInput.dispatchEvent(new Event('change', { bubbles: true }));
         });
     });
@@ -4656,7 +4656,7 @@ document.addEventListener('DOMContentLoaded', function() {
 // ==========
 </script>
 
-<!-- ===== UVJ v6: botones type=button (sin submit accidental) + sin zoom de rueda ===== -->
+<!-- ===== UVJ v7: fix edición 90 -> 84 ===== -->
 <style>
     .uvj-strip{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;
         padding:7px 12px;border-radius:10px;font:600 11.5px/1.35 'Inter',sans-serif;
@@ -4719,20 +4719,44 @@ document.addEventListener('DOMContentLoaded', function() {
     'use strict';
     var META = {};
     try { ({{ productos|tojson }} || []).forEach(function(p){ META[String(p.id)] = p; }); } catch(e){}
+
     var LINEAS_EDIT = [];
     {% if edit and order %}
     {% for a in order.archivos %}
+    {% set p = a.get_parametros_etiqueta() %}
     LINEAS_EDIT.push({
         sel: 'producto_{{ a.id }}',
         pid: {{ a.producto_id if a.producto_id else 'null' }},
         unidad: '{{ a.unidad or "m2" }}',
-        cant: {{ a.cantidad if a.cantidad is not none else 0 }}
+        cant: {{ a.cantidad if a.cantidad is not none else 0 }},
+        ancho: {{ (p.get('ancho', 0) if p else 0)|tojson }},
+        alto: {{ (p.get('alto', 0) if p else 0)|tojson }},
+        precio: {{ (p.get('precio', 10) if p else 10)|tojson }},
+        mesa: {{ (p.get('mesa', true) if p else true)|tojson }},
+        girar: {{ (p.get('girar', false) if p else false)|tojson }},
+        auto: {{ (p.get('auto_girar', true) if p else true)|tojson }},
+        util: {{ (p.get('ancho_util_usado', 0) if p else 0)|tojson }}
     });
     {% endfor %}
     {% endif %}
+
     var CORTE = 20, MESA = 2, PAD = 90;
 
-    function num(v){ var n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n : 0; }
+    function num(v){
+        var n = parseFloat(String(v == null ? '' : v).replace(',', '.'));
+        return isFinite(n) ? n : 0;
+    }
+
+    function valOr(el, fb){
+        if (el && el.value !== undefined && String(el.value).trim() !== '') return el.value;
+        return fb;
+    }
+
+    function chkOr(el, fb){
+        if (el) return !!el.checked;
+        return !!fb;
+    }
+
     function meta(sel){
         var o = sel.options[sel.selectedIndex];
         if (o && o.value) return META[String(o.value)] || null;
@@ -4741,6 +4765,14 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         return null;
     }
+
+    function editData(sel){
+        for (var i=0;i<LINEAS_EDIT.length;i++){
+            if (LINEAS_EDIT[i].sel === sel.name) return LINEAS_EDIT[i];
+        }
+        return null;
+    }
+
     function isHoja(m){ return !!m && m.formato === 'hoja'; }
     function mainRow(sel){ return sel.closest('tr'); }
     function panel(sel){
@@ -4753,22 +4785,79 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         return null;
     }
-    function pick(scope, sels){ for (var i=0;i<sels.length;i++){ var el = scope.querySelector(sels[i]); if (el) return el; } return null; }
+    function pick(scope, sels){
+        for (var i=0;i<sels.length;i++){
+            var el = scope.querySelector(sels[i]);
+            if (el) return el;
+        }
+        return null;
+    }
+
     function inputs(sel){
-        var p = panel(sel), r = mainRow(sel); if (!p || !r) return null;
+        var p = panel(sel), r = mainRow(sel);
+        if (!p || !r) return null;
+        var ed = editData(sel) || {};
         return {
-            p:p, r:r,
-            ancho: pick(p, ['input[name="ancho_etiqueta[]"]','input[name^="ancho_etiqueta_edit_"]']),
-            alto:  pick(p, ['input[name="alto_etiqueta[]"]','input[name^="alto_etiqueta_edit_"]']),
-            precio:pick(p, ['input[name="precio_etiqueta[]"]','input[name^="precio_etiqueta_edit_"]']),
-            util:  pick(p, ['input[name="ancho_util_override[]"]','input[name="ancho_util_override_edit[]"]']),
-            mesa:  pick(p, ['input[name="mesa_etiqueta[]"]','input[name^="mesa_etiqueta_edit_"]']),
-            girar: pick(p, ['input[name="girar_etiqueta[]"]','input[name^="girar_etiqueta_edit_"]']),
-            auto:  pick(p, ['input[name="auto_girar_etiqueta[]"]','input[name^="auto_girar_etiqueta_edit_"]']),
-            cant:  pick(r, ['input[name="cantidades[]"]','input[name^="cantidad_"]']),
-            unidad:pick(r, ['select[name="unidades[]"]','select[name^="unidad_"]'])
+            p:p,
+            r:r,
+            ed:ed,
+            ancho: pick(p, [
+                'input[name="ancho_etiqueta[]"]',
+                'input[name^="ancho_etiqueta_edit_"]',
+                'input[name^="ancho_etiqueta_edit["]',
+                'input[name*="ancho_etiqueta"]'
+            ]),
+            alto: pick(p, [
+                'input[name="alto_etiqueta[]"]',
+                'input[name^="alto_etiqueta_edit_"]',
+                'input[name^="alto_etiqueta_edit["]',
+                'input[name*="alto_etiqueta"]'
+            ]),
+            precio: pick(p, [
+                'input[name="precio_etiqueta[]"]',
+                'input[name^="precio_etiqueta_edit_"]',
+                'input[name^="precio_etiqueta_edit["]',
+                'input[name*="precio_etiqueta"]'
+            ]),
+            util: pick(p, [
+                'input[name="ancho_util_override[]"]',
+                'input[name^="ancho_util_override_edit_"]',
+                'input[name^="ancho_util_override_edit["]',
+                'input[name*="ancho_util_override"]'
+            ]),
+            mesa: pick(p, [
+                'input[type="checkbox"][name="mesa_etiqueta[]"]',
+                'input[type="checkbox"][name^="mesa_etiqueta_edit_"]',
+                'input[type="checkbox"][name^="mesa_etiqueta_edit["]',
+                'input[type="checkbox"][name*="mesa_etiqueta"]'
+            ]),
+            girar: pick(p, [
+                'input[type="checkbox"][name="girar_etiqueta[]"]',
+                'input[type="checkbox"][name^="girar_etiqueta_edit_"]',
+                'input[type="checkbox"][name^="girar_etiqueta_edit["]',
+                'input[type="checkbox"][name*="girar_etiqueta"]'
+            ]),
+            auto: pick(p, [
+                'input[type="checkbox"][name="auto_girar_etiqueta[]"]',
+                'input[type="checkbox"][name^="auto_girar_etiqueta_edit_"]',
+                'input[type="checkbox"][name^="auto_girar_etiqueta_edit["]',
+                'input[type="checkbox"][name*="auto_girar_etiqueta"]'
+            ]),
+            cant: pick(r, [
+                'input[name="cantidades[]"]',
+                'input[name^="cantidad_"]',
+                'input[name^="cantidad["]',
+                'input[name*="cantidad"]'
+            ]),
+            unidad: pick(r, [
+                'select[name="unidades[]"]',
+                'select[name^="unidad_"]',
+                'select[name^="unidad["]',
+                'select[name*="unidad"]'
+            ])
         };
     }
+
     function restoreEdit(){
         for (var i=0;i<LINEAS_EDIT.length;i++){
             var e = LINEAS_EDIT[i];
@@ -4777,7 +4866,9 @@ document.addEventListener('DOMContentLoaded', function() {
             if (!sel) continue;
             if (String(sel.value) !== String(e.pid)){
                 var has = false;
-                for (var k=0;k<sel.options.length;k++){ if (String(sel.options[k].value) === String(e.pid)){ has = true; break; } }
+                for (var k=0;k<sel.options.length;k++){
+                    if (String(sel.options[k].value) === String(e.pid)){ has = true; break; }
+                }
                 if (has){
                     sel.value = String(e.pid);
                     sel.dispatchEvent(new Event('change', { bubbles:true }));
@@ -4785,28 +4876,56 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
     }
+
     function compute(L, m){
-        var w = num(m.ancho_util_hoja) || 0.96, a = num(m.area_por_hoja) || 0.44;
-        var largo = a / w, utilMM = w*1000 - 2*CORTE, largoMM = largo*1000;
+        var ed = L.ed || {};
+
+        var w = num(m.ancho_util_hoja) || 0.96;
+        var a = num(m.area_por_hoja) || 0.44;
+        var largo = a / w;
+        var utilMM = w*1000 - 2*CORTE;
+        var largoMM = largo*1000;
         var largo1m2 = 1000 / w;
-        var aw = num(L.ancho && L.ancho.value), ah = num(L.alto && L.alto.value);
-        var add = (L.mesa && L.mesa.checked) ? MESA : 0;
+
+        var aw = num(valOr(L.ancho, ed.ancho));
+        var ah = num(valOr(L.alto, ed.alto));
+
+        var mesaFallback = (ed.mesa === undefined || ed.mesa === null) ? true : ed.mesa;
+        var add = chkOr(L.mesa, mesaFallback) ? MESA : 0;
+
         function lay(x,y){
             var cw = x*10+add, ch = y*10+add;
-            return { cols: cw>0?Math.floor(utilMM/cw):0, filas: ch>0?Math.floor(largoMM/ch):0,
-                     filM2: ch>0?Math.floor(largo1m2/ch):0, cw:cw, ch:ch };
+            return {
+                cols: cw>0?Math.floor(utilMM/cw):0,
+                filas: ch>0?Math.floor(largoMM/ch):0,
+                filM2: ch>0?Math.floor(largo1m2/ch):0,
+                cw:cw,
+                ch:ch
+            };
         }
+
+        var autoFallback = (ed.auto === undefined || ed.auto === null) ? true : ed.auto;
+        var girarFallback = (ed.girar === undefined || ed.girar === null) ? false : ed.girar;
+
+        var auto = chkOr(L.auto, autoFallback);
+        var girar = chkOr(L.girar, girarFallback);
+
         var rot=false, b;
         if (aw<=0 || ah<=0) b={cols:0,filas:0,filM2:0,cw:0,ch:0};
         else {
             var n=lay(aw,ah), g=lay(ah,aw);
-            if (L.auto && L.auto.checked){ if (g.cols*g.filM2 > n.cols*n.filM2){ b=g; rot=true; } else b=n; }
-            else if (L.girar && L.girar.checked){ b=g; rot=true; }
-            else b=n;
+            if (auto){
+                if (g.cols*g.filM2 > n.cols*n.filM2){ b=g; rot=true; }
+                else b=n;
+            } else if (girar){
+                b=g; rot=true;
+            } else b=n;
         }
+
         var etiqHoja = b.cols*b.filas;
-        var cant = num(L.cant && L.cant.value);
-        var uni = L.unidad ? L.unidad.value : 'm2';
+        var cant = num(valOr(L.cant, ed.cant));
+        var uni = (L.unidad && L.unidad.value) ? L.unidad.value : (ed.unidad || 'm2');
+
         var hojas=1, filasUlt=b.filas, nEtiq=etiqHoja, filasTot=b.filas, resto=0, areaFact=cant;
         if (etiqHoja>0 && cant>0){
             if (uni==='unidades'){
@@ -4824,21 +4943,48 @@ document.addEventListener('DOMContentLoaded', function() {
                 areaFact = cant;
             }
         }
+
         var material = hojas*a;
         var areaUtil = (utilMM/1000)*largo*hojas;
         var areaEtiq = nEtiq*(b.cw/1000)*(b.ch/1000);
         var merma = Math.max(0, areaUtil-areaEtiq);
         var pct = areaUtil>0 ? merma/areaUtil*100 : 0;
         var filasLibres = hojas*b.filas - filasTot;
-        var precio = num(L.precio && L.precio.value) || 10;
+
+        var precio = num(valOr(L.precio, ed.precio)) || 10;
         var costo = Math.round(Math.round(areaFact*10)/10*precio*100)/100;
-        return { w:w,a:a,largo:largo,utilMM:utilMM,cols:b.cols,filas:b.filas,cw:b.cw,ch:b.ch,rot:rot,
-                 etiqHoja:etiqHoja,hojas:hojas,filasUlt:filasUlt,filasTot:filasTot,filasLibres:filasLibres,
-                 resto:resto,nEtiq:nEtiq,areaFact:areaFact,material:material,merma:merma,pct:pct,
-                 costo:costo,cant:cant,uni:uni,ok:etiqHoja>0 };
+
+        return {
+            w:w,
+            a:a,
+            largo:largo,
+            utilMM:utilMM,
+            cols:b.cols,
+            filas:b.filas,
+            cw:b.cw,
+            ch:b.ch,
+            rot:rot,
+            etiqHoja:etiqHoja,
+            hojas:hojas,
+            filasUlt:filasUlt,
+            filasTot:filasTot,
+            filasLibres:filasLibres,
+            resto:resto,
+            nEtiq:nEtiq,
+            areaFact:areaFact,
+            material:material,
+            merma:merma,
+            pct:pct,
+            costo:costo,
+            cant:cant,
+            uni:uni,
+            ok:etiqHoja>0
+        };
     }
+
     function rowsEnHoja(C,i){ return (i===C.hojas-1)?C.filasUlt:C.filas; }
     function setText(el,t){ if(el && el.textContent!==t) el.textContent=t; }
+
     function statLabels(p){
         var want={'ETIQUETAS PRODUCIDAS':'prod','ÁREA SOLICITADA':'area','MATERIAL CONSUMIDO':'mat',
                   'COSTO ESTIMADO':'costo','MERMA OPERATIVA':'merma'};
@@ -4850,12 +4996,14 @@ document.addEventListener('DOMContentLoaded', function() {
         });
         return out;
     }
+
     function setStat(lbl,val,sub,color){
         if(!lbl) return;
         var k=lbl.parentElement.children;
         setText(k[1],val); setText(k[2],sub);
         if(color && k[1]) k[1].style.color=color;
     }
+
     function extraCards(p,labels,C){
         if(!labels.prod) return;
         var row=labels.prod.parentElement.parentElement;
@@ -4878,20 +5026,27 @@ document.addEventListener('DOMContentLoaded', function() {
         if(c0[1]) c0[1].style.color='#a8854f';
         if(c1[1]) c1[1].style.color='#10b981';
     }
+
     function overrideDist(p,C){
         var hdr=null;
-        p.querySelectorAll('div,span,h5,h6,p').forEach(function(el){
-            if(el.children.length) return;
-            var t=(el.textContent||'').toUpperCase();
-            if(t.indexOf('DISTRIBUCIÓN POR PAÑO')===0 || t.indexOf('DISTRIBUCION POR PANO')===0) hdr=el;
-        });
+        var all=p.querySelectorAll('div,span,h5,h6,p,b,strong');
+        for(var i=0;i<all.length;i++){
+            var el=all[i];
+            var t=(el.textContent||'').trim().toUpperCase();
+            if(t.indexOf('DISTRIBUCIÓN POR PAÑO')===0 || t.indexOf('DISTRIBUCION POR PANO')===0 || t.indexOf('DISTRIBUCIÓN POR')===0 || t.indexOf('DISTRIBUCION POR')===0){
+                if(el.children.length===0 || !hdr) hdr=el;
+                if(el.children.length===0) break;
+            }
+        }
         if(!hdr) return;
         if(hdr.dataset.uvjOrig===undefined) hdr.dataset.uvjOrig=hdr.textContent;
         setText(hdr,'DISTRIBUCIÓN POR HOJA · TOTAL '+C.nEtiq+' ETIQUETAS');
+
         var box=hdr.nextElementSibling;
         if(!box){ box=document.createElement('div'); hdr.parentElement.appendChild(box); }
         if(box.dataset.uvjOrig===undefined) box.dataset.uvjOrig=box.innerHTML;
         box.classList.add('uvj-dist');
+
         var html='';
         for(var i=0;i<C.hojas;i++){
             var rows=rowsEnHoja(C,i);
@@ -4899,17 +5054,23 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         if(box.innerHTML!==html) box.innerHTML=html;
     }
+
     function restoreDist(p){
-        p.querySelectorAll('div,span,h5,h6,p').forEach(function(el){
-            if(el.dataset && el.dataset.uvjOrig!==undefined && el.children.length===0){
-                el.textContent=el.dataset.uvjOrig; delete el.dataset.uvjOrig;
+        p.querySelectorAll('div,span,h5,h6,p,b,strong').forEach(function(el){
+            if(el.dataset && el.dataset.uvjOrig!==undefined){
+                el.textContent=el.dataset.uvjOrig;
+                delete el.dataset.uvjOrig;
             }
         });
         p.querySelectorAll('.uvj-dist').forEach(function(box){
-            if(box.dataset.uvjOrig!==undefined){ box.innerHTML=box.dataset.uvjOrig; delete box.dataset.uvjOrig; }
+            if(box.dataset.uvjOrig!==undefined){
+                box.innerHTML=box.dataset.uvjOrig;
+                delete box.dataset.uvjOrig;
+            }
             box.classList.remove('uvj-dist');
         });
     }
+
     function strip(sel,C){
         var td=sel.closest('td')||sel.parentElement;
         var s=td.querySelector('.uvj-strip');
@@ -4924,6 +5085,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if(C.ok && C.filasLibres>0) html+=' <span class="uvj-pill warn">'+C.filasLibres+' fila'+(C.filasLibres===1?'':'s')+' libre'+(C.filasLibres===1?'':'s')+' en última hoja</span>';
         if(s.innerHTML!==html) s.innerHTML=html;
     }
+
     function sheetSVG(C,idx,zoom,panx,pany,nums){
         var W=C.w*1000,H=C.largo*1000,bw=W+2*PAD,bh=H+2*PAD;
         var vw=bw/zoom,vh=bh/zoom;
@@ -4958,6 +5120,7 @@ document.addEventListener('DOMContentLoaded', function() {
         s+='</svg>';
         return s;
     }
+
     function overlay(L){
         var cv=L.p.querySelector('canvas'); if(!cv) return null;
         var box=cv.parentElement;
@@ -5031,6 +5194,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         return ov;
     }
+
     function paint(ov){
         var C=ov._C; if(!C) return;
         var body=ov.querySelector('.uvj-ov-body');
@@ -5058,6 +5222,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         setText(ov.querySelector('.uvj-zoom span'), zoom.toFixed(1)+'x');
     }
+
     function cleanup(sel,L){
         var td=sel.closest('td')||sel.parentElement;
         var s=td.querySelector('.uvj-strip'); if(s) s.remove();
@@ -5072,6 +5237,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
     }
+
     function render(sel){
         var m=meta(sel);
         var L=inputs(sel);
@@ -5093,16 +5259,18 @@ document.addEventListener('DOMContentLoaded', function() {
         setStat(labels.prod,String(C.nEtiq), C.filasTot+' filas × '+C.cols+' cols · '+C.hojas+' hoja'+(C.hojas===1?'':'s')+(C.filasLibres>0?' · última: '+C.filasUlt+' fila'+(C.filasUlt===1?'':'s'):''), '#1c1c1e');
         setStat(labels.area,C.areaFact.toFixed(1)+' m²', C.uni==='unidades'?('pedido: '+C.cant+' u.'):('solicitado: '+C.cant.toFixed(1)+' m²'), '#2563eb');
         setStat(labels.mat,C.material.toFixed(2)+' m²', C.hojas+' × '+C.a.toFixed(2)+' m² por hoja', '#7c3aed');
-        setStat(labels.costo,'$'+C.costo.toFixed(2), C.areaFact.toFixed(2)+' m² × $'+(num(L.precio&&L.precio.value)||10).toFixed(2), '#db2777');
+        setStat(labels.costo,'$'+C.costo.toFixed(2), C.areaFact.toFixed(2)+' m² × $'+(num(valOr(L.precio, (L.ed||{}).precio))||10).toFixed(2), '#db2777');
         setStat(labels.merma,C.pct.toFixed(1)+'%', C.merma.toFixed(2)+' m²'+(C.filasLibres>0?' · '+C.filasLibres+' filas libres':' dentro de las hojas'), mc);
         extraCards(L.p,labels,C);
         overrideDist(L.p,C);
         var ov=overlay(L);
         if(ov){ ov._C=C; ov._dirty=true; paint(ov); }
     }
+
     function patchAll(){
         document.querySelectorAll('select[name="productos_ids[]"], select[name^="producto_"]').forEach(function(s){ render(s); });
     }
+
     function ownerSelect(target){
         var tr=target.closest('tr'); if(!tr) return null;
         var s=tr.querySelector('select[name="productos_ids[]"], select[name^="producto_"]');
@@ -5115,18 +5283,21 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         return null;
     }
-    var REL='input[name="ancho_etiqueta[]"],input[name^="ancho_etiqueta_edit_"],input[name="alto_etiqueta[]"],input[name^="alto_etiqueta_edit_"],input[name="precio_etiqueta[]"],input[name^="precio_etiqueta_edit_"],input[name="mesa_etiqueta[]"],input[name^="mesa_etiqueta_edit_"],input[name="girar_etiqueta[]"],input[name^="girar_etiqueta_edit_"],input[name="auto_girar_etiqueta[]"],input[name^="auto_girar_etiqueta_edit_"],input[name="cantidades[]"],input[name^="cantidad_"],select[name="unidades[]"],select[name^="unidad_"],select[name="productos_ids[]"],select[name^="producto_"]';
+
+    var REL='input[name="ancho_etiqueta[]"],input[name^="ancho_etiqueta_edit_"],input[name*="ancho_etiqueta"],input[name="alto_etiqueta[]"],input[name^="alto_etiqueta_edit_"],input[name*="alto_etiqueta"],input[name="precio_etiqueta[]"],input[name^="precio_etiqueta_edit_"],input[name*="precio_etiqueta"],input[name="mesa_etiqueta[]"],input[name^="mesa_etiqueta_edit_"],input[name*="mesa_etiqueta"],input[name="girar_etiqueta[]"],input[name^="girar_etiqueta_edit_"],input[name*="girar_etiqueta"],input[name="auto_girar_etiqueta[]"],input[name^="auto_girar_etiqueta_edit_"],input[name*="auto_girar_etiqueta"],input[name="cantidades[]"],input[name^="cantidad_"],input[name*="cantidad"],select[name="unidades[]"],select[name^="unidad_"],select[name*="unidad"],select[name="productos_ids[]"],select[name^="producto_"]';
     var t=null;
     function schedule(sel){
         if(t) clearTimeout(t);
         t=setTimeout(function(){ t=null; if(sel) render(sel); else patchAll(); },60);
     }
+
     document.addEventListener('input',function(e){
         if(e.target.matches && e.target.matches(REL)) schedule(ownerSelect(e.target));
     },true);
     document.addEventListener('change',function(e){
         if(e.target.matches && e.target.matches(REL)) schedule(ownerSelect(e.target));
     },true);
+
     var moT=null;
     new MutationObserver(function(muts){
         var rel=false;
@@ -5138,18 +5309,26 @@ document.addEventListener('DOMContentLoaded', function() {
         if(moT) clearTimeout(moT);
         moT=setTimeout(function(){ moT=null; restoreEdit(); patchAll(); },120);
     }).observe(document.body,{childList:true,subtree:true});
+
     var poT=null;
     new MutationObserver(function(){
         if(poT) clearTimeout(poT);
         poT=setTimeout(function(){ poT=null; patchAll(); },80);
     }).observe(document.body,{characterData:true,subtree:true});
+
     function start(){ restoreEdit(); patchAll(); }
     if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start);
     else start();
+
+    window.addEventListener('load', function(){
+        setTimeout(function(){ restoreEdit(); patchAll(); }, 1200);
+        setTimeout(function(){ restoreEdit(); patchAll(); }, 2200);
+    });
+
     window.addEventListener('resize',function(){
         document.querySelectorAll('.uvj-ov').forEach(function(ov){ ov._dirty=true; paint(ov); });
     });
 })();
 </script>
-<!-- ===== FIN UVJ v6 ===== -->
+<!-- ===== FIN UVJ v7 ===== -->
 {% endblock %}
