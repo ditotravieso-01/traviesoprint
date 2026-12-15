@@ -224,6 +224,66 @@ def _order_to_dict(order):
         'historial': order.get_history() if hasattr(order, 'get_history') else []
     }
 
+def reponer_materiales(orden_id):
+    """Revierte el consumo de materiales cuando una orden se mueve hacia atrás."""
+    from app.models import Producto, OrdenProducto, Movimiento
+    order = Order.query.get(orden_id)
+    if not order:
+        return False, "Orden no encontrada"
+
+    op_items = OrdenProducto.query.filter_by(orden_id=orden_id).all()
+    if not op_items:
+        return True, "No hay materiales asociados"
+
+    repuestos = 0
+    for item in op_items:
+        # Solo reponer si ESTE item consumió realmente (evita reponer reservas sin consumo)
+        if not item.cantidad_real or item.cantidad_real <= 0:
+            continue
+        producto = Producto.query.get(item.producto_id)
+        if not producto:
+            continue
+
+        cantidad_consumida = float(item.cantidad_real)
+        es_hoja = getattr(producto, 'formato', None) == 'hoja'
+        es_rollo = (not es_hoja) and producto.largo_rollo and producto.largo_rollo > 0
+
+        # Metros lineales de ESTE item (cantidad_estimada guarda los metros en rollo,
+        # igual que consumir_materiales). NO buscar el movimiento con .first().
+        consumo_metros = float(item.cantidad_estimada or 0.0) if es_rollo else 0.0
+
+        producto.stock = producto.stock or 0.0
+        producto.stock_metros = producto.stock_metros or 0.0
+        producto.stock_comprometido = producto.stock_comprometido or 0.0
+        producto.stock_comprometido_metros = producto.stock_comprometido_metros or 0.0
+
+        # ===== REPOSICIÓN SIMÉTRICA AL CONSUMO =====
+        if es_hoja:
+            producto.stock += cantidad_consumida
+            producto.stock_comprometido += cantidad_consumida
+        elif es_rollo:
+            producto.stock_metros += consumo_metros
+            producto.stock_comprometido_metros += consumo_metros
+            producto.stock += cantidad_consumida
+            producto.stock_comprometido += cantidad_consumida
+        else:
+            producto.stock += cantidad_consumida
+            producto.stock_comprometido += cantidad_consumida
+
+        db.session.add(Movimiento(
+            producto_id=producto.id,
+            tipo='reposicion',
+            cantidad=cantidad_consumida,
+            cantidad_metros=consumo_metros,
+            comentario=f'Reposición por movimiento atrás en orden {order.order_num or "sin número"}',
+            orden_id=order.id,
+            usuario_id=current_user.id if hasattr(current_user, 'id') else None
+        ))
+        item.cantidad_real = 0.0
+        repuestos += 1
+
+    db.session.commit()
+    return True, f"Materiales repuestos: {repuestos} línea(s)"
 
 # ============================================================
 # RUTA PRINCIPAL
@@ -328,13 +388,34 @@ def mover_ajax(order_id):
             }), 403
 
         columna_anterior = order.column
-
-        if nueva_columna == 'impreso-corte' and order.entrada_ok:
+        
+        # Detectar si es movimiento hacia atrás
+        ruta = _ruta_para_tipo(tipo_proyecto)
+        es_hacia_atras = False
+        if nueva_columna in ruta and columna_anterior in ruta:
+            es_hacia_atras = ruta.index(nueva_columna) < ruta.index(columna_anterior)
+        
+        # ¿El material ya fue consumido? (columnas donde ya pasó el consumo)
+        ya_consumido = columna_anterior in ['impreso-corte', 'produccion', 'listo', 'entregados']
+        
+        # Si estaba consumido y se mueve atrás → REponer
+        if ya_consumido and es_hacia_atras:
+            success, msg = reponer_materiales(order.id)
+            if not success:
+                return jsonify({'error': f'Error al reponer materiales: {msg}'}), 400
+            order.add_history({
+                'mensaje': f'Materiales repuestos: {msg}',
+                'usuario': current_user.username,
+                'fecha': datetime.now().isoformat()
+            })
+        
+        # Si avanza a impreso-corte y NO estaba consumido → Consumir
+        if nueva_columna == 'impreso-corte' and not ya_consumido and order.entrada_ok:
             from app.modulos.ordenes import consumir_materiales
             success, msg = consumir_materiales(order.id)
             if not success:
                 return jsonify({'error': f'Error al consumir materiales: {msg}'}), 400
-
+        
         order.column = nueva_columna
         if nueva_columna == 'entregados':
             order.fecha_entregado = datetime.now()
@@ -566,3 +647,5 @@ def admin_guardar():
     }
     save_workflow_config(config_final)
     return jsonify({'success': True})
+
+

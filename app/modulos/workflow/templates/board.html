@@ -1922,9 +1922,17 @@
             mostrarToast('Orden no encontrada', 'error');
             return;
         }
-        if (!esSiguienteColumna(orden, nuevaColumna)) {
-            mostrarError('⚠️ Solo puedes mover a la siguiente columna de la ruta.\n' +
-                         `Ruta: ${orden.ruta || 'impresion'} → Siguiente: ${obtenerSiguienteColumna(orden) || 'Final'}`);
+
+        // Validar que la columna destino esté en la ruta del tipo de proyecto
+        const tipo = orden.tipo_proyecto || orden.ruta || 'grafica';
+        const rutaArray = RUTAS[tipo] || RUTAS.grafica;
+        if (!rutaArray.includes(nuevaColumna)) {
+            mostrarError(`⚠️ La columna "${nuevaColumna}" no está en la ruta de tipo "${TIPO_LABELS[tipo] || tipo}".`);
+            return;
+        }
+        // No permitir mover a la misma columna
+        if (nuevaColumna === orden.column) {
+            mostrarToast('La orden ya está en esa columna', 'info');
             return;
         }
 
@@ -2633,22 +2641,30 @@
             </div>
             ${badgeRevisionHTML}
             <div class="acciones-mini">
-                ${!bloqueada && sig ? `<button class="btn-hecho" data-id="${orden.id}">Hecho →</button>` : ''}
+                ${!bloqueada ? `<select class="btn-hecho btn-selector-col" data-id="${orden.id}" style="font-size:10px;padding:2px 6px;border-radius:20px;border:1px solid #e0dcd8;background:white;cursor:pointer;">
+                    <option value="">Mover a…</option>
+                    ${columnasInfo.filter(c => c.id !== 'entregados' && c.id !== orden.column).map(c => 
+                        `<option value="${c.id}">${c.nombre}</option>`
+                    ).join('')}
+                </select>` : ''}
             </div>
         `;
 
-        card.querySelector('.btn-hecho')?.addEventListener('click', function(e) {
-            e.stopPropagation();
-            const id = parseInt(this.dataset.id);
-            const ord = obtenerOrden(id);
-            if (!ord) return;
-            const sig2 = obtenerSiguienteColumna(ord);
-            if (sig2) {
-                moverOrden(id, sig2);
-            } else {
-                mostrarToast('Ya está en la última columna', 'error');
-            }
-        });
+        const selector = card.querySelector('.btn-selector-col');
+        if (selector) {
+            selector.addEventListener('change', function(e) {
+                e.stopPropagation();
+                const id = parseInt(this.dataset.id);
+                const nuevaCol = this.value;
+                if (nuevaCol) {
+                    moverOrden(id, nuevaCol);
+                    this.value = '';
+                }
+            });
+            selector.addEventListener('click', function(e) {
+                e.stopPropagation();
+            });
+        }
 
         return card;
     }
@@ -2877,9 +2893,14 @@
                 let accionesHtml = '';
 
                 if (data.columna !== 'entregados') {
-                    const sig = obtenerSiguienteColumna(data);
-                    if (sig) {
-                        accionesHtml += `<button class="btn btn-success" onclick="moverOrden(${data.id}, '${sig}');cerrarPanel();">${SVG.check} Mover</button>`;
+                    const tipo = data.tipo_proyecto || data.ruta || 'grafica';
+                    const rutaArray = RUTAS[tipo] || RUTAS.grafica;
+                    const colsDisponibles = rutaArray.filter(c => c !== data.columna && c !== 'entregados');
+                    if (colsDisponibles.length > 0) {
+                        accionesHtml += `<select class="btn btn-success" id="panelMoverSelect" style="font-family:'Inter',sans-serif;padding:8px 16px;border-radius:30px;border:none;font-weight:600;font-size:13px;cursor:pointer;background:#10b981;color:white;">
+                            <option value="">Mover a…</option>
+                            ${colsDisponibles.map(c => `<option value="${c}">${columnasInfo.find(x=>x.id===c)?.nombre || c}</option>`).join('')}
+                        </select>`;
                     }
                 }
 
@@ -2900,6 +2921,20 @@
                 }
 
                 actions.innerHTML = accionesHtml;
+
+                const panelSelect = document.getElementById('panelMoverSelect');
+                if (panelSelect) {
+                    panelSelect.addEventListener('change', function() {
+                        const nuevaCol = this.value;
+                        if (nuevaCol) {
+                            moverOrden(data.id, nuevaCol);
+                            cerrarPanel();
+                        }
+                    });
+                    panelSelect.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                    });
+                }
             })
             .catch(err => {
                 document.getElementById('panelBody').innerHTML = '<div style="color:#dc2626;padding:20px;">Error al cargar los datos.</div>';
@@ -3049,3 +3084,5 @@
     });
 </script>
 {% endblock %}
+
+
