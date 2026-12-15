@@ -624,7 +624,7 @@ def _procesar_linea_etiqueta(
             'area_por_hoja': area_por_hoja if es_uvj else None,
             'ancho_util_hoja': ancho_real if es_uvj else None,
             'largo_hoja_m': round((area_por_hoja / ancho_real), 4) if es_uvj else None,
-            'etiquetas_por_hoja': (columnas * merma_data['filas']) if es_uvj else None,
+            'etiquetas_por_hoja': (columnas * int((area_por_hoja / ancho_real) / alto_cell_m)) if es_uvj else None,
             'orientacion': 'girada' if es_rotado else 'normal',
             'fav_id': fav_id,
         })

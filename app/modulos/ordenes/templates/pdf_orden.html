@@ -356,8 +356,7 @@
                             {% if es_uni and filas_ult < filas_hoja %}
                                 · última hoja: {{ filas_ult }} fila{{ 's' if filas_ult != 1 else '' }} ({{ filas_ult * cols }} etiq)
                             {% endif %}
-                            <br>
-                            {{ "%.1f"|format(params.ancho|float) }}×{{ "%.1f"|format(params.alto|float) }} cm
+                            <br>{{ "%.1f"|format(params.ancho|float) }}×{{ "%.1f"|format(params.alto|float) }} cm
                             · hoja {{ "%.2f"|format(params.ancho_util_hoja|default(0.96, true)|float) }}×{{ "%.2f"|format(params.largo_hoja_m|default(0.46, true)|float) }} m
                             · {{ "%.2f"|format(params.material_consumido_m2|default(0, true)|float) }} m² reales / {{ "%.2f"|format(_a) }} m² facturados
                             · Costo ${{ _costo }}
