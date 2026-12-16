@@ -1078,6 +1078,9 @@ def edit_order(order_id):
             archivo = ArchivoAdjunto.query.get(int(archivo_id))
             if not archivo or archivo.orden_id != order.id: continue
             if str(archivo_id) in ids_a_eliminar: continue
+            # ===== Nota por línea (Parte 35) =====
+            nota = (request.form.get(f'nota_linea_{archivo_id}') or '').strip()
+            archivo.nota_linea = nota if nota else None
             nombre_visible = request.form.get(f'nombre_visible_{archivo_id}', '').strip()
             cantidad_str = request.form.get(f'cantidad_{archivo_id}', '')
             unidad = request.form.get(f'unidad_{archivo_id}', 'm2')
@@ -1410,6 +1413,119 @@ def edit_order(order_id):
     return render_template('form_orden.html', **context)
 
 # ============================================================
+# WORKFLOW POR LÍNEAS — rutas AJAX
+# ============================================================
+ESTADOS_LINEA_VALIDOS = {'pendiente', 'en-proceso', 'listo'}
+PRIORIDADES_LINEA_VALIDAS = {'normal', 'urgente', 'critica'}
+
+def _calcular_progreso_lineas(order):
+    """Avance de las líneas de la orden (sin mover la columna)."""
+    lineas = order.archivos or []
+    total = len(lineas)
+    done = sum(1 for a in lineas if a.get_estado_linea() == 'listo')
+    en_proceso = sum(1 for a in lineas if a.get_estado_linea() == 'en-proceso')
+    pct = round((done / total) * 100) if total > 0 else 0
+    return {
+        'total': total,
+        'done': done,
+        'en_proceso': en_proceso,
+        'pendiente': total - done - en_proceso,
+        'pct': pct,
+        'columna': order.column,
+    }
+
+def _permiso_linea(roles):
+    return current_user.role in roles
+
+@ordenes_bp.route('/linea/<int:archivo_id>/estado', methods=['POST'])
+@login_required
+def cambiar_estado_linea(archivo_id):
+    if not _permiso_linea(['operario', 'comercial', 'admin', 'disenador', 'diseñador']):
+        return jsonify({'ok': False, 'error': 'No tienes permiso'}), 403
+    archivo = ArchivoAdjunto.query.get(archivo_id)
+    if not archivo:
+        return jsonify({'ok': False, 'error': 'Línea no encontrada'}), 404
+    data = request.get_json(silent=True) or {}
+    nuevo = (data.get('estado') or '').strip()
+    if nuevo not in ESTADOS_LINEA_VALIDOS:
+        return jsonify({'ok': False, 'error': f'Estado inválido: {nuevo}'}), 400
+    anterior = archivo.get_estado_linea()
+    if anterior != nuevo:
+        archivo.estado_linea = nuevo
+        db.session.commit()
+    return jsonify({
+        'ok': True, 'archivo_id': archivo.id,
+        'estado': nuevo, 'anterior': anterior,
+        'progreso': _calcular_progreso_lineas(archivo.orden)
+    })
+
+@ordenes_bp.route('/linea/<int:archivo_id>/nota', methods=['POST'])
+@login_required
+def cambiar_nota_linea(archivo_id):
+    if not _permiso_linea(['operario', 'comercial', 'admin', 'disenador', 'diseñador']):
+        return jsonify({'ok': False, 'error': 'No tienes permiso'}), 403
+    archivo = ArchivoAdjunto.query.get(archivo_id)
+    if not archivo:
+        return jsonify({'ok': False, 'error': 'Línea no encontrada'}), 404
+    data = request.get_json(silent=True) or {}
+    nota = (data.get('nota') or '').strip()[:500]
+    archivo.nota_linea = nota if nota else None
+    db.session.commit()
+    return jsonify({'ok': True, 'archivo_id': archivo.id, 'nota': archivo.nota_linea})
+
+@ordenes_bp.route('/linea/<int:archivo_id>/prioridad', methods=['POST'])
+@login_required
+def cambiar_prioridad_linea(archivo_id):
+    if not _permiso_linea(['comercial', 'admin']):
+        return jsonify({'ok': False, 'error': 'No tienes permiso'}), 403
+    archivo = ArchivoAdjunto.query.get(archivo_id)
+    if not archivo:
+        return jsonify({'ok': False, 'error': 'Línea no encontrada'}), 404
+    data = request.get_json(silent=True) or {}
+    nueva = (data.get('prioridad') or '').strip()
+    if nueva not in PRIORIDADES_LINEA_VALIDAS:
+        return jsonify({'ok': False, 'error': f'Prioridad inválida: {nueva}'}), 400
+    archivo.prioridad_linea = nueva
+    db.session.commit()
+    return jsonify({'ok': True, 'archivo_id': archivo.id, 'prioridad': nueva})
+
+@ordenes_bp.route('/orden/<int:order_id>/linea-manual', methods=['POST'])
+@login_required
+def crear_linea_manual(order_id):
+    if not _permiso_linea(['comercial', 'admin']):
+        return jsonify({'ok': False, 'error': 'No tienes permiso'}), 403
+    order = Order.query.get_or_404(order_id)
+    data = request.get_json(silent=True) or {}
+    nombre = (data.get('nombre_visible') or '').strip()
+    if not nombre:
+        return jsonify({'ok': False, 'error': 'El nombre visible es obligatorio'}), 400
+    tipo = (data.get('tipo') or 'etiqueta').strip()
+    if tipo not in ('etiqueta', 'cartel', 'otros'):
+        tipo = 'etiqueta'
+    archivo = ArchivoAdjunto(
+        orden_id=order.id,
+        nombre_original='',
+        nombre_visible=nombre,
+        material=None,
+        ruta=None,
+        cantidad=0,
+        unidad='unidades',
+        producto_id=None,
+        parametros_etiqueta=json.dumps({'tipo': tipo, 'modo': 'manual', 'cantidad': 0}),
+        es_manual=True,
+        estado_linea='en-proceso',
+        prioridad_linea='normal',
+    )
+    db.session.add(archivo)
+    order.add_history(f'Línea manual añadida por {current_user.username}: {nombre}')
+    db.session.commit()
+    return jsonify({
+        'ok': True, 'archivo_id': archivo.id,
+        'nombre_visible': archivo.nombre_visible,
+        'progreso': _calcular_progreso_lineas(order)
+    })
+
+# ============================================================
 # RESTO DE ENDPOINTS (sin cambios)
 # ============================================================
 @ordenes_bp.route('/crear-cliente-ajax', methods=['POST'])
@@ -1584,6 +1700,7 @@ def detalle_json(order_id):
             area = float(params.get('area_m2', 0) or 0)
         total_m2 += area
         lineas.append({
+            'id': a.id,
             'nombre': a.nombre_visible, 'material': a.material,
             'cantidad': a.cantidad, 'unidad': a.unidad,
             'n_etiquetas': params.get('n_etiquetas', 0),
@@ -1595,6 +1712,12 @@ def detalle_json(order_id):
             'alto_cell_usado_m': params.get('alto_cell_usado_m', 0.05),
             'ancho_util_usado': params.get('ancho_util_usado', 1.30),
             'tipo': params.get('tipo', 'otros'), 'ruta': a.ruta,
+            # ===== Workflow por líneas (Parte 35) =====
+            'estado_linea': a.get_estado_linea(),
+            'nota_linea': a.nota_linea or '',
+            'prioridad_linea': a.prioridad_linea or 'normal',
+            'es_manual': bool(a.es_manual),
+            # ============================================
         })
     return jsonify({
         'id': order.id, 'numero': order.order_num,

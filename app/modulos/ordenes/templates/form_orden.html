@@ -1307,18 +1307,53 @@
     .paño-item.extra { border-color: #fca5a5; background: #fef2f2; }
     .paño-item.extra .paño-num { background: #fee2e2; color: #991b1b; }
     .paño-item .badge-extra {
-        font-size: 9px;
-        font-weight: 800;
-        background: #dc2626;
-        color: white;
-        padding: 2px 7px;
-        border-radius: 30px;
-        text-transform: uppercase;
-        letter-spacing: 0.4px;
-        flex-shrink: 0;
+    font-size: 9px;
+    font-weight: 800;
+    background: #dc2626;
+    color: white;
+    padding: 2px 7px;
+    border-radius: 30px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    flex-shrink: 0;
     }
-</style>
-{% endblock %}
+    /* ============================================================
+    WORKFLOW POR LÍNEAS — form_orden
+    ============================================================ */
+    .wl-progreso{display:flex;align-items:center;gap:10px;flex:1;min-width:180px;}
+    .wl-progreso .bar{flex:1;min-width:120px;height:8px;background:#e5e5e7;border-radius:4px;overflow:hidden;}
+    .wl-progreso .bar i{display:block;height:100%;background:linear-gradient(90deg,#10b981,#059669);border-radius:4px;transition:width .3s;}
+    .wl-progreso .txt{font:700 12px 'Inter',sans-serif;color:#1c1c1e;white-space:nowrap;}
+    .wl-progreso .txt b{font-family:'Montserrat',sans-serif;}
+    .wl-ctrls{display:inline-flex;align-items:center;gap:6px;margin-left:8px;vertical-align:middle;flex-wrap:wrap;}
+    .wl-chip{font:700 9px 'Inter',sans-serif;text-transform:uppercase;letter-spacing:.4px;padding:2px 7px;border-radius:30px;}
+    .wl-chip.pendiente{background:#e5e5e7;color:#6b6b7a;}
+    .wl-chip.en-proceso{background:#fef3c7;color:#92400e;}
+    .wl-chip.listo{background:#d1fae5;color:#065f46;}
+    .wl-chip.pri-urgente{background:#fee2e2;color:#991b1b;}
+    .wl-chip.pri-critica{background:#7f1d1d;color:#fff;}
+    .wl-chip.manual{background:#ede9fe;color:#5b21b6;}
+    /* ============ NOTA POR LÍNEA ============ */
+    .wl-nota-inline{margin-top:8px;}
+    .wl-nota-inline .wl-nota-label{
+    display:flex;align-items:center;gap:5px;
+    font:600 10px 'Inter',sans-serif;text-transform:uppercase;
+    letter-spacing:.4px;color:#a8854f;margin-bottom:4px;
+    }
+    .wl-nota-inline .wl-nota-label svg{width:12px;height:12px;flex-shrink:0;}
+    .wl-nota-inline textarea{
+    width:100%;min-height:44px;border:1.5px solid #ebe6df;border-radius:10px;
+    padding:8px 10px;font:500 12.5px 'Inter',sans-serif;color:#1c1c1e;
+    background:#fcfaf8;resize:vertical;box-sizing:border-box;transition:all .15s;
+    }
+    .wl-nota-inline textarea:hover{border-color:#ddd5c8;background:#fff;}
+    .wl-nota-inline textarea:focus{
+    outline:none;border-color:#a8854f;background:#fff;
+    box-shadow:0 0 0 3px rgba(168,133,79,0.1);
+    }
+    .wl-nota-inline textarea::placeholder{color:#b8b8c0;font-weight:400;}
+    </style>
+    {% endblock %}
 
 {% block content %}
 <div class="form-container">
@@ -1334,9 +1369,23 @@
                 {% endif %}
             </div>
         </div>
+        </div>
+        {% if edit and order %}
+        {% set ns_wl = namespace(listo=0, total=0) %}
+        {% for a in order.archivos %}
+        {% set ns_wl.total = ns_wl.total + 1 %}
+        {% if a.estado_linea == 'listo' %}{% set ns_wl.listo = ns_wl.listo + 1 %}{% endif %}
+        {% endfor %}
+        {% if ns_wl.total > 0 %}
+        <div class="wl-progreso" id="wlProgreso">
+        <div class="bar"><i id="wlBar" style="width:{{ (ns_wl.listo / ns_wl.total * 100)|round }}%"></i></div>
+        <div class="txt"><b id="wlDone">{{ ns_wl.listo }}</b>/<b id="wlTotal">{{ ns_wl.total }}</b> · <b id="wlPct">{{ (ns_wl.listo / ns_wl.total * 100)|round|int }}</b>%</div>
+        </div>
+        {% endif %}
+        {% endif %}
         <div class="actions-right">
-            {% if edit %}
-                <a href="{{ url_for('ordenes.detalle_order', order_id=order.id) }}" class="btn btn-outline" title="Ver detalle de la orden">
+        {% if edit %}
+        <a href="{{ url_for('ordenes.detalle_order', order_id=order.id) }}" class="btn btn-outline" title="Ver detalle de la orden">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                         <circle cx="12" cy="12" r="3"></circle>
@@ -1562,11 +1611,11 @@
             </p>
 
             <button type="button" class="btn btn-primary" onclick="agregarLinea()" style="margin-bottom:14px;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="12" y1="5" x2="12" y2="19"></line>
-                    <line x1="5" y1="12" x2="19" y2="12"></line>
-                </svg>
-                Añadir línea
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            Añadir línea
             </button>
 
             <div class="table-scroll-wrapper">
@@ -1595,7 +1644,15 @@
                                     {% if is_etiqueta and params and params.fav_id %}
                                         <input type="hidden" name="fav_id_{{ archivo.id }}" value="{{ params.fav_id }}">
                                     {% endif %}
-                                    <input type="text" name="nombre_visible_{{ archivo.id }}" value="{{ archivo.nombre_visible }}" placeholder="Nombre visible">                                    </td>
+                                    <input type="text" name="nombre_visible_{{ archivo.id }}" value="{{ archivo.nombre_visible }}" placeholder="Nombre visible">
+                                    <div class="wl-nota-inline">
+                                    <label class="wl-nota-label">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                                    Nota
+                                    </label>
+                                    <textarea name="nota_linea_{{ archivo.id }}" rows="2" placeholder="Ej: falta archivo, confirmar color, entregar en 2 tandas...">{{ archivo.nota_linea or '' }}</textarea>
+                                    </div>                                    </td>
+                                    
                                 <td data-label="Material (Producto)">
                                     <select name="producto_{{ archivo.id }}" class="producto-select-edit" data-archivo-id="{{ archivo.id }}">
                                         <option value="">-- Seleccionar --</option>
@@ -4599,6 +4656,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 {% block extra_js %}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+
 <script>
 if (typeof pdfjsLib !== 'undefined') {
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';

@@ -1221,6 +1221,188 @@
     }
     .ord-completitud-badge.rev         { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
 
+    /* ============================================================
+       PROGRESO POR LÍNEAS (Parte 35)
+       ============================================================ */
+    .tarjeta .wl-prog{margin:6px 0 2px;}
+    .wl-bar{height:5px;background:#eceae6;border-radius:3px;overflow:hidden;}
+    .wl-bar i{display:block;height:100%;background:linear-gradient(90deg,#10b981,#059669);border-radius:3px;transition:width .3s;}
+    .wl-txt{font-size:10px;color:#8e8e93;font-weight:600;margin-top:3px;display:flex;align-items:center;gap:6px;}
+    .wl-txt b{font-family:'Montserrat',sans-serif;color:#1c1c1e;}
+    .wl-toggle{margin-left:auto;background:none;border:1px solid #e0dcd8;border-radius:30px;padding:1px 8px;font-size:9.5px;font-weight:700;color:#6b6b7a;cursor:pointer;font-family:'Inter',sans-serif;}
+    .wl-toggle:hover{border-color:#a8854f;color:#78350f;}
+    .wl-lines{display:none;flex-direction:column;gap:3px;margin-top:6px;padding-top:6px;border-top:1px dashed #f0ece8;}
+    .wl-lines.open{display:flex;}
+    .wl-line{display:flex;align-items:center;gap:6px;font-size:10.5px;color:#4a4a4a;padding:2px 4px;border-radius:6px;}
+    .wl-line:hover{background:#faf6f0;}
+    .wl-line .chk{width:16px;height:16px;border-radius:4px;border:2px solid #d0d0d0;background:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:#fff;flex-shrink:0;padding:0;line-height:1;transition:all .12s;}
+    .wl-line .chk:hover{border-color:#a8854f;}
+    .wl-line .chk.s-pendiente{color:transparent;}
+    .wl-line .chk.s-en-proceso{background:#f59e0b;border-color:#f59e0b;}
+    .wl-line .chk.s-en-proceso::after{content:'◐';}
+    .wl-line .chk.s-listo{background:#10b981;border-color:#10b981;}
+    .wl-line .chk.s-listo::after{content:'✓';}
+    .wl-line .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .wl-line .nm.done{text-decoration:line-through;color:#9ca3af;}
+    .wl-line .tag{font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;padding:1px 6px;border-radius:30px;flex-shrink:0;}
+    .wl-line .tag.urg{background:#fee2e2;color:#991b1b;}
+    .wl-line .tag.crit{background:#7f1d1d;color:#fff;}
+    .wl-line .tag.man{background:#ede9fe;color:#5b21b6;}
+    .wl-line .tag.nota{background:#fffbeb;color:#b45309;border:1px solid #fcd34d;}
+    .wl-filtros{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:0 0 10px;}
+    .wl-filtros .fl-label{font-size:11px;color:#8e8e93;font-weight:600;}
+    .wl-filtros .fl-chip{padding:4px 12px;border-radius:30px;border:1.5px solid #e0dcd8;background:#fff;font-size:11.5px;font-weight:600;color:#6b6b7a;cursor:pointer;transition:all .15s;font-family:'Inter',sans-serif;}
+    .wl-filtros .fl-chip:hover{border-color:#a8854f;color:#78350f;}
+    .wl-filtros .fl-chip.active{background:#1c1c1e;color:#fff;border-color:#1c1c1e;}
+    /* Botón "Hecho →" en el panel lateral */
+    .btn-hecho-panel{
+        background:linear-gradient(135deg,#10b981 0%,#059669 100%) !important;
+        color:white !important;
+        border:none !important;
+        padding:8px 16px !important;
+        border-radius:30px !important;
+        font-family:'Inter',sans-serif !important;
+        font-weight:700 !important;
+        font-size:13px !important;
+        cursor:pointer !important;
+        display:inline-flex !important;
+        align-items:center !important;
+        gap:6px !important;
+        box-shadow:0 2px 8px rgba(16,185,129,0.3) !important;
+        transition:all 0.2s !important;
+    }
+    .btn-hecho-panel:hover{
+        transform:translateY(-1px) !important;
+        box-shadow:0 6px 16px rgba(16,185,129,0.4) !important;
+        filter:brightness(1.08) !important;
+    }
+    .btn-hecho-panel svg{flex-shrink:0;}
+
+    /* ============================================================
+       SELECT "Mover a..." — homogéneo con la paleta CairoStudio
+       ============================================================ */
+    .btn-selector-col{
+        font-family:'Inter',sans-serif !important;
+        font-size:10.5px !important;
+        font-weight:600 !important;
+        color:#4a4a4a !important;
+        background:#ffffff !important;
+        border:1.5px solid #e0dcd8 !important;
+        border-radius:30px !important;
+        padding:3px 28px 3px 12px !important;
+        height:auto !important;
+        min-height:26px !important;
+        cursor:pointer !important;
+        appearance:none !important;
+        -webkit-appearance:none !important;
+        -moz-appearance:none !important;
+        background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23a8854f' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>") !important;
+        background-repeat:no-repeat !important;
+        background-position:right 10px center !important;
+        background-size:10px !important;
+        transition:all 0.15s !important;
+        outline:none !important;
+        box-shadow:none !important;
+    }
+    .btn-selector-col:hover{
+        border-color:#a8854f !important;
+        color:#78350f !important;
+        background:#faf6f0 !important;
+    }
+    .btn-selector-col:focus{
+        border-color:#a8854f !important;
+        box-shadow:0 0 0 3px rgba(168,133,79,0.12) !important;
+    }
+    .btn-selector-col option{
+        font-family:'Inter',sans-serif;
+        font-size:12px;
+        font-weight:500;
+        color:#1c1c1e;
+        background:#ffffff;
+        padding:6px 12px;
+    }
+    .btn-selector-col option:checked{
+        background:linear-gradient(135deg,#faf6f0,#f5ede0);
+        color:#78350f;
+        font-weight:700;
+    }
+    .btn-selector-col option:hover{
+        background:#faf6f0;
+    }
+    /* Custom select dentro de tarjetas (menú HTML estilizado) */
+    .tarjeta .cs-select-wrap { width: 100%; }
+    .tarjeta .cs-select-trigger {
+        font-size: 11px;
+        min-height: 28px;
+        padding: 4px 10px;
+        border-radius: 30px;
+        font-weight: 600;
+    }
+    .tarjeta .cs-select-menu { border-radius: 14px; }
+</style>
+<style>
+    /* ============================================================
+       PANEL LATERAL: LÍNEAS CON ESTADO CLICABLE (Parte 35)
+       ============================================================ */
+    .wl-panel-linea{
+        display:flex;align-items:flex-start;gap:8px;
+        padding:10px 12px;border-radius:10px;margin-bottom:6px;
+        background:#fafaf9;border:1px solid #f0ece8;
+        transition:background .15s;
+    }
+    .wl-panel-linea:hover{background:#f5f2ef;}
+    .wl-panel-linea .wl-panel-chk{
+        width:22px;height:22px;border-radius:6px;border:2px solid #d0d0d0;
+        background:#fff;cursor:pointer;display:inline-flex;
+        align-items:center;justify-content:center;
+        font-size:11px;font-weight:800;color:#fff;
+        flex-shrink:0;margin-top:2px;transition:all .12s;
+    }
+    .wl-panel-linea .wl-panel-chk:hover{border-color:#a8854f;transform:scale(1.08);}
+    .wl-panel-linea .wl-panel-chk.s-pendiente{color:transparent;}
+    .wl-panel-linea .wl-panel-chk.s-en-proceso{background:#f59e0b;border-color:#f59e0b;}
+    .wl-panel-linea .wl-panel-chk.s-en-proceso::after{content:'◐';}
+    .wl-panel-linea .wl-panel-chk.s-listo{background:#10b981;border-color:#10b981;}
+    .wl-panel-linea .wl-panel-chk.s-listo::after{content:'✓';}
+    .wl-panel-linea .wl-panel-info{flex:1;min-width:0;}
+    .wl-panel-linea .wl-panel-nombre{
+        font:600 13px 'Inter',sans-serif;color:#1c1c1e;
+        overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    }
+    .wl-panel-linea .wl-panel-nombre.done{text-decoration:line-through;color:#9ca3af;}
+    .wl-panel-linea .wl-panel-meta{
+        font:500 11px 'Inter',sans-serif;color:#8e8e93;margin-top:2px;
+        display:flex;gap:6px;flex-wrap:wrap;align-items:center;
+    }
+    .wl-panel-linea .wl-panel-chip{
+        font:700 9px 'Inter',sans-serif;text-transform:uppercase;
+        letter-spacing:.4px;padding:1px 7px;border-radius:30px;
+    }
+    .wl-panel-linea .wl-panel-chip.pendiente{background:#e5e5e7;color:#6b6b7a;}
+    .wl-panel-linea .wl-panel-chip.en-proceso{background:#fef3c7;color:#92400e;}
+    .wl-panel-linea .wl-panel-chip.listo{background:#d1fae5;color:#065f46;}
+    .wl-panel-linea .wl-panel-chip.manual{background:#ede9fe;color:#5b21b6;}
+    .wl-panel-linea .wl-panel-chip.urg{background:#fee2e2;color:#991b1b;}
+    .wl-panel-linea .wl-panel-chip.crit{background:#7f1d1d;color:#fff;}
+    .wl-panel-linea .wl-panel-nota{
+        margin-top:6px;padding:6px 10px;border-radius:8px;
+        background:linear-gradient(135deg,#fffbeb,#fef3c7);
+        border:1px solid #fcd34d;border-left:3px solid #f59e0b;
+        font:500 11.5px 'Inter',sans-serif;color:#92400e;
+        line-height:1.45;white-space:pre-line;
+    }
+    .wl-panel-linea .wl-panel-nota strong{
+        display:block;font:700 9.5px 'Inter',sans-serif;
+        text-transform:uppercase;letter-spacing:.5px;color:#78350f;margin-bottom:2px;
+    }
+    .wl-panel-linea .wl-panel-block{
+        background:none;border:1px solid #fca5a5;color:#dc2626;
+        border-radius:6px;padding:2px 7px;font:700 10px 'Inter',sans-serif;
+        cursor:pointer;flex-shrink:0;margin-top:2px;
+    }
+    .wl-panel-linea .wl-panel-block:hover{background:#fef2f2;}
+</style>
+
 </style>
 {% endblock %}
 
@@ -1346,6 +1528,13 @@
 
     <!-- ===== TAB TAREAS ===== -->
     <div class="tab-content" id="tab-tareas">
+        <div class="wl-filtros" id="wlFiltros">
+            <span class="fl-label">Filtrar por avance:</span>
+            <button type="button" class="fl-chip active" data-fl="all">Todas</button>
+            <button type="button" class="fl-chip" data-fl="pending">Sin empezar</button>
+            <button type="button" class="fl-chip" data-fl="partial">En progreso</button>
+            <button type="button" class="fl-chip" data-fl="done">Todas listas</button>
+        </div>
         <div class="kanban-wrapper">
             <div class="kanban-mobile-selector" id="kanbanMobileSelector"></div>
             <div class="board" id="board"></div>
@@ -1732,6 +1921,47 @@
     // ESTADO
     // ============================================================
     let columnaFiltroActiva = null;
+    let wlFiltro = 'all';
+
+    // ---- Toggle desplegable de líneas en tarjetas del Kanban ----
+    document.addEventListener('click', function(e) {
+        const t = e.target.closest('.wl-toggle');
+        if (!t) return;
+        e.stopPropagation();
+        const prog = t.closest('.wl-prog');
+        const lines = prog ? prog.querySelector('.wl-lines') : null;
+        if (!lines) return;
+        const open = lines.classList.toggle('open');
+        t.textContent = open ? 'líneas ▴' : 'líneas ▾';
+    });
+
+    // ============================================================
+    // WORKFLOW POR LÍNEAS (Parte 35)
+    // ============================================================
+    window.wlCiclar = function(archivoId, btn, ordenId) {
+        const ciclo = {'pendiente': 'en-proceso', 'en-proceso': 'listo', 'listo': 'pendiente'};
+        const actual = btn.classList.contains('s-listo') ? 'listo'
+                     : btn.classList.contains('s-en-proceso') ? 'en-proceso' : 'pendiente';
+        const nuevo = ciclo[actual];
+        fetch('/ordenes/linea/' + archivoId + '/estado', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({estado: nuevo})
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (!data.ok) { mostrarToast(data.error || 'Error', 'error'); return; }
+            const orden = ordenesCache.find(o => o.id === ordenId);
+            if (orden) {
+                const linea = (orden.lineas || []).find(l => l.id === archivoId);
+                if (linea) linea.estado = nuevo;
+                if (data.progreso) orden.progreso = data.progreso;
+            }
+            renderizarKanban();
+            mostrarToast(nuevo === 'listo' ? '✓ Línea lista' : 'Estado: ' + nuevo, 'success');
+        })
+        .catch(() => mostrarToast('Error de conexión', 'error'));
+    };
     let ordenesCache = [];
     let chartInstance = null;
     let pollingInterval = null;
@@ -1969,6 +2199,14 @@
                     } else {
                         ordenLocal.fecha_entregado = null;
                     }
+                    // ===== Parte 35: sincronizar progreso de líneas en tiempo real =====
+                    if (data.progreso) {
+                        ordenLocal.progreso = data.progreso;
+                        if (nuevaColumna === 'listo' || nuevaColumna === 'entregados') {
+                            (ordenLocal.lineas || []).forEach(l => { l.estado = 'listo'; });
+                        }
+                    }
+                    // ====================================================================
                     ordenLocal.historial = ordenLocal.historial || [];
                     ordenLocal.historial.push({
                         columna: nuevaColumna,
@@ -2420,12 +2658,21 @@
     // ============================================================
     // RENDERIZAR KANBAN
     // ============================================================
+    function limpiarCsSelects(contenedor) {
+        if (!contenedor) return;
+        contenedor.querySelectorAll('.cs-select-wrap').forEach(w => {
+            if (w._csMenu) w._csMenu.remove();
+        });
+    }
+
     function renderizarKanban() {
         const board = document.getElementById('board');
         const mobileContainer = document.getElementById('kanbanMobileColumna');
         const mobileSelector = document.getElementById('kanbanMobileSelector');
         const isMobile = window.innerWidth < 768;
 
+        limpiarCsSelects(board);
+        limpiarCsSelects(mobileContainer);
         board.innerHTML = '';
         mobileContainer.innerHTML = '';
         mobileContainer.style.display = isMobile ? 'block' : 'none';
@@ -2450,7 +2697,15 @@
         if (columnaFiltroActiva) {
             filtradas = filtradas.filter(o => o.column === columnaFiltroActiva);
         }
-
+        if (wlFiltro !== 'all') {
+            filtradas = filtradas.filter(o => {
+                const p = (o.progreso || {pct: 0, total: 0});
+                if (wlFiltro === 'pending') return p.pct === 0;
+                if (wlFiltro === 'partial') return p.pct > 0 && p.pct < 100;
+                if (wlFiltro === 'done') return p.total > 0 && p.pct === 100;
+                return true;
+            });
+        }
         const entregadas = ordenesCache.filter(o => o.column === 'entregados');
         document.getElementById('resultCount').textContent = `(${filtradas.length} activas, ${entregadas.length} entregadas)`;
 
@@ -2548,6 +2803,7 @@
                     }
                 });
             }
+            initAllCustomSelects(mobileContainer);
             return;
         }
 
@@ -2591,6 +2847,7 @@
                 }
             });
         });
+        initAllCustomSelects(board);
     }
 
     // ============================================================
@@ -2614,7 +2871,7 @@
         const rutaLabel = TIPO_LABELS[tipo] || tipo;
         const tiemposDict = calcularTiemposPorColumna(orden);
         const tiempo = formatearTiempo(tiemposDict[orden.column] || 0);
-        const sig = obtenerSiguienteColumna(orden);
+        const sig = obtenerSiguienteColumna(orden);  // ← ÚNICA declaración
 
         const candadoHTML = bloqueada
             ? `<div class="candado-ico" title="Requiere revisión antes de moverse">
@@ -2629,6 +2886,34 @@
             ? `<span class="ord-completitud-badge rev"><span class="dot"></span> Por revisar</span>`
             : '';
 
+        // ===== Progreso por líneas (Parte 35) =====
+        const prog = orden.progreso || {total: 0, done: 0, pct: 0};
+        let wlHtml = '';
+        if (prog.total > 0) {
+            const lineasHtml = (orden.lineas || []).map(l => `
+                <div class="wl-line" data-linea="${l.id}">
+                    <button type="button" class="chk s-${l.estado}" title="Ciclar: en-proceso → listo" onclick="event.stopPropagation(); wlCiclar(${l.id}, this, ${orden.id})"></button>
+                    <span class="nm ${l.estado === 'listo' ? 'done' : ''}">${l.nombre}</span>
+                    ${l.prioridad === 'urgente' ? '<span class="tag urg">urg</span>' : ''}
+                    ${l.prioridad === 'critica' ? '<span class="tag crit">crit</span>' : ''}
+                    ${l.manual ? '<span class="tag man">man</span>' : ''}
+                    ${l.nota ? `<span class="tag nota" title="${String(l.nota).replace(/"/g, '&quot;')}">nota</span>` : ''}
+                </div>`).join('');
+            wlHtml = `
+            <div class="wl-prog">
+                <div class="wl-bar"><i style="width:${prog.pct}%"></i></div>
+                <div class="wl-txt"><b>${prog.done}</b>/${prog.total} líneas · <b>${prog.pct}%</b>
+                    <button type="button" class="wl-toggle">líneas ▾</button>
+                </div>
+                <div class="wl-lines">${lineasHtml}</div>
+            </div>`;
+        }
+
+        // ===== Botón "Hecho →" (reemplaza al selector) =====
+        const btnHecho = sig && !bloqueada
+            ? `<button type="button" class="btn-hecho" data-id="${orden.id}" onclick="event.stopPropagation(); moverOrden(${orden.id}, '${sig}')">Hecho →</button>`
+            : '';
+
         card.innerHTML = `
             ${candadoHTML}
             <div class="titulo">
@@ -2640,31 +2925,11 @@
                 <span class="prioridad ${prioridadClass}">${orden.priority}</span>
             </div>
             ${badgeRevisionHTML}
+            ${wlHtml}
             <div class="acciones-mini">
-                ${!bloqueada ? `<select class="btn-hecho btn-selector-col" data-id="${orden.id}" style="font-size:10px;padding:2px 6px;border-radius:20px;border:1px solid #e0dcd8;background:white;cursor:pointer;">
-                    <option value="">Mover a…</option>
-                    ${columnasInfo.filter(c => c.id !== 'entregados' && c.id !== orden.column).map(c => 
-                        `<option value="${c.id}">${c.nombre}</option>`
-                    ).join('')}
-                </select>` : ''}
+                ${btnHecho}
             </div>
         `;
-
-        const selector = card.querySelector('.btn-selector-col');
-        if (selector) {
-            selector.addEventListener('change', function(e) {
-                e.stopPropagation();
-                const id = parseInt(this.dataset.id);
-                const nuevaCol = this.value;
-                if (nuevaCol) {
-                    moverOrden(id, nuevaCol);
-                    this.value = '';
-                }
-            });
-            selector.addEventListener('click', function(e) {
-                e.stopPropagation();
-            });
-        }
 
         return card;
     }
@@ -2785,6 +3050,7 @@
                 document.getElementById('panelLateral').style.borderLeftColor = color;
 
                 document.getElementById('panelTitulo').textContent = data.numero || 'Sin número';
+                document.getElementById('panelTitulo').dataset.ordenId = data.id;
                 const body = document.getElementById('panelBody');
                 
                 const historialHtml = (data.historial || []).slice(-10).reverse().map(h => {
@@ -2802,50 +3068,35 @@
                 const tiempoTotalStr = formatearTiempo(Object.values(tiemposDict).reduce((a, b) => a + b, 0));
 
                 const lineasHtml = (data.archivos || []).map(a => {
-                    let esEtiqueta = a.tipo === 'etiqueta';
-                    let m2 = Number(a.area_m2 || 0);
-                    if (a.tipo === 'cartel' && a.area_piezas_m2) m2 = Number(a.area_piezas_m2);
-                    
-                    // Calcular etiquetas por paño correctamente (misma fórmula que el backend)
-                    let filasTotales = Number(a.filas || 0);
-                    let columnas = Number(a.columnas || 1);
-                    let alto_cell = Number(a.alto_cell_usado_m || 0.05);
-                    let ancho_util = Number(a.ancho_util_usado || 1.30);
-                    
-                    let filasPorPañoMax = alto_cell > 0 ? Math.max(1, Math.floor((1.0 / ancho_util) / alto_cell)) : 1;
-                    let etiqPorPaño = filasPorPañoMax * columnas;
-
-                    let metrosCompletos = Number(a.metros_completos || 0);
-                    let restoEtiquetas = Number(a.resto_etiquetas || 0);
-
+                    const estado = a.estado_linea || 'pendiente';
+                    const chips = [];
+                    chips.push(`<span class="wl-panel-chip ${estado}">${estado}</span>`);
+                    if (a.es_manual) chips.push('<span class="wl-panel-chip manual">manual</span>');
+                    if (a.prioridad_linea === 'urgente') chips.push('<span class="wl-panel-chip urg">urgente</span>');
+                    if (a.prioridad_linea === 'critica') chips.push('<span class="wl-panel-chip crit">crítica</span>');
+                    const tipoLabel = a.tipo === 'cartel' ? 'Cartel' : (a.tipo === 'etiqueta' ? 'Etiqueta' : 'Otros');
+                    const m2 = Number(a.area_m2 || a.area_piezas_m2 || 0);
+                    const notaHtml = a.nota_linea ? `
+                        <div class="wl-panel-nota">
+                            <strong>Nota:</strong>
+                            ${a.nota_linea.replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+                        </div>` : '';
                     return `
-                        <div style="background:#fafaf9; border:1px solid #f0ece8; border-radius:12px; padding:12px; margin-bottom:10px;">
-                            <div style="font-weight:700; color:#1c1c1e; font-size:13.5px; margin-bottom:6px; display:flex; justify-content:space-between;">
-                                <span>${a.nombre}</span>
-                                <span style="font-size:10px; color:#a8854f; background:#f5f2ef; padding:2px 6px; border-radius:10px;">${esEtiqueta ? 'Etiqueta' : 'Cartel'}</span>
+                        <div class="wl-panel-linea" data-linea-id="${a.id}">
+                            <button type="button" class="wl-panel-chk s-${estado}"
+                                    title="Cambiar estado: click para avanzar, botón ⏸ para bloquear"
+                                    onclick="wlPanelCambiarEstado(${a.id}, this)"></button>
+                            <div class="wl-panel-info">
+                                <div class="wl-panel-nombre ${estado === 'listo' ? 'done' : ''}">${a.nombre || 'Sin nombre'}</div>
+                                <div class="wl-panel-meta">
+                                    ${chips.join('')}
+                                    <span style="color:#a8854f;">${tipoLabel}</span>
+                                    <span style="font-family:'Montserrat',sans-serif;font-weight:700;color:#1c1c1e;">${m2.toFixed(1)} m²</span>
+                                </div>
+                                ${notaHtml}
                             </div>
-                            <div style="display:flex; flex-direction:column; gap:4px; font-size:11.5px; color:#555;">
-                                <div style="display:flex; justify-content:space-between;">
-                                    <span>Área pedida:</span>
-                                    <strong style="font-family:'Montserrat', sans-serif; font-size:14px; color:#1c1c1e;">${m2.toFixed(1)} m²</strong>
-                                </div>
-                                ${esEtiqueta ? `
-                                <div style="display:flex; justify-content:space-between;">
-                                    <span>Total etiquetas:</span>
-                                    <strong style="font-family:'Montserrat', sans-serif; font-size:13px; color:#1c1c1e;">${a.n_etiquetas} etiq.</strong>
-                                </div>
-                                <div style="display:flex; justify-content:space-between;">
-                                    <span>Etiquetas por paño:</span>
-                                    <strong style="font-family:'Montserrat', sans-serif; font-size:13px; color:#1c1c1e;">${etiqPorPaño} etiq.</strong>
-                                </div>
-                                ${metrosCompletos > 0 && restoEtiquetas > 0 ? `
-                                <div style="display:flex; justify-content:space-between; color:#a8854f; font-size:10.5px; margin-top:2px; border-top:1px dashed #e0dcd8; padding-top:4px;">
-                                    <span>Desglose:</span>
-                                    <span>${metrosCompletos} paño(s) de ${etiqPorPaño} + ${restoEtiquetas} en el último</span>
-                                </div>
-                                ` : ''}
-                                ` : ''}
-                            </div>
+                            <button type="button" class="wl-panel-block" title="Marcar como pendiente (bloqueada/en espera)"
+                                    onclick="wlPanelForzarPendiente(${a.id}, this)">⏸</button>
                         </div>
                     `;
                 }).join('');
@@ -2876,7 +3127,7 @@
                         <span class="valor" style="color:#1e40af; font-weight:700; font-size:18px;">${data.total_m2.toFixed(1)} m²</span>
                     </div>
                     <div class="seccion">
-                        <h4>${SVG.barChart} Líneas de trabajo</h4>
+                        <h4>${SVG.barChart} Líneas de trabajo <span style="margin-left:auto;font:700 11px 'Montserrat',sans-serif;color:#10b981;">${(data.archivos||[]).filter(a=>a.estado_linea==='listo').length}/${(data.archivos||[]).length} listas</span></h4>
                         ${lineasHtml || '<div class="historial-item">No hay líneas registradas</div>'}
                     </div>
                     <div class="seccion">
@@ -2892,16 +3143,24 @@
                 const actions = document.getElementById('panelActions');
                 let accionesHtml = '';
 
-                if (data.columna !== 'entregados') {
-                    const tipo = data.tipo_proyecto || data.ruta || 'grafica';
-                    const rutaArray = RUTAS[tipo] || RUTAS.grafica;
-                    const colsDisponibles = rutaArray.filter(c => c !== data.columna && c !== 'entregados');
-                    if (colsDisponibles.length > 0) {
-                        accionesHtml += `<select class="btn btn-success" id="panelMoverSelect" style="font-family:'Inter',sans-serif;padding:8px 16px;border-radius:30px;border:none;font-weight:600;font-size:13px;cursor:pointer;background:#10b981;color:white;">
-                            <option value="">Mover a…</option>
-                            ${colsDisponibles.map(c => `<option value="${c}">${columnasInfo.find(x=>x.id===c)?.nombre || c}</option>`).join('')}
-                        </select>`;
-                    }
+                // ===== Claves correctas de detalle_json: tipo + columna =====
+                const tipoPanel = data.tipo || data.tipo_proyecto || data.ruta || 'grafica';
+                const rutaPanel = RUTAS[tipoPanel] || RUTAS.grafica;
+                const idxPanel = rutaPanel.indexOf(data.columna);
+                const sigPanel = (idxPanel >= 0 && idxPanel < rutaPanel.length - 1) ? rutaPanel[idxPanel + 1] : null;
+
+                // ===== Botón "Hecho →" (siguiente columna) — PRIMERO =====
+                if (sigPanel) {
+                    accionesHtml += `<button class="btn-hecho-panel" onclick="moverOrden(${data.id}, '${sigPanel}');cerrarPanel();">${SVG.check} Hecho →</button>`;
+                }
+
+                // ===== Selector "Mover a..." (todas las columnas, incluido Entregados) =====
+                const colsDisponibles = rutaPanel.filter(c => c !== data.columna);
+                if (colsDisponibles.length > 0) {
+                    accionesHtml += `<select class="btn btn-success" id="panelMoverSelect" style="font-family:'Inter',sans-serif;padding:8px 16px;border-radius:30px;border:none;font-weight:600;font-size:13px;cursor:pointer;background:#10b981;color:white;">
+                        <option value="">Mover a…</option>
+                        ${colsDisponibles.map(c => `<option value="${c}">${columnasInfo.find(x=>x.id===c)?.nombre || c}</option>`).join('')}
+                    </select>`;
                 }
 
                 if (userRole === 'comercial' || userRole === 'admin') {
@@ -2921,6 +3180,7 @@
                 }
 
                 actions.innerHTML = accionesHtml;
+                initAllCustomSelects(actions);
 
                 const panelSelect = document.getElementById('panelMoverSelect');
                 if (panelSelect) {
@@ -3082,6 +3342,53 @@
             });
         }
     });
+
+
+    // ============================================================
+    // WORKFLOW: cambiar estado de línea desde el panel lateral
+    // ============================================================
+    window.wlPanelCambiarEstado = function(archivoId, btn) {
+        // Ciclo simple: en-proceso → listo → en-proceso
+        const actual = btn.classList.contains('s-listo') ? 'listo' : 'en-proceso';
+        const nuevo = actual === 'en-proceso' ? 'listo' : 'en-proceso';
+        fetch('/ordenes/linea/' + archivoId + '/estado', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({estado: nuevo})
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.ok) {
+                const ordenId = parseInt(document.getElementById('panelTitulo').dataset.ordenId || 0);
+                if (ordenId) abrirPanel(ordenId);
+                renderizarKanban();
+                mostrarToast(nuevo === 'listo' ? '✓ Línea lista' : 'Línea en proceso', 'success');
+            } else {
+                mostrarToast(data.error || 'Error', 'error');
+            }
+        })
+        .catch(() => mostrarToast('Error de conexión', 'error'));
+    };
+
+    window.wlPanelForzarPendiente = function(archivoId, btn) {
+        fetch('/ordenes/linea/' + archivoId + '/estado', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({estado: 'pendiente'})
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.ok) {
+                const ordenId = parseInt(document.getElementById('panelTitulo').dataset.ordenId || 0);
+                if (ordenId) abrirPanel(ordenId);
+                renderizarKanban();
+                mostrarToast('Línea marcada como pendiente (bloqueada)', 'info');
+            } else {
+                mostrarToast(data.error || 'Error', 'error');
+            }
+        })
+        .catch(() => mostrarToast('Error de conexión', 'error'));
+    };
 </script>
 {% endblock %}
 

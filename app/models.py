@@ -324,6 +324,14 @@ class ArchivoAdjunto(db.Model):
     impresion_tipo = db.Column(db.String(20), default='normal', nullable=False)
     # 'normal' | 'uvj'
     # ----------------------------------
+
+    # ===== Workflow por líneas (Parte 35) =====
+    estado_linea = db.Column(db.String(20), default='en-proceso')   # pendiente | en-proceso | listo
+    nota_linea = db.Column(db.Text)
+    prioridad_linea = db.Column(db.String(20), default='normal')   # normal | urgente | critica
+    es_manual = db.Column(db.Boolean, default=False)
+    # =============================================
+
     producto = db.relationship('Producto', backref='archivos_asociados')
 
     def to_dict(self):
@@ -342,8 +350,10 @@ class ArchivoAdjunto(db.Model):
     def get_parametros_etiqueta(self):
         return json.loads(self.parametros_etiqueta) if self.parametros_etiqueta else None
 
-    def set_parametros_etiqueta(self, data):
-        self.parametros_etiqueta = json.dumps(data) if data else None
+
+    def get_estado_linea(self):
+        """Devuelve el estado de la línea, con fallback seguro."""
+        return self.estado_linea or 'en-proceso'
 
 # ==========================================
 # MODELO DE NOTIFICACIONES

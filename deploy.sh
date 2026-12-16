@@ -57,7 +57,7 @@ sudo -u "${APP_USER}" "${VENV}/bin/pip" install -r "${APP_DIR}/requirements.txt"
 ok "Dependencias actualizadas."
 
 # ============================================================
-# NUEVO: Asegurar columnas UVJ (idempotente)
+# NUEVO: Asegurar columnas UVJ
 # ============================================================
 log "Asegurando columnas para papel adhesivo UVJ..."
 if [ -f "${APP_DIR}/scripts/asegurar_columnas_uvj.py" ]; then

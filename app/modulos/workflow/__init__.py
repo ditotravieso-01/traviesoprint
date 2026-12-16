@@ -203,9 +203,39 @@ def obtener_permisos_mover(rol):
 
 def _order_to_dict(order):
     tipo = _normalizar_tipo_proyecto(getattr(order, 'tipo_proyecto', None))
+    
+    # ===== Workflow por líneas (Parte 35) =====
+    lineas = []
+    for a in order.archivos:
+        params = a.get_parametros_etiqueta() or {}
+        if params.get('tipo') == 'cartel':
+            area = float(params.get('area_piezas_m2', 0) or 0)
+        else:
+            area = float(params.get('area_m2', 0) or 0)
+        lineas.append({
+            'id': a.id,
+            'nombre': a.nombre_visible,
+            'estado': a.get_estado_linea(),
+            'nota': a.nota_linea or '',
+            'prioridad': a.prioridad_linea or 'normal',
+            'manual': bool(a.es_manual),
+            'tipo': params.get('tipo', 'etiqueta'),
+            'area_m2': area,
+            'estado_linea': a.get_estado_linea(),
+            'nota_linea': a.nota_linea or '',
+            'prioridad_linea': a.prioridad_linea or 'normal',
+            'es_manual': bool(a.es_manual),
+        })
+    total = len(lineas)
+    done = sum(1 for l in lineas if l['estado'] == 'listo')
+    pct = round(done / total * 100) if total else 0
+    # ============================================
+    
     return {
         'id': order.id,
         'order_num': order.order_num,
+        'lineas': lineas,
+        'progreso': {'total': total, 'done': done, 'pct': pct},
         'client': {
             'id': order.client.id if order.client else None,
             'nombre': order.client.nombre if order.client else 'Sin cliente'
@@ -213,7 +243,7 @@ def _order_to_dict(order):
         'priority': order.priority,
         'column': order.column,
         'tipo_proyecto': tipo,
-        'ruta': tipo,  # legacy: sincronizada con tipo_proyecto
+        'ruta': tipo,
         'entrada_ok': order.entrada_ok,
         'requiere_revision': getattr(order, 'requiere_revision', False),
         'fecha_entregado': order.fecha_entregado.isoformat() if order.fecha_entregado else None,
@@ -416,6 +446,30 @@ def mover_ajax(order_id):
             if not success:
                 return jsonify({'error': f'Error al consumir materiales: {msg}'}), 400
         
+        # ===== Auto-marcar líneas como listas al llegar a listo/entregados =====
+        if nueva_columna in ('listo', 'entregados'):
+            from app.models import ArchivoAdjunto
+            for arch in order.archivos:
+                if arch.get_estado_linea() != 'listo':
+                    arch.estado_linea = 'listo'
+            order.add_history({
+                'mensaje': f'Líneas marcadas como listas automáticamente al pasar a "{nueva_columna}"',
+                'usuario': current_user.username,
+                'fecha': datetime.now().isoformat()
+            })
+        # =====================================================================
+        
+        # ===== Auto-marcar líneas como listas al llegar a listo/entregados =====
+        if nueva_columna in ('listo', 'entregados'):
+            for arch in order.archivos:
+                if arch.get_estado_linea() != 'listo':
+                    arch.estado_linea = 'listo'
+            order.add_history({
+                'mensaje': f'Todas las líneas marcadas como listas (orden pasó a "{nueva_columna}")',
+                'usuario': current_user.username,
+                'fecha': datetime.now().isoformat()
+            })
+        # =====================================================================
         order.column = nueva_columna
         if nueva_columna == 'entregados':
             order.fecha_entregado = datetime.now()
@@ -453,7 +507,15 @@ def mover_ajax(order_id):
                     enlace=enlace
                 )
 
-        return jsonify({'success': True, 'mensaje': f'Movida a {nueva_columna}'})
+        # ===== Devolver progreso de líneas para sync en tiempo real =====
+        total_lineas = len(order.archivos)
+        done_lineas = sum(1 for a in order.archivos if a.get_estado_linea() == 'listo')
+        pct_lineas = round(done_lineas / total_lineas * 100) if total_lineas else 0
+        return jsonify({
+            'success': True,
+            'mensaje': f'Movida a {nueva_columna}',
+            'progreso': {'total': total_lineas, 'done': done_lineas, 'pct': pct_lineas}
+        })
 
     except Exception as e:
         db.session.rollback()

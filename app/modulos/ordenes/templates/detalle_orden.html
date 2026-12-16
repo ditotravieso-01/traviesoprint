@@ -1214,7 +1214,51 @@
     .ord-completitud-badge.sin-lineas  { background: #fef3c7; color: #78350f; border-color: #fcd34d; }
     .ord-completitud-badge.lista       { background: #d1fae5; color: #065f46; border-color: #6ee7b7; }
 
-</style>
+    /* ============================================================
+    WORKFLOW POR LÍNEAS — SOLO LECTURA
+    ============================================================ */
+    .wl-progreso{display:flex;align-items:center;gap:10px;margin:10px 0 2px;flex-wrap:wrap;}
+    .wl-progreso .bar{flex:1;min-width:140px;height:8px;background:#e5e5e7;border-radius:4px;overflow:hidden;}
+    .wl-progreso .bar i{display:block;height:100%;background:linear-gradient(90deg,#10b981,#059669);border-radius:4px;transition:width .3s;}
+    .wl-progreso .txt{font:700 12px 'Inter',sans-serif;color:#1c1c1e;white-space:nowrap;}
+    .wl-progreso .txt b{font-family:'Montserrat',sans-serif;}
+    .wl-info-linea{display:inline-flex;align-items:center;gap:6px;margin-left:8px;vertical-align:middle;}
+    .wl-chip{font:700 9px 'Inter',sans-serif;text-transform:uppercase;letter-spacing:.4px;padding:2px 7px;border-radius:30px;}
+    .wl-chip.pendiente{background:#e5e5e7;color:#6b6b7a;}
+    .wl-chip.en-proceso{background:#fef3c7;color:#92400e;}
+    .wl-chip.listo{background:#d1fae5;color:#065f46;}
+    .wl-chip.pri-urgente{background:#fee2e2;color:#991b1b;}
+    .wl-chip.pri-critica{background:#7f1d1d;color:#fff;}
+    .wl-chip.manual{background:#ede9fe;color:#5b21b6;}
+    .wl-chip.nota{background:#fffbeb;color:#92400e;}
+    .wl-chip.wl-chip-nota{
+    background:#fef3c7;color:#b45309;border:1px solid #fcd34d;
+    display:inline-flex;align-items:center;padding:2px 7px;gap:4px;
+    }
+    .wl-chip.wl-chip-nota svg{width:10px;height:10px;flex-shrink:0;}
+    .wl-nota-lectura{
+    margin-top:12px;padding:12px 16px;
+    background:linear-gradient(135deg,#fffbeb 0%,#fef3c7 100%);
+    border:1.5px solid #fcd34d;border-left:5px solid #f59e0b;
+    border-radius:12px;display:flex;gap:12px;align-items:flex-start;
+    box-shadow:0 2px 8px rgba(245,158,11,0.06);
+    }
+    .wl-nota-lectura .wl-nota-ico{
+    width:32px;height:32px;border-radius:50%;flex-shrink:0;
+    background:#fde68a;color:#b45309;
+    display:flex;align-items:center;justify-content:center;
+    }
+    .wl-nota-lectura .wl-nota-ico svg{width:15px;height:15px;}
+    .wl-nota-lectura .wl-nota-txt{flex:1;min-width:0;}
+    .wl-nota-lectura strong{
+    display:block;font:700 10.5px 'Inter',sans-serif;
+    text-transform:uppercase;letter-spacing:.5px;color:#78350f;margin-bottom:3px;
+    }
+    .wl-nota-lectura p{
+    margin:0;font:500 13.5px 'Inter',sans-serif;color:#1c1c1e;line-height:1.55;
+    white-space:pre-line;word-break:break-word;
+    }
+    </style>
 {% endblock %}
 
 {% block content %}
@@ -1251,7 +1295,17 @@
             {% set estado_nombre = columnas_nombres.get(columna, columna) %}
             {% set clase_estado = 'status-' + columna.replace('_', '-') %}
             <span class="badge-status {{ clase_estado }}"><span class="dot"></span> {{ estado_nombre }}</span>
-
+            {% set ns_wl = namespace(listo=0, total=0) %}
+            {% for a in order.archivos %}
+            {% set ns_wl.total = ns_wl.total + 1 %}
+            {% if a.estado_linea == 'listo' %}{% set ns_wl.listo = ns_wl.listo + 1 %}{% endif %}
+            {% endfor %}
+            {% if ns_wl.total > 0 %}
+            <div class="wl-progreso" id="wlProgreso" style="width:100%;margin-top:8px;">
+            <div class="bar"><i id="wlBar" style="width:{{ (ns_wl.listo / ns_wl.total * 100)|round }}%"></i></div>
+            <div class="txt"><b id="wlDone">{{ ns_wl.listo }}</b>/<b id="wlTotal">{{ ns_wl.total }}</b> líneas · <b id="wlPct">{{ (ns_wl.listo / ns_wl.total * 100)|round|int }}</b>%</div>
+            </div>
+            {% endif %}
             <div class="actions-bar">
                 {% if order.odoo_order_id and odoo_base_url %}
                     <a href="{{ odoo_base_url }}/odoo/sales/{{ order.odoo_order_id }}"
@@ -1646,6 +1700,12 @@
                             {{ archivo.material or 'Sin material' }}
                         </div>
                     </div>
+                    <span class="wl-info-linea">
+                    <span class="wl-chip {{ archivo.get_estado_linea() }}">{{ archivo.get_estado_linea() }}</span>
+                    {% if archivo.es_manual %}<span class="wl-chip manual">manual</span>{% endif %}
+                    {% if archivo.prioridad_linea in ('urgente','critica') %}<span class="wl-chip pri-{{ archivo.prioridad_linea }}">{{ archivo.prioridad_linea }}</span>{% endif %}
+                    {% if archivo.nota_linea %}<span class="wl-chip wl-chip-nota" title="Esta línea tiene nota del operario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>nota</span>{% endif %}
+                    </span>
                     <span class="badge-material {{ material_clase }}">{{ archivo.material or 'Sin material' }}</span>
                     <span class="indicador-stock {{ stock_clase }}">
                         <span class="punto"></span> {{ stock_texto }}
@@ -1658,7 +1718,20 @@
                 </div>
 
                 <div class="tarjeta-body">
-                    {% if is_etiqueta %}
+                {% if archivo.nota_linea %}
+                <div class="wl-nota-lectura">
+                <span class="wl-nota-ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+                </span>
+                <div class="wl-nota-txt">
+                <strong>Nota</strong>
+                <p>{{ archivo.nota_linea }}</p>
+                </div>
+                </div>
+                {% endif %}
+                {% if is_etiqueta %}
 
                         {% if is_uvj %}
                         <div class="uvj-strip">
@@ -2054,9 +2127,9 @@
                 </div>
             </div>
             {% endfor %}
-        </div>
-        {% else %}
-        <div class="empty-lineas">
+            </div>
+            {% else %}
+            <div class="empty-lineas">
             <div class="empty-ico">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
