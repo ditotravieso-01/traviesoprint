@@ -1,5 +1,6 @@
 import ssl
 import ldap3
+from ldap3.utils.conv import escape_filter_chars
 from flask import current_app
 from app.models import User
 from app import db
@@ -106,7 +107,7 @@ class AuthService:
             try:
                 conn.search(
                     search_base=ldap_base_dn,
-                    search_filter=f'(sAMAccountName={sam})',
+                    search_filter=f'(sAMAccountName={escape_filter_chars(sam)})',
                     attributes=['displayName', 'mail', 'distinguishedName', 'memberOf'],
                 )
 

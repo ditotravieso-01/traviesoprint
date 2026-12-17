@@ -345,6 +345,8 @@ EOF
     chmod 600 "${ENV_FILE}"
     log_ok ".env generado en ${ENV_FILE}"
 fi
+# El .env contiene credenciales: solo legible por su propietario.
+chmod 600 "${ENV_FILE}"
 
 # ============================================================
 # 12. Preparar base de datos (schema + migraciones)

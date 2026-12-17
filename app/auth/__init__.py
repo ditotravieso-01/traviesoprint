@@ -1,3 +1,4 @@
+from urllib.parse import urlparse
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_user, logout_user, login_required, current_user
 from app.services.auth_service import AuthService
@@ -19,13 +20,24 @@ def _quedaria_sin_admin(user):
     ).count()
     return otros == 0
 
+def _next_seguro(next_page):
+    """Devuelve `next_page` solo si es una ruta interna; si no, None."""
+    if not next_page or '\\' in next_page:
+        return None
+    if not next_page.startswith('/') or next_page.startswith('//'):
+        return None
+    parsed = urlparse(next_page)
+    if parsed.scheme or parsed.netloc:
+        return None
+    return next_page
+
+
 # ==========================================
 # LOGIN / LOGOUT
 # ==========================================
 @auth_bp.route('/login', methods=['GET', 'POST'])
 def login():
     if current_user.is_authenticated:
-        print("DEBUG: usuario ya autenticado -> redirigiendo a home")
         return redirect(url_for('home.index'))
 
     if request.method == 'POST':
@@ -33,19 +45,15 @@ def login():
         password = request.form.get('password')
         remember = request.form.get('remember') == 'on'
 
-        print(f"DEBUG: intentando login con {username}")
         user = AuthService.authenticate(username, password)
-        print(f"DEBUG: usuario obtenido -> {user}")
 
         if user and user.is_active:
             login_user(user, remember=remember)
-            next_page = request.args.get('next')
+            next_page = _next_seguro(request.args.get('next'))
             flash(f'Bienvenido {user.username}', 'success')
-            print(f"DEBUG: login exitoso, redirigiendo a {next_page or url_for('home.index')}")
             return redirect(next_page or url_for('home.index'))
         else:
             flash('Usuario o contraseña incorrectos, o cuenta desactivada.', 'danger')
-            print("DEBUG: login fallido")
 
     return render_template('login.html')
 

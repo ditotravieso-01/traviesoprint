@@ -34,6 +34,16 @@ def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
 
+    if not app.config.get('SECRET_KEY'):
+        if app.config.get('DEBUG'):
+            app.config['SECRET_KEY'] = 'dev-secret-key-solo-para-debug'
+            app.logger.warning('SECRET_KEY no definida: usando una clave de desarrollo (solo modo debug).')
+        else:
+            raise RuntimeError(
+                'SECRET_KEY no está definida. Añádela al .env '
+                '(por ejemplo: SECRET_KEY=$(openssl rand -hex 32)) antes de arrancar TraviesoPrint.'
+            )
+
     # Configuración de carpeta de subida
     app.config['UPLOAD_FOLDER'] = os.path.join(app.root_path, 'static', 'uploads')
     os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)

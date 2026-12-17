@@ -123,6 +123,9 @@ else
     warn "Script de columnas no encontrado, omitiendo."
 fi
 
+# El .env contiene credenciales: solo legible por su propietario.
+[ -f "${APP_DIR}/.env" ] && chmod 600 "${APP_DIR}/.env"
+
 # Migraciones (Flask-Migrate)
 log "Aplicando migraciones..."
 as_app bash -c "

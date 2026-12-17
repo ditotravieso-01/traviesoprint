@@ -3,7 +3,8 @@ import os
 
 class Config:
     # ===== Básico =====
-    SECRET_KEY = os.environ.get('SECRET_KEY') or 'dev-secret-key-change-in-production'
+    # Sin valor por defecto: create_app() se niega a arrancar sin ella fuera de modo debug.
+    SECRET_KEY = os.environ.get('SECRET_KEY')
 
     SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or 'sqlite:///' + os.path.join(
         os.path.abspath(os.path.dirname(__file__)), '..', 'instance', 'traviesoprint.db'
@@ -12,7 +13,16 @@ class Config:
 
     UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'uploads')
 
-    DEBUG = os.environ.get('FLASK_DEBUG', 'False').lower() in ('false', '0', 'f')
+    DEBUG = os.environ.get('FLASK_DEBUG', 'False').lower() in ('true', '1', 't', 'yes')
+
+    # ===== Cookies de sesión =====
+    # SESSION_COOKIE_SECURE=True en el .env cuando se sirva por HTTPS.
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = 'Lax'
+    SESSION_COOKIE_SECURE = os.environ.get('SESSION_COOKIE_SECURE', 'False').lower() in ('true', '1', 't', 'yes')
+    REMEMBER_COOKIE_HTTPONLY = True
+    REMEMBER_COOKIE_SAMESITE = 'Lax'
+    REMEMBER_COOKIE_SECURE = SESSION_COOKIE_SECURE
 
     VERSION = 'v1.0 - TraviesoPrint'
 

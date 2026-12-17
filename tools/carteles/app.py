@@ -84,4 +84,7 @@ def index():
                            materiales=MATERIALES)
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5001, debug=True)
+    # El depurador de Werkzeug permite ejecutar código: solo con FLASK_DEBUG=true.
+    import os
+    debug = os.environ.get('FLASK_DEBUG', 'False').lower() in ('true', '1', 't', 'yes')
+    app.run(host='0.0.0.0', port=5001, debug=debug)
