@@ -874,7 +874,7 @@
             </div>
         </div>
 
-        {% if has_perm('calendario', 'view') %}
+        {% if module_enabled('calendario') and has_perm('calendario', 'view') %}
         <!-- CALENDARIO -->
         <div class="tab-content" id="tab-calendario">
             <h3 class="tab-title">
@@ -1140,6 +1140,7 @@
         grid.innerHTML = '';
 
         const modulosData = [
+            {% if module_enabled('workflow') and has_perm('workflow', 'view') %}
             {
                 id: 'modulo-workflow', clase: 'workflow', icono: ICONS.columns, nombre: 'Workflow',
                 link: '{{ url_for("workflow.board") }}',
@@ -1151,6 +1152,8 @@
                 ],
                 extra: ''
             },
+            {% endif %}
+            {% if module_enabled('clientes') and has_perm('clientes', 'view') %}
             {
                 id: 'modulo-clientes', clase: 'clientes', icono: ICONS.users, nombre: 'Clientes',
                 link: '{{ url_for("clientes.listar_clientes") }}',
@@ -1161,6 +1164,8 @@
                 ],
                 extra: `<div style="font-size:12.5px; color:#8e8e93; margin-top:6px; font-weight:500;">Top: <strong style="color:#1c1c1e;">${m.clientes.top}</strong></div>`
             },
+            {% endif %}
+            {% if module_enabled('inventario') and has_perm('inventario', 'view') %}
             {
                 id: 'modulo-inventario', clase: 'inventario', icono: ICONS.package, nombre: 'Inventario',
                 link: '{{ url_for("inventario.index") }}',
@@ -1171,6 +1176,8 @@
                 ],
                 extra: `<div style="font-size:12.5px; color:#8e8e93; margin-top:6px; font-weight:500;">Valor: <strong style="color:#1c1c1e;">$${m.inventario.valor.toLocaleString()}</strong></div>`
             },
+            {% endif %}
+            {% if module_enabled('ordenes') and has_perm('ordenes', 'view') %}
             {
                 id: 'modulo-ordenes', clase: 'ordenes', icono: ICONS.fileText, nombre: 'Órdenes',
                 link: '{{ url_for("ordenes.list_orders") }}',
@@ -1180,7 +1187,8 @@
                     { num: m.ordenes.facturacion.toLocaleString(), label: 'Facturado' }
                 ],
                 extra: `<div style="font-size:12.5px; color:#8e8e93; margin-top:6px; font-weight:500;">Última: <strong style="color:#1c1c1e;">${m.ordenes.ultima}</strong></div>`
-            }
+            },
+            {% endif %}
         ];
 
         modulosData.forEach(mod => {

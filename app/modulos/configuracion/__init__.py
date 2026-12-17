@@ -1,16 +1,20 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app, session
+from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app, session, abort
 from flask_login import login_required, current_user
 from app.models import Rol
 from app.decorators import permission_required, user_has_perm
-from app.permissions import MODULOS, PERMISOS
+from app.permissions import MODULOS, MODULOS_POR_ID, PERMISOS
 from .settings import (
     SettingValidationError,
     APARIENCIA_KEYS,
     GENERAL_KEYS,
+    MODULOS_NO_DESACTIVABLES,
     get_branding_settings,
     get_default_settings,
+    get_module_states,
     get_setting,
     get_setting_definition,
+    module_state_key,
+    set_setting,
     set_settings,
     validate_settings,
 )
@@ -90,6 +94,8 @@ def index():
     ctx = {
         **branding,
         'modulos': MODULOS,
+        'modulos_estado': get_module_states(),
+        'modulos_no_desactivables': MODULOS_NO_DESACTIVABLES,
         'ajustes_modulos': AJUSTES_MODULOS,
         'roles_count': Rol.query.count(),
         'permisos_acciones': PERMISOS,
@@ -189,6 +195,35 @@ def restaurar_defaults():
     etiqueta = 'identidad' if origen == 'general' else 'apariencia'
     flash(f'Valores por defecto de {etiqueta} restaurados.', 'success')
     return redirect(url_for('configuracion.index', tab=origen))
+
+
+# ============================================================
+# ACTIVACIÓN / DESACTIVACIÓN DE MÓDULOS
+# ============================================================
+@configuracion_bp.route('/configuracion/modulos/<modulo_id>/estado', methods=['POST'])
+@login_required
+@permission_required('configuracion', 'edit')
+def cambiar_estado_modulo(modulo_id):
+    modulo = MODULOS_POR_ID.get(modulo_id)
+    if modulo is None or modulo_id in MODULOS_NO_DESACTIVABLES:
+        abort(404)
+
+    activo = (request.form.get('activo') or '').strip().lower() in ('1', 'true', 'on', 'si', 'sí')
+    try:
+        set_setting(module_state_key(modulo_id), activo)
+    except SettingValidationError:
+        flash('No se pudo cambiar el estado del módulo.', 'danger')
+        return redirect(url_for('configuracion.index', tab='modulos'))
+
+    if activo:
+        flash(f'Módulo "{modulo["nombre"]}" activado correctamente.', 'success')
+    else:
+        flash(
+            f'Módulo "{modulo["nombre"]}" desactivado. Ya no aparece en el menú '
+            'ni es accesible hasta que lo vuelvas a activar.',
+            'success',
+        )
+    return redirect(url_for('configuracion.index', tab='modulos'))
 
 
 # ============================================================

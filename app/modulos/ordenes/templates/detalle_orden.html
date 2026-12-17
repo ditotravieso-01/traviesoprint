@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% set puede_ver_ordenes = has_perm('ordenes', 'view') %}
+{% set puede_ver_ordenes = has_perm('ordenes', 'view') and module_enabled('ordenes') %}
+{% set puede_ver_workflow = has_perm('workflow', 'view') and module_enabled('workflow') %}
 {% set volver_url = url_for('ordenes.list_orders') if puede_ver_ordenes else url_for('workflow.board') %}
 {% set volver_label = 'Órdenes' if puede_ver_ordenes else 'Workflow' %}
 
@@ -1390,7 +1391,7 @@
                 </svg>
                 <span class="valor">{{ order.date.strftime('%d/%m/%Y') if order.date else '—' }}</span>
             </span>
-            {% if order.client and has_perm('clientes', 'view') %}
+            {% if order.client and has_perm('clientes', 'view') and module_enabled('clientes') %}
                 <a href="{{ url_for('clientes.detalle_cliente', cliente_id=order.client.id) }}"
                    class="badge-dato" data-tipo="client"
                    title="Ver detalle del cliente">

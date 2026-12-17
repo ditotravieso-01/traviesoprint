@@ -19,7 +19,7 @@ import os
 from dotenv import load_dotenv
 load_dotenv()
 
-from flask import Flask, redirect, url_for, request, session
+from flask import Flask, redirect, url_for, request, session, flash, jsonify
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, current_user
 from .config import Config
@@ -156,12 +156,16 @@ def create_app():
         
         # Función auxiliar para permisos
         from .decorators import user_has_perm, user_has_any_perm
+        from .modulos.configuracion.settings import is_module_enabled
 
         def has_perm(module, perm='view'):
             return user_has_perm(module, perm)
 
         def has_any_perm(requirements):
             return user_has_any_perm(requirements)
+
+        def module_enabled(module_id):
+            return is_module_enabled(module_id)
 
         def role_label(nombre):
             from .models import Rol
@@ -179,6 +183,7 @@ def create_app():
             'color_secundario': color_secundario,
             'has_perm': has_perm,
             'has_any_perm': has_any_perm,
+            'module_enabled': module_enabled,
             'role_label': role_label,
         }
 
@@ -196,6 +201,51 @@ def create_app():
         from .modulos.configuracion.settings import get_setting
         if not get_setting('instalacion_completada'):
             return redirect(url_for('setup.paso1'))
+
+    # ===== MÓDULOS ACTIVOS (bloqueo central de rutas) =====
+    @app.before_request
+    def check_module_enabled():
+        """Bloquea las rutas de módulos desactivados en Configuración.
+
+        Los endpoints de `auth` que gestionan usuarios dependen del módulo
+        `usuarios`; login, perfil y cambio de contraseña siempre están
+        disponibles. `setup` y los estáticos quedan fuera. `configuracion`
+        nunca se desactiva para poder reactivar el resto.
+        """
+        endpoint = request.endpoint
+        if not endpoint or endpoint == 'static' or endpoint.startswith('setup.'):
+            return
+        if not current_user.is_authenticated:
+            return
+
+        modulo_id = None
+        if endpoint.startswith('auth.admin_'):
+            modulo_id = 'usuarios'
+        else:
+            blueprint = endpoint.split('.', 1)[0]
+            from .permissions import MODULOS_POR_ID
+            if blueprint in MODULOS_POR_ID and blueprint != 'configuracion':
+                modulo_id = blueprint
+
+        if not modulo_id:
+            return
+
+        from .modulos.configuracion.settings import is_module_enabled
+        if is_module_enabled(modulo_id):
+            return
+
+        from .permissions import MODULOS_POR_ID
+        nombre = MODULOS_POR_ID.get(modulo_id, {}).get('nombre', modulo_id)
+        mensaje = f'El módulo {nombre} está desactivado.'
+        acepta_json = (
+            request.is_json
+            or request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+            or request.accept_mimetypes['application/json'] > request.accept_mimetypes['text/html']
+        )
+        if acepta_json:
+            return jsonify({'ok': False, 'error': mensaje}), 403
+        flash(mensaje, 'warning')
+        return redirect(url_for('home.index'))
 
     # ============================================
     # LÍMITE DE TAMAÑO DE SUBIDA (importante para favoritos)

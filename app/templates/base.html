@@ -610,61 +610,61 @@
                     <span>Inicio</span>
                 </a>
                 {% if current_user.is_authenticated %}
-                    {% if has_perm('ordenes', 'view') %}
+                    {% if module_enabled('ordenes') and has_perm('ordenes', 'view') %}
                     <a href="{{ url_for('ordenes.list_orders') }}" class="nav-item nav-link {% if request.endpoint and request.endpoint.startswith('ordenes.') %}active{% endif %}">
                         <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="15" y2="16"/></svg>
                         <span>Órdenes</span>
                     </a>
                     {% endif %}
 
-                    {% if has_perm('workflow', 'view') %}
+                    {% if module_enabled('workflow') and has_perm('workflow', 'view') %}
                     <a href="{{ url_for('workflow.board') }}" class="nav-item nav-link {% if request.endpoint == 'workflow.board' %}active{% endif %}">
                         <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
                         <span>Workflow</span>
                     </a>
                     {% endif %}
 
-                    {% if has_perm('inventario', 'view') %}
+                    {% if module_enabled('inventario') and has_perm('inventario', 'view') %}
                     <a href="{{ url_for('inventario.index') }}" class="nav-item nav-link {% if request.endpoint and request.endpoint.startswith('inventario.') %}active{% endif %}">
                         <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
                         <span>Inventario</span>
                     </a>
                     {% endif %}
 
-                    {% if has_perm('etiquetas', 'view') %}
+                    {% if module_enabled('etiquetas') and has_perm('etiquetas', 'view') %}
                     <a href="{{ url_for('etiquetas.index') }}" class="nav-item nav-link {% if request.endpoint and request.endpoint.startswith('etiquetas.') %}active{% endif %}">
                         <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
                         <span>Etiquetas</span>
                     </a>
                     {% endif %}
-                    {% if has_perm('carteles', 'view') %}
+                    {% if module_enabled('carteles') and has_perm('carteles', 'view') %}
                     <a href="{{ url_for('carteles.index') }}" class="nav-item nav-link {% if request.endpoint and request.endpoint.startswith('carteles.') %}active{% endif %}">
                         <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                         <span>Carteles</span>
                     </a>
                     {% endif %}
-                    {% if has_perm('clientes', 'view') %}
+                    {% if module_enabled('clientes') and has_perm('clientes', 'view') %}
                     <a href="{{ url_for('clientes.listar_clientes') }}" class="nav-item nav-link {% if request.endpoint and request.endpoint.startswith('clientes.') %}active{% endif %}">
                         <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                         <span>Clientes</span>
                     </a>
                     {% endif %}
 
-                    {% if has_perm('empleados', 'view') %}
+                    {% if module_enabled('empleados') and has_perm('empleados', 'view') %}
                     <a href="{{ url_for('empleados.index') }}" class="nav-item nav-link {% if request.endpoint and request.endpoint.startswith('empleados.') %}active{% endif %}">
                         <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/><circle cx="18" cy="6" r="3"/></svg>
                         <span>Empleados</span>
                     </a>
                     {% endif %}
 
-                    {% if has_perm('calendario', 'view') %}
+                    {% if module_enabled('calendario') and has_perm('calendario', 'view') %}
                     <a href="{{ url_for('calendario.index') }}" class="nav-item nav-link {% if request.endpoint and request.endpoint.startswith('calendario.') %}active{% endif %}">
                         <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                         <span>Calendario</span>
                     </a>
                     {% endif %}
 
-                    {% if has_perm('usuarios', 'view') %}
+                    {% if module_enabled('usuarios') and has_perm('usuarios', 'view') %}
                     <a href="{{ url_for('auth.admin_users') }}" class="nav-item nav-link {% if request.endpoint in ('auth.admin_users', 'auth.admin_reset_password') %}active{% endif %}">
                         <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><circle cx="19" cy="11" r="2"/><path d="M19 15a3 3 0 0 0-3 3v1"/></svg>
                         <span>Usuarios</span>

@@ -685,6 +685,59 @@ register_settings([
 ])
 
 
+# ============================================================
+# ACTIVACIÓN / DESACTIVACIÓN DE MÓDULOS (bloque 6)
+# ============================================================
+MODULE_STATE_PREFIX = 'modulo_'
+MODULE_STATE_SUFFIX = '_activo'
+# El módulo Configuración nunca se puede desactivar: es donde se reactivan
+# los demás. El resto se controla mediante un ajuste booleano por módulo.
+MODULOS_NO_DESACTIVABLES = frozenset({'configuracion'})
+
+
+def module_state_key(module_id: str) -> str:
+    """Clave del ajuste que indica si un módulo está activo."""
+    return f'{MODULE_STATE_PREFIX}{module_id}{MODULE_STATE_SUFFIX}'
+
+
+def _register_module_state_settings() -> None:
+    from app.permissions import MODULOS
+
+    definiciones = []
+    for modulo in MODULOS:
+        if modulo['id'] in MODULOS_NO_DESACTIVABLES:
+            continue
+        definiciones.append(SettingDefinition(
+            key=module_state_key(modulo['id']),
+            type='bool',
+            default=True,
+            label=f'Módulo {modulo["nombre"]} activo',
+            description=f'Activa o desactiva el módulo {modulo["nombre"]} en toda la instalación.',
+            group='modulos',
+        ))
+    register_settings(definiciones)
+
+
+_register_module_state_settings()
+
+
+def is_module_enabled(module_id: str) -> bool:
+    """Devuelve True si el módulo está activo (o si no se puede desactivar)."""
+    if not module_id or module_id in MODULOS_NO_DESACTIVABLES:
+        return True
+    clave = module_state_key(module_id)
+    if clave not in SETTINGS:
+        return True
+    return bool(get_setting(clave))
+
+
+def get_module_states() -> dict[str, bool]:
+    """Estado activo/inactivo de todos los módulos del sistema."""
+    from app.permissions import MODULOS_IDS
+
+    return {module_id: is_module_enabled(module_id) for module_id in MODULOS_IDS}
+
+
 def get_branding_settings() -> dict[str, Any]:
     """Ajustes de identidad/apariencia usados por el contexto global."""
     return get_settings(BRANDING_KEYS)

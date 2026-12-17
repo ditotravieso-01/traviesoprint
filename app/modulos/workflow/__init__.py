@@ -336,7 +336,8 @@ def board():
     columnas_permitidas = obtener_permisos_mover(current_user.role) if puede_editar_workflow else []
     puede_eliminar = user_has_perm('ordenes', 'edit')
     puede_editar_orden = user_has_perm('ordenes', 'edit')
-    puede_ver_cliente = user_has_perm('clientes', 'view')
+    from app.modulos.configuracion.settings import is_module_enabled
+    puede_ver_cliente = user_has_perm('clientes', 'view') and is_module_enabled('clientes')
 
     total_activas    = sum(1 for o in orders_dict if o['column'] != 'entregados')
     total_entregadas = sum(1 for o in orders_dict if o['column'] == 'entregados')
