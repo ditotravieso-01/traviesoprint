@@ -1,7 +1,11 @@
 #!/bin/bash
 # ============================================================
 #  TraviesoPrint - Script de actualización / deploy
-#  Uso: sudo ./deploy.sh
+#  Uso: sudo ./deploy.sh [rama]
+#  Sin argumento mantiene la rama que ya está activa en producción.
+#  Ejemplos: sudo ./deploy.sh                  (rama activa)
+#            sudo ./deploy.sh main             (volver a main)
+#            sudo ./deploy.sh feature/mi-rama  (desplegar una rama)
 # ============================================================
 set -euo pipefail
 APP_NAME="traviesoprint"
@@ -45,11 +49,22 @@ if [ -f "${DB}" ]; then
     ok "Backup BD: ${BACKUP}"
 fi
 
-# Git pull
-log "git pull..."
-sudo -u "${APP_USER}" git fetch --all -q
-sudo -u "${APP_USER}" git reset --hard origin/main -q
-ok "Código actualizado."
+# Rama a desplegar: argumento > DEPLOY_BRANCH > rama actualmente activa
+CURRENT_BRANCH="$(sudo -u "${APP_USER}" git rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
+if [ -z "${CURRENT_BRANCH}" ] || [ "${CURRENT_BRANCH}" = "HEAD" ]; then
+    CURRENT_BRANCH="main"
+fi
+BRANCH="${1:-${DEPLOY_BRANCH:-${CURRENT_BRANCH}}}"
+
+log "Actualizando a la rama ${BRANCH}..."
+sudo -u "${APP_USER}" git fetch --all --prune -q
+if ! sudo -u "${APP_USER}" git rev-parse --verify --quiet "origin/${BRANCH}" >/dev/null; then
+    echo -e "${RED}La rama '${BRANCH}' no existe en origin.${NC}"
+    exit 1
+fi
+sudo -u "${APP_USER}" git checkout -q -f -B "${BRANCH}" "origin/${BRANCH}"
+DEPLOYED_COMMIT="$(sudo -u "${APP_USER}" git log -1 --oneline)"
+ok "Código actualizado: ${BRANCH} @ ${DEPLOYED_COMMIT}"
 
 # Dependencias
 log "Instalando dependencias Python..."
