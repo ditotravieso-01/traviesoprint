@@ -2,8 +2,7 @@
    TRAVIESOPRINT - ESTILO "BLANC" (CON VARIABLES CSS)
    ============================================ */
 
-/* 1. IMPORTAR FUENTES DE GOOGLE */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,700;1,700&display=swap');
+/* 1. FUENTES: se cargan en local desde css/fonts.css (enlazado en base.html) */
 
 /* 2. VARIABLES GLOBALES (se sobrescriben desde base.html) */
 :root {

@@ -6,10 +6,8 @@
     <title>{{ empresa_nombre | default('TraviesoPrint') }} - Iniciar sesión</title>
     <link rel="icon" href="{{ url_for('static', filename=favicon_url if favicon_url else 'img/favicon_default.ico') }}">
     <link rel="shortcut icon" href="{{ url_for('static', filename=favicon_url if favicon_url else 'img/favicon_default.ico') }}">
-    <!-- Google Fonts — Inter única (Playfair solo PDF) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Fuentes locales (app/static/fonts) — Inter única (Playfair solo PDF) -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
     <style>
         :root {
             --color-primary: {{ color_primario|default('#1c71d8') }};

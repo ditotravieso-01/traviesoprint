@@ -1657,7 +1657,9 @@ def generar_pdf(order_id):
             area = float(params.get('area_m2', 0) or 0)
         total_m2 += area
     html_content = render_template('pdf_orden.html', order=order, now=now, total_m2=round(total_m2, 2))
-    pdf_file = HTML(string=html_content).write_pdf()
+    # base_url = app/static/ para que el PDF cargue las fuentes locales sin internet.
+    static_dir = os.path.join(current_app.root_path, 'static') + os.sep
+    pdf_file = HTML(string=html_content, base_url=static_dir).write_pdf()
     with tempfile.NamedTemporaryFile(delete=False, suffix='.pdf') as f:
         f.write(pdf_file)
         temp_path = f.name
