@@ -1601,10 +1601,10 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://d3js.org/d3.v7.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/dagre@0.8.5/dist/dagre.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='vendor/d3/7.9.2/d3.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/dagre/0.8.5/dagre.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/sortablejs/1.15.0/Sortable.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/chartjs/4.4.0/chart.umd.min.js') }}"></script>
 <script>
     // ============================================================
     // CUSTOM SELECT — versión workflow (sin búsqueda por defecto)

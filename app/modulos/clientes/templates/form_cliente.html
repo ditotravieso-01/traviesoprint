@@ -1186,10 +1186,10 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+<script src="{{ url_for('static', filename='vendor/pdfjs/2.16.105/pdf.min.js') }}"></script>
 <script>
     if (typeof pdfjsLib !== 'undefined') {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+        pdfjsLib.GlobalWorkerOptions.workerSrc = '{{ url_for('static', filename='vendor/pdfjs/2.16.105/pdf.worker.min.js') }}';
     }
 
     // ============================================================
@@ -1488,7 +1488,7 @@
     async function renderizarThumbnailsPdf() {
         if (typeof pdfjsLib === 'undefined') return;
         pdfjsLib.GlobalWorkerOptions.workerSrc =
-            'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+            '{{ url_for('static', filename='vendor/pdfjs/2.16.105/pdf.worker.min.js') }}';
 
         const thumbs = document.querySelectorAll('.cli-form-fav-pdf-thumb[data-fav-pdf-url]:not([data-pdf-rendered])');
         for (const el of thumbs) {

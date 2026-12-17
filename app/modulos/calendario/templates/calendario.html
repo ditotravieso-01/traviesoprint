@@ -5,7 +5,6 @@
 {% block page_title %}<i class="fas fa-calendar-alt" style="color:var(--color-secondary);"></i> Calendario{% endblock %}
 
 {% block extra_css %}
-<link href='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/main.min.css' rel='stylesheet' />
 <style>
     /* ===== ESTILOS GENERALES ===== */
     .calendario-container {
@@ -841,8 +840,8 @@
 <div class="toast-container" id="toastContainer"></div>
 
 <!-- ===== SCRIPTS ===== -->
-<script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js'></script>
-<script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/locales/es.global.min.js'></script>
+<script src='{{ url_for('static', filename='vendor/fullcalendar/6.1.15/index.global.min.js') }}'></script>
+<script src='{{ url_for('static', filename='vendor/fullcalendar/6.1.15/locales/es.global.min.js') }}'></script>
 <script>
     // ============================================================
     //  SISTEMA DE TOAST (Estudio Blanc)
