@@ -1,11 +1,13 @@
 #!/bin/bash
 # ============================================================
 #  TraviesoPrint - Script de actualización / deploy
-#  Uso: sudo ./deploy.sh [rama]
-#  Sin argumento mantiene la rama que ya está activa en producción.
-#  Ejemplos: sudo ./deploy.sh                  (rama activa)
-#            sudo ./deploy.sh main             (volver a main)
-#            sudo ./deploy.sh feature/mi-rama  (desplegar una rama)
+#  Uso manual:  sudo ./deploy.sh [main|beta]
+#  Sin rama pregunta si desplegar main (estable) o beta.
+#
+#  Uso desde la web (Configuración > Actualizaciones):
+#      ./deploy.sh --web <main|beta>
+#  En modo web no requiere root: actualiza código, dependencias y
+#  migraciones; la aplicación recarga Gunicorn tras terminar.
 # ============================================================
 set -euo pipefail
 APP_NAME="traviesoprint"
@@ -14,14 +16,29 @@ APP_DIR="/opt/${APP_NAME}"
 SERVICE_NAME="traviesoprint"
 VENV="${APP_DIR}/venv"
 
-# Colores
+MODE="manual"
+if [ "${1:-}" = "--web" ]; then
+    MODE="web"
+    shift
+fi
+
 GREEN='\033[0;32m'; YELLOW='\033[1;33m'; BLUE='\033[0;34m'; RED='\033[0;31m'; NC='\033[0m'
 
 log() { echo -e "${BLUE}[DEPLOY]${NC} $*"; }
 ok()  { echo -e "${GREEN}[  OK  ]${NC} $*"; }
 warn(){ echo -e "${YELLOW}[ WARN ]${NC} $*"; }
 
-if [ "$EUID" -ne 0 ]; then
+# Ejecuta un comando como el usuario de la aplicación.
+# En modo root usa sudo -u; en modo web (gunicorn ya corre como travieso) directo.
+as_app() {
+    if [ "${EUID}" -eq 0 ]; then
+        sudo -u "${APP_USER}" "$@"
+    else
+        "$@"
+    fi
+}
+
+if [ "${MODE}" != "web" ] && [ "${EUID}" -ne 0 ]; then
     echo -e "${RED}Ejecutar como root: sudo ./deploy.sh${NC}"
     exit 1
 fi
@@ -49,26 +66,50 @@ if [ -f "${DB}" ]; then
     ok "Backup BD: ${BACKUP}"
 fi
 
-# Rama a desplegar: argumento > DEPLOY_BRANCH > rama actualmente activa
-CURRENT_BRANCH="$(sudo -u "${APP_USER}" git rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
+# Rama a desplegar: argumento > DEPLOY_BRANCH > pregunta (manual) / rama actual (web)
+CURRENT_BRANCH="$(as_app git rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
 if [ -z "${CURRENT_BRANCH}" ] || [ "${CURRENT_BRANCH}" = "HEAD" ]; then
     CURRENT_BRANCH="main"
 fi
-BRANCH="${1:-${DEPLOY_BRANCH:-${CURRENT_BRANCH}}}"
+
+BRANCH="${1:-${DEPLOY_BRANCH:-}}"
+if [ -z "${BRANCH}" ]; then
+    if [ "${MODE}" = "web" ]; then
+        echo -e "${RED}El modo web requiere indicar la rama: deploy.sh --web <main|beta>${NC}"
+        exit 1
+    elif [ -t 0 ]; then
+        echo ""
+        echo "  Rama a desplegar:"
+        echo "    1) main  (estable)"
+        echo "    2) beta  (últimas novedades)"
+        while true; do
+            read -r -p "¿Actualizar a main (estable) o beta? [main/beta] (Enter = ${CURRENT_BRANCH}): " RESPUESTA
+            RESPUESTA="$(printf '%s' "${RESPUESTA}" | tr '[:upper:]' '[:lower:]' | xargs)"
+            case "${RESPUESTA}" in
+                "") BRANCH="${CURRENT_BRANCH}"; break ;;
+                1|main|estable) BRANCH="main"; break ;;
+                2|beta) BRANCH="beta"; break ;;
+                *) echo -e "${YELLOW}Opción no válida. Escribe main/estable o beta.${NC}" ;;
+            esac
+        done
+    else
+        BRANCH="${CURRENT_BRANCH}"
+    fi
+fi
 
 log "Actualizando a la rama ${BRANCH}..."
-sudo -u "${APP_USER}" git fetch --all --prune -q
-if ! sudo -u "${APP_USER}" git rev-parse --verify --quiet "origin/${BRANCH}" >/dev/null; then
+as_app git fetch --all --prune -q
+if ! as_app git rev-parse --verify --quiet "origin/${BRANCH}" >/dev/null; then
     echo -e "${RED}La rama '${BRANCH}' no existe en origin.${NC}"
     exit 1
 fi
-sudo -u "${APP_USER}" git checkout -q -f -B "${BRANCH}" "origin/${BRANCH}"
-DEPLOYED_COMMIT="$(sudo -u "${APP_USER}" git log -1 --oneline)"
+as_app git checkout -q -f -B "${BRANCH}" "origin/${BRANCH}"
+DEPLOYED_COMMIT="$(as_app git log -1 --oneline)"
 ok "Código actualizado: ${BRANCH} @ ${DEPLOYED_COMMIT}"
 
 # Dependencias
 log "Instalando dependencias Python..."
-sudo -u "${APP_USER}" "${VENV}/bin/pip" install -r "${APP_DIR}/requirements.txt" -q
+as_app "${VENV}/bin/pip" install -r "${APP_DIR}/requirements.txt" -q
 ok "Dependencias actualizadas."
 
 # ============================================================
@@ -76,7 +117,7 @@ ok "Dependencias actualizadas."
 # ============================================================
 log "Asegurando columnas para papel adhesivo UVJ..."
 if [ -f "${APP_DIR}/scripts/asegurar_columnas_uvj.py" ]; then
-    sudo -u "${APP_USER}" "${VENV}/bin/python" "${APP_DIR}/scripts/asegurar_columnas_uvj.py"
+    as_app "${VENV}/bin/python" "${APP_DIR}/scripts/asegurar_columnas_uvj.py"
     ok "Columnas UVJ aseguradas."
 else
     warn "Script de columnas no encontrado, omitiendo."
@@ -84,12 +125,18 @@ fi
 
 # Migraciones (Flask-Migrate)
 log "Aplicando migraciones..."
-sudo -u "${APP_USER}" bash -c "
+as_app bash -c "
 cd '${APP_DIR}'
 set -a; source .env; set +a
 '${VENV}/bin/flask' db upgrade
 "
 ok "Migraciones aplicadas."
+
+if [ "${MODE}" = "web" ]; then
+    ok "Actualización aplicada. La aplicación recargará Gunicorn."
+    ok "Deploy web completado."
+    exit 0
+fi
 
 # Reiniciar servicio
 log "Reiniciando ${SERVICE_NAME}..."

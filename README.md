@@ -72,17 +72,27 @@ bash
 
 sudo /opt/traviesoprint/deploy.sh
 
+Sin argumentos, el script pregunta si desplegar `main` (estable) o `beta`. También se puede indicar directamente: `sudo /opt/traviesoprint/deploy.sh main` o `sudo /opt/traviesoprint/deploy.sh beta`.
+
 Este script realiza las siguientes acciones de forma secuencial:
 
     Genera un respaldo automático de la base de datos SQLite.
 
-    Descarga los últimos cambios (git pull).
+    Descarga la rama elegida (`git fetch` + checkout forzado a `origin/<rama>`).
 
     Actualiza las dependencias de Python.
+
+    Asegura las columnas UVJ.
 
     Aplica las migraciones de Alembic.
 
     Reinicia el servicio de Gunicorn y recarga Nginx.
+
+Vía Configuración > Actualizaciones (solo administrador)
+
+El rol `admin` dispone de una pestaña **Actualizaciones** dentro de Configuración para comprobar novedades y aplicar actualizaciones sin usar la terminal. El canal se guarda en el ajuste `actualizacion_canal` (`estable` = rama `main`, `beta` = rama `beta`).
+
+La actualización web ejecuta `deploy.sh --web <rama>` con el usuario de la aplicación (no requiere root) y recarga Gunicorn mediante SIGHUP al terminar. El registro se guarda en `instance/actualizaciones.log`.
 
 Vía install.sh (Reinstalación)
 

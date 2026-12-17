@@ -478,6 +478,16 @@ register_settings([
         description='Indica si el asistente inicial ya se completó.',
         group='sistema',
     ),
+    SettingDefinition(
+        key='actualizacion_canal',
+        type='select',
+        default='estable',
+        label='Canal de actualizaciones',
+        description='Estable recibe versiones probadas (rama main); Beta recibe las últimas novedades (rama beta).',
+        group='sistema',
+        required=True,
+        choices=(('estable', 'Estable (main)'), ('beta', 'Beta')),
+    ),
 ])
 
 

@@ -1,0 +1,196 @@
+<div class="cfg-updates-layout">
+    <!-- Estado de la instalación -->
+    <section class="cfg-card">
+        <div class="cfg-card-head">
+            <div class="cfg-card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <div>
+                <h3>Estado de la instalación</h3>
+                <p>Rama y versión que está ejecutando ahora mismo el servidor.</p>
+            </div>
+        </div>
+
+        {% if actualizaciones.error %}
+        <div class="cfg-banner cfg-banner-warn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span>{{ actualizaciones.error }}</span>
+        </div>
+        {% endif %}
+
+        <div class="cfg-update-status-grid">
+            <div class="cfg-update-stat">
+                <span class="cfg-update-label">Rama activa</span>
+                {% if actualizaciones.rama %}
+                <strong>{{ actualizaciones.rama }}</strong>
+                {% if actualizaciones.rama == 'main' %}
+                <span class="cfg-tag cfg-tag-system">Estable</span>
+                {% elif actualizaciones.rama == 'beta' %}
+                <span class="cfg-tag cfg-tag-locked">Beta</span>
+                {% endif %}
+                {% else %}
+                <strong>Desconocida</strong>
+                {% endif %}
+            </div>
+            <div class="cfg-update-stat">
+                <span class="cfg-update-label">Versión actual</span>
+                {% if actualizaciones.commit %}
+                <strong>{{ actualizaciones.commit.short }}</strong>
+                <span class="cfg-update-meta">{{ actualizaciones.commit.titulo }}</span>
+                <span class="cfg-update-meta">{{ actualizaciones.commit.fecha }}</span>
+                {% else %}
+                <strong>—</strong>
+                <span class="cfg-update-meta">No se pudo leer el commit actual.</span>
+                {% endif %}
+            </div>
+            <div class="cfg-update-stat">
+                <span class="cfg-update-label">Canal configurado</span>
+                <strong>{{ actualizaciones.etiqueta_canal }}</strong>
+                <span class="cfg-update-meta">Rama objetivo: {{ actualizaciones.rama_objetivo }}</span>
+            </div>
+        </div>
+
+        {% if actualizaciones.cambio_de_rama %}
+        <div class="cfg-banner cfg-banner-warn cfg-banner-inline">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span>Estás en la rama <strong>{{ actualizaciones.rama }}</strong>, pero el canal configurado usa <strong>{{ actualizaciones.rama_objetivo }}</strong>. Al actualizar se cambiará a esa rama.</span>
+        </div>
+        {% endif %}
+
+        {% if actualizaciones.objetivo and actualizaciones.objetivo.existe and actualizaciones.objetivo.adelante %}
+        <div class="cfg-banner cfg-banner-warn cfg-banner-inline">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span>Hay {{ actualizaciones.objetivo.adelante }} commit(s) locales que no están en <strong>origin/{{ actualizaciones.rama_objetivo }}</strong>. Actualizar descartará esos cambios en el código (la base de datos se respalda antes).</span>
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- Actualización disponible -->
+    <section class="cfg-card">
+        <div class="cfg-card-head">
+            <div class="cfg-card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </div>
+            <div>
+                <h3>Comprobación de novedades</h3>
+                <p>Se consulta el repositorio remoto para el canal <strong>{{ actualizaciones.etiqueta_canal }}</strong>.</p>
+            </div>
+        </div>
+
+        {% if actualizaciones.disponible and actualizaciones.objetivo.existe %}
+            {% if actualizaciones.al_dia %}
+            <div class="cfg-update-ok">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                <span>La instalación está al día en el canal {{ actualizaciones.etiqueta_canal }}.</span>
+            </div>
+            {% else %}
+                {% if actualizaciones.cambio_de_rama %}
+                <div class="cfg-banner cfg-banner-info cfg-banner-inline">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                    <span>Cambiarás de la rama <strong>{{ actualizaciones.rama }}</strong> a <strong>{{ actualizaciones.rama_objetivo }}</strong>.</span>
+                </div>
+                {% endif %}
+
+                {% if actualizaciones.objetivo.commit %}
+                <div class="cfg-update-target">
+                    <span class="cfg-update-label">Última versión disponible</span>
+                    <strong>{{ actualizaciones.objetivo.commit.short }}</strong>
+                    <span class="cfg-update-meta">{{ actualizaciones.objetivo.commit.titulo }}</span>
+                    <span class="cfg-update-meta">{{ actualizaciones.objetivo.commit.fecha }}</span>
+                </div>
+                {% endif %}
+
+                {% if actualizaciones.commits_nuevos %}
+                <div class="cfg-update-commits-wrap">
+                    <span class="cfg-update-label">Cambios incluidos</span>
+                    <ul class="cfg-update-commits">
+                        {% for linea in actualizaciones.commits_nuevos %}
+                        {% set partes = linea.split('\t', 1) %}
+                        <li><code>{{ partes[0] }}</code> {{ partes[1] if partes|length > 1 else '' }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                <form method="POST" action="{{ url_for('configuracion.aplicar_actualizacion') }}"
+                      data-confirm="¿Seguro que quieres actualizar ahora a {{ actualizaciones.etiqueta_canal }}? El servicio se reiniciará al terminar.">
+                    <button type="submit" class="cfg-btn cfg-btn-primary">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        {% if actualizaciones.cambio_de_rama %}Cambiar a {{ actualizaciones.etiqueta_canal }}{% else %}Actualizar a {{ actualizaciones.etiqueta_canal }}{% endif %}
+                    </button>
+                </form>
+            {% endif %}
+        {% elif actualizaciones.disponible %}
+            <div class="cfg-banner cfg-banner-warn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <span>No se encontró la rama <strong>origin/{{ actualizaciones.rama_objetivo }}</strong>. Comprueba que el repositorio remoto esté actualizado.</span>
+            </div>
+        {% endif %}
+
+        <div class="cfg-update-refresh">
+            <a href="{{ url_for('configuracion.index', tab='actualizaciones') }}" class="cfg-btn cfg-btn-ghost cfg-btn-sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"/><path d="M20.49 15a9 9 0 0 1-14.85 3.36L1 14"/></svg>
+                Volver a comprobar
+            </a>
+        </div>
+    </section>
+</div>
+
+<!-- Canal de actualizaciones -->
+<form method="POST" action="{{ url_for('configuracion.guardar_canal_actualizacion') }}" class="cfg-updates-channel">
+    <section class="cfg-card">
+        <div class="cfg-card-head">
+            <div class="cfg-card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+            </div>
+            <div>
+                <h3>Canal de actualizaciones</h3>
+                <p>Elige qué tipo de versiones quieres instalar desde esta pantalla.</p>
+            </div>
+        </div>
+
+        <fieldset class="cfg-fieldset" {% if not puede_editar %}disabled{% endif %}>
+            <div class="cfg-channel-options">
+                <label class="cfg-channel-option {% if actualizacion_canal == 'estable' %}selected{% endif %}">
+                    <input type="radio" name="actualizacion_canal" value="estable" {% if actualizacion_canal == 'estable' %}checked{% endif %}>
+                    <span class="cfg-channel-body">
+                        <span class="cfg-channel-title">
+                            <strong>Estable</strong>
+                            <span class="cfg-tag cfg-tag-system">Rama main</span>
+                        </span>
+                        <span class="cfg-channel-desc">Versiones probadas y recomendadas para producción. Recibe menos cambios, pero más seguros.</span>
+                    </span>
+                </label>
+                <label class="cfg-channel-option {% if actualizacion_canal == 'beta' %}selected{% endif %}">
+                    <input type="radio" name="actualizacion_canal" value="beta" {% if actualizacion_canal == 'beta' %}checked{% endif %}>
+                    <span class="cfg-channel-body">
+                        <span class="cfg-channel-title">
+                            <strong>Beta</strong>
+                            <span class="cfg-tag cfg-tag-locked">Rama beta</span>
+                        </span>
+                        <span class="cfg-channel-desc">Últimas novedades en pruebas. Puede incluir cambios recientes aún no validados del todo.</span>
+                    </span>
+                </label>
+            </div>
+            <p class="cfg-channel-hint">El canal elegido decide qué rama se comprueba y a cuál se actualiza. Si cambias de canal, la próxima actualización moverá la instalación a esa rama.</p>
+            <div class="cfg-actions cfg-actions-inline">
+                <button type="submit" class="cfg-btn cfg-btn-primary">Guardar canal</button>
+            </div>
+        </fieldset>
+    </section>
+</form>
+
+{% if log_actualizaciones %}
+<section class="cfg-card cfg-updates-log-card">
+    <div class="cfg-card-head">
+        <div class="cfg-card-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+        </div>
+        <div>
+            <h3>Última actividad de actualización</h3>
+            <p>Salida reciente de <code>deploy.sh</code> ejecutado desde la web.</p>
+        </div>
+    </div>
+    <pre class="cfg-update-log">{{ log_actualizaciones }}</pre>
+</section>
+{% endif %}

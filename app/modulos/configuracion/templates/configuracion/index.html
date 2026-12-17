@@ -51,6 +51,13 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
             Módulos
         </a>
+        {% if es_admin %}
+        <a href="{{ url_for('configuracion.index', tab='actualizaciones') }}"
+           class="cfg-tab {% if tab == 'actualizaciones' %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"/><path d="M20.49 15a9 9 0 0 1-14.85 3.36L1 14"/></svg>
+            Actualizaciones
+        </a>
+        {% endif %}
     </nav>
 
     {% if not puede_editar %}
@@ -66,6 +73,8 @@
         {% include 'configuracion/_apariencia.html' %}
     {% elif tab == 'modulos' %}
         {% include 'configuracion/_modulos.html' %}
+    {% elif tab == 'actualizaciones' %}
+        {% include 'configuracion/_actualizaciones.html' %}
     {% else %}
         {% include 'configuracion/_roles.html' %}
     {% endif %}

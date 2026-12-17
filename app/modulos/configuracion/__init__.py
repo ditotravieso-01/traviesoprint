@@ -8,10 +8,12 @@ from app.permissions import MODULOS, PERMISOS, MODULOS_POR_ID, PERMISOS_IDS, per
 from .settings import (
     SettingValidationError,
     get_branding_settings,
+    get_setting,
     get_setting_definition,
     set_settings,
     validate_settings,
 )
+from . import updates
 
 configuracion_bp = Blueprint('configuracion', __name__, template_folder='templates')
 configuracion_legacy_bp = Blueprint('configuracion_legacy', __name__)
@@ -128,9 +130,13 @@ def _eliminar_rol_de_workflow(nombre):
 @permission_required('configuracion', 'view')
 def index():
     branding = get_branding_settings()
+    es_admin = current_user.role == 'admin'
 
+    tabs_validas = ['general', 'apariencia', 'roles', 'modulos']
+    if es_admin:
+        tabs_validas.append('actualizaciones')
     tab = request.args.get('tab', 'general')
-    if tab not in ('general', 'apariencia', 'roles', 'modulos'):
+    if tab not in tabs_validas:
         tab = 'general'
     selected_id = request.args.get('rol', type=int)
 
@@ -141,10 +147,20 @@ def index():
         'roles_count': Rol.query.count(),
         'permisos_acciones': PERMISOS,
         'tab': tab,
+        'es_admin': es_admin,
         'puede_editar': user_has_perm('configuracion', 'edit'),
     }
     if tab == 'roles':
         ctx.update(_contexto_roles(selected_id))
+    elif tab == 'actualizaciones':
+        canal = updates.normalizar_canal(get_setting('actualizacion_canal'))
+        ctx.update({
+            'actualizacion_canal': canal,
+            'actualizaciones': updates.comprobar_actualizaciones(canal),
+            'log_actualizaciones': updates.leer_log(),
+            'canales': updates.RAMA_POR_CANAL,
+            'etiquetas_canal': updates.ETIQUETAS_CANAL,
+        })
     return render_template('configuracion/index.html', **ctx)
 
 
@@ -344,6 +360,59 @@ def eliminar_rol(rol_id):
     db.session.commit()
     flash(f'Rol "{etiqueta}" eliminado correctamente.', 'success')
     return redirect(url_for('configuracion.index', tab='roles'))
+
+
+# ============================================================
+# ACTUALIZACIONES (solo rol administrador)
+# ============================================================
+@configuracion_bp.route('/configuracion/actualizaciones/canal', methods=['POST'])
+@login_required
+@permission_required('configuracion', 'edit')
+def guardar_canal_actualizacion():
+    if current_user.role != 'admin':
+        flash('Solo el administrador puede configurar las actualizaciones.', 'danger')
+        return redirect(url_for('configuracion.index', tab='general'))
+
+    canal = updates.normalizar_canal(request.form.get('actualizacion_canal'))
+    try:
+        set_settings({'actualizacion_canal': canal})
+    except SettingValidationError as exc:
+        flash('No se pudo guardar el canal de actualizaciones.', 'danger')
+    else:
+        flash(f'Canal de actualizaciones guardado: {updates.ETIQUETAS_CANAL[canal]}.', 'success')
+    return redirect(url_for('configuracion.index', tab='actualizaciones'))
+
+
+@configuracion_bp.route('/configuracion/actualizaciones/aplicar', methods=['POST'])
+@login_required
+@permission_required('configuracion', 'edit')
+def aplicar_actualizacion():
+    if current_user.role != 'admin':
+        flash('Solo el administrador puede aplicar actualizaciones.', 'danger')
+        return redirect(url_for('configuracion.index', tab='general'))
+
+    canal = updates.normalizar_canal(get_setting('actualizacion_canal'))
+    try:
+        updates.aplicar_actualizacion(canal)
+    except updates.UpdateError as exc:
+        flash(f'No se pudo actualizar: {exc}', 'danger')
+        return redirect(url_for('configuracion.index', tab='actualizaciones'))
+
+    recargando = updates.programar_recarga_gunicorn()
+    etiqueta = updates.ETIQUETAS_CANAL[canal]
+    if recargando:
+        flash(
+            f'Actualización a {etiqueta} completada. Gunicorn se recargará en unos '
+            'segundos; recarga la página para ver la nueva versión.',
+            'success',
+        )
+    else:
+        flash(
+            f'Actualización a {etiqueta} completada. Reinicia el servidor '
+            'Flask/Gunicorn para aplicar los cambios.',
+            'success',
+        )
+    return redirect(url_for('configuracion.index', tab='actualizaciones'))
 
 
 # ============================================================
