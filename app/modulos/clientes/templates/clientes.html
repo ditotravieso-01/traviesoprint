@@ -1185,7 +1185,7 @@
     <!-- ===== BARRA DE ACCIONES ===== -->
     <div class="actions-bar">
         <div class="left-group">
-            {% if current_user.role in ['comercial', 'admin'] %}
+            {% if has_perm('clientes', 'edit') %}
                 <a href="{{ url_for('clientes.crear_cliente') }}" class="btn btn-primary">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                         <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -1210,7 +1210,7 @@
                     Importar
                 </a>
             {% endif %}
-            {% if current_user.role == 'admin' %}
+            {% if has_perm('configuracion', 'edit') %}
                 <a href="{{ url_for('clientes.admin_panel') }}" class="btn btn-outline">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="3"></circle>
@@ -1331,7 +1331,7 @@
                         </svg>
                         Ver
                     </a>
-                    {% if current_user.role in ['comercial', 'admin'] %}
+                    {% if has_perm('clientes', 'edit') %}
                         <a href="{{ url_for('clientes.editar_cliente', cliente_id=c.id) }}" class="btn btn-warning">
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M12 20h9"></path>
@@ -1340,7 +1340,7 @@
                             Editar
                         </a>
                     {% endif %}
-                    {% if current_user.role == 'admin' %}
+                    {% if has_perm('clientes', 'edit') %}
                         <form method="POST" action="{{ url_for('clientes.eliminar_cliente', cliente_id=c.id) }}"
                               class="form-cs-confirm"
                               data-confirm-title="Eliminar cliente"
@@ -1420,7 +1420,7 @@
                                         <circle cx="12" cy="12" r="3"></circle>
                                     </svg>
                                 </a>
-                                {% if current_user.role in ['comercial', 'admin'] %}
+                                {% if has_perm('clientes', 'edit') %}
                                     <a href="{{ url_for('clientes.editar_cliente', cliente_id=c.id) }}" class="btn btn-warning btn-sm" title="Editar">
                                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                             <path d="M12 20h9"></path>
@@ -1428,7 +1428,7 @@
                                         </svg>
                                     </a>
                                 {% endif %}
-                                {% if current_user.role == 'admin' %}
+                                {% if has_perm('clientes', 'edit') %}
                                     <form method="POST" action="{{ url_for('clientes.eliminar_cliente', cliente_id=c.id) }}"
                                           class="form-cs-confirm"
                                           data-confirm-title="Eliminar cliente"
@@ -1479,7 +1479,7 @@
             </svg>
             Exportar
         </button>
-        {% if current_user.role == 'admin' %}
+        {% if has_perm('clientes', 'edit') %}
         <button type="button" class="batch-btn danger" onclick="deleteSelected()">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="3 6 5 6 21 6"></polyline>

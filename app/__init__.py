@@ -58,13 +58,13 @@ def create_app():
         """Crea las tablas y datos iniciales."""
         with app.app_context():
             db.create_all()
-            from .models import init_configuracion, Configuracion, Permiso
+            from .models import init_configuracion, Configuracion, Permiso, Rol
             if not Configuracion.query.first():
                 init_configuracion()
                 print('Configuración inicial creada.')
-            if not Permiso.query.first():
+            if not Rol.query.first() or not Permiso.query.first():
                 Permiso.init_default_permissions()
-                print('Permisos por defecto creados.')
+                print('Roles y permisos por defecto creados.')
             from flask_migrate import stamp
             stamp()
             print('Base de datos inicializada correctamente.')
@@ -84,7 +84,8 @@ def create_app():
 #            print('Permisos por defecto creados.')
 
         # Crear usuario admin solo si ya está instalado
-        instalado = Configuracion.get_config('instalacion_completada', 'false') == 'true'
+        from .modulos.configuracion.settings import get_setting
+        instalado = get_setting('instalacion_completada')
         if instalado:
             from .services.auth_service import AuthService
             admin = models.User.query.filter_by(username='admin').first()
@@ -126,9 +127,10 @@ def create_app():
     from app.modulos.empleados import empleados_bp
     app.register_blueprint(empleados_bp)
 
-    # ===== Blueprint de administración =====
-    from app.modulos.admin import admin_bp
-    app.register_blueprint(admin_bp, url_prefix='/admin')
+    # ===== Blueprint de configuración =====
+    from app.modulos.configuracion import configuracion_bp, configuracion_legacy_bp
+    app.register_blueprint(configuracion_bp)
+    app.register_blueprint(configuracion_legacy_bp)
 
     # ===== Blueprint de setup =====
     from app.modulos.setup import setup_bp
@@ -141,25 +143,31 @@ def create_app():
     # ===== CONTEXTO GLOBAL =====
     @app.context_processor
     def inject_config():
-        from .models import Configuracion
-        empresa_nombre = Configuracion.get_config('empresa_nombre', 'TraviesoPrint')
-        empresa_subtitulo = Configuracion.get_config('empresa_subtitulo', 'Gestión para talleres de impresión')
-        logo_url = Configuracion.get_config('logo_url', 'img/logo_default.png')
-        login_bg_url = Configuracion.get_config('login_bg_url', 'img/login_bg_default.jpg')
-        favicon_url = Configuracion.get_config('favicon_url', 'img/favicon_default.ico')
-        color_primario = Configuracion.get_config('color_primario', '#1c1c1e')
-        color_secundario = Configuracion.get_config('color_secundario', '#a8854f')
+        from .modulos.configuracion.settings import get_branding_settings
+        branding = get_branding_settings()
+        empresa_nombre = branding['empresa_nombre']
+        empresa_subtitulo = branding['empresa_subtitulo']
+        logo_url = branding['logo_url']
+        login_bg_url = branding['login_bg_url']
+        favicon_url = branding['favicon_url']
+        color_primario = branding['color_primario']
+        color_secundario = branding['color_secundario']
         version = app.config.get('VERSION', 'v1.0 - TraviesoPrint')
         
         # Función auxiliar para permisos
+        from .decorators import user_has_perm, user_has_any_perm
+
         def has_perm(module, perm='view'):
-            if not current_user or not current_user.is_authenticated:
-                return False
-            if current_user.role == 'admin':
-                return True
-            from .models import Permiso
-            return Permiso.has_permission(current_user.role, module, perm)
-        
+            return user_has_perm(module, perm)
+
+        def has_any_perm(requirements):
+            return user_has_any_perm(requirements)
+
+        def role_label(nombre):
+            from .models import Rol
+            rol = Rol.query.filter_by(nombre=nombre).first()
+            return rol.etiqueta if rol else (nombre or '')
+
         return {
             'empresa_nombre': empresa_nombre,
             'empresa_subtitulo': empresa_subtitulo,
@@ -170,6 +178,8 @@ def create_app():
             'color_primario': color_primario,
             'color_secundario': color_secundario,
             'has_perm': has_perm,
+            'has_any_perm': has_any_perm,
+            'role_label': role_label,
         }
 
     # ===== DETECCIÓN DE INSTALACIÓN (CORREGIDO) =====
@@ -183,9 +193,8 @@ def create_app():
             return
         
         # Para TODAS las demás rutas (incluyendo auth), verificar instalación
-        from .models import Configuracion
-        instalado = Configuracion.get_config('instalacion_completada', 'false') == 'true'
-        if not instalado:
+        from .modulos.configuracion.settings import get_setting
+        if not get_setting('instalacion_completada'):
             return redirect(url_for('setup.paso1'))
 
     # ============================================

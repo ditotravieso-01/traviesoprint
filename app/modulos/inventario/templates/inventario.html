@@ -294,7 +294,7 @@
                 </svg>
                 Conteos
             </a>
-            {% if current_user.role == 'admin' %}
+            {% if has_perm('inventario', 'edit') %}
                 <a href="{{ url_for('inventario.admin_panel') }}" class="btn btn-admin">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="3"></circle>

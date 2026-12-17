@@ -10,6 +10,10 @@ import os
 import uuid
 from werkzeug.utils import secure_filename
 from app.services.notification_service import notificar_usuarios
+from app.decorators import (
+    permission_required, permission_required_json,
+    permission_required_any, user_has_perm, user_has_any_perm,
+)
 import math
 
 ordenes_bp = Blueprint('ordenes', __name__, url_prefix='/ordenes', template_folder='templates')
@@ -111,25 +115,8 @@ def _extraer_fav_id(form_data, key, default=None):
 # ============================================================
 # DECORADORES
 # ============================================================
-def comercial_or_admin_required(func):
-    from functools import wraps
-    @wraps(func)
-    def wrapper(*args, **kwargs):
-        if current_user.role not in ['comercial', 'admin']:
-            flash('No tienes permiso.', 'danger')
-            return redirect(url_for('home.index'))
-        return func(*args, **kwargs)
-    return wrapper
-
-def view_orders_or_admin_comercial_required(func):
-    from functools import wraps
-    @wraps(func)
-    def wrapper(*args, **kwargs):
-        if current_user.role not in ['comercial', 'admin', 'economico']:
-            flash('No tienes permiso.', 'danger')
-            return redirect(url_for('home.index'))
-        return func(*args, **kwargs)
-    return wrapper
+comercial_or_admin_required = permission_required('ordenes', 'edit')
+view_orders_or_admin_comercial_required = permission_required('ordenes', 'view')
 
 # ============================================================
 # CÁLCULO DE DISTRIBUCIÓN DE CARTELES
@@ -395,6 +382,7 @@ def list_orders():
 # ============================================================
 @ordenes_bp.route('/detalle/<int:order_id>')
 @login_required
+@permission_required('ordenes', 'view')
 def detalle_order(order_id):
     order = Order.query.get_or_404(order_id)
     total_m2 = 0.0
@@ -1434,14 +1422,10 @@ def _calcular_progreso_lineas(order):
         'columna': order.column,
     }
 
-def _permiso_linea(roles):
-    return current_user.role in roles
-
 @ordenes_bp.route('/linea/<int:archivo_id>/estado', methods=['POST'])
 @login_required
+@permission_required_any([('ordenes', 'edit'), ('workflow', 'edit')], json_response=True)
 def cambiar_estado_linea(archivo_id):
-    if not _permiso_linea(['operario', 'comercial', 'admin', 'disenador', 'diseñador']):
-        return jsonify({'ok': False, 'error': 'No tienes permiso'}), 403
     archivo = ArchivoAdjunto.query.get(archivo_id)
     if not archivo:
         return jsonify({'ok': False, 'error': 'Línea no encontrada'}), 404
@@ -1461,9 +1445,8 @@ def cambiar_estado_linea(archivo_id):
 
 @ordenes_bp.route('/linea/<int:archivo_id>/nota', methods=['POST'])
 @login_required
+@permission_required_any([('ordenes', 'edit'), ('workflow', 'edit')], json_response=True)
 def cambiar_nota_linea(archivo_id):
-    if not _permiso_linea(['operario', 'comercial', 'admin', 'disenador', 'diseñador']):
-        return jsonify({'ok': False, 'error': 'No tienes permiso'}), 403
     archivo = ArchivoAdjunto.query.get(archivo_id)
     if not archivo:
         return jsonify({'ok': False, 'error': 'Línea no encontrada'}), 404
@@ -1475,9 +1458,8 @@ def cambiar_nota_linea(archivo_id):
 
 @ordenes_bp.route('/linea/<int:archivo_id>/prioridad', methods=['POST'])
 @login_required
+@permission_required_any([('ordenes', 'edit'), ('workflow', 'edit')], json_response=True)
 def cambiar_prioridad_linea(archivo_id):
-    if not _permiso_linea(['comercial', 'admin']):
-        return jsonify({'ok': False, 'error': 'No tienes permiso'}), 403
     archivo = ArchivoAdjunto.query.get(archivo_id)
     if not archivo:
         return jsonify({'ok': False, 'error': 'Línea no encontrada'}), 404
@@ -1491,9 +1473,8 @@ def cambiar_prioridad_linea(archivo_id):
 
 @ordenes_bp.route('/orden/<int:order_id>/linea-manual', methods=['POST'])
 @login_required
+@permission_required_json('ordenes', 'edit')
 def crear_linea_manual(order_id):
-    if not _permiso_linea(['comercial', 'admin']):
-        return jsonify({'ok': False, 'error': 'No tienes permiso'}), 403
     order = Order.query.get_or_404(order_id)
     data = request.get_json(silent=True) or {}
     nombre = (data.get('nombre_visible') or '').strip()
@@ -1545,6 +1526,7 @@ def crear_cliente_ajax():
 
 @ordenes_bp.route('/calcular-cartel-ajax', methods=['POST'])
 @login_required
+@permission_required_json('ordenes', 'view')
 def calcular_cartel_ajax():
     try:
         ancho_cm = float(request.form.get('ancho', 0))
@@ -1612,11 +1594,9 @@ def calcular_cartel_ajax():
 
 @ordenes_bp.route('/marcar-entrada/<int:order_id>', methods=['POST'])
 @login_required
+@permission_required('ordenes', 'edit')
 def marcar_entrada(order_id):
     order = Order.query.get_or_404(order_id)
-    if current_user.role not in ['comercial', 'odalys', 'admin', 'economico']:
-        flash('No tienes permiso para marcar entrada.', 'danger')
-        return redirect(url_for('ordenes.list_orders'))
     if order.entrada_ok:
         flash('Esta orden ya tiene entrada marcada.', 'info')
         return redirect(url_for('ordenes.list_orders'))
@@ -1643,10 +1623,8 @@ def marcar_entrada(order_id):
 
 @ordenes_bp.route('/eliminar/<int:order_id>', methods=['POST'])
 @login_required
+@permission_required('ordenes', 'edit')
 def delete_order(order_id):
-    if current_user.role != 'admin':
-        flash('Solo administradores pueden eliminar órdenes.', 'danger')
-        return redirect(url_for('ordenes.list_orders'))
     order = Order.query.get_or_404(order_id)
     for op in OrdenProducto.query.filter_by(orden_id=order.id).all():
         producto = Producto.query.get(op.producto_id)
@@ -1666,6 +1644,7 @@ def delete_order(order_id):
 
 @ordenes_bp.route('/pdf/<int:order_id>')
 @login_required
+@permission_required('ordenes', 'view')
 def generar_pdf(order_id):
     order = Order.query.get_or_404(order_id)
     now = datetime.now()
@@ -1688,6 +1667,7 @@ def generar_pdf(order_id):
 
 @ordenes_bp.route('/detalle_json/<int:order_id>')
 @login_required
+@permission_required('ordenes', 'view')
 def detalle_json(order_id):
     order = Order.query.get_or_404(order_id)
     total_m2 = 0.0
@@ -1735,6 +1715,7 @@ def detalle_json(order_id):
 
 @ordenes_bp.route('/detalle_modal/<int:order_id>')
 @login_required
+@permission_required('ordenes', 'view')
 def detalle_modal(order_id):
     order = Order.query.get_or_404(order_id)
     return jsonify({
@@ -1750,6 +1731,7 @@ def detalle_modal(order_id):
 
 @ordenes_bp.route('/api/favoritos-cliente/<int:client_id>')
 @login_required
+@permission_required('ordenes', 'view')
 def api_favoritos_cliente(client_id):
     from app.models import EtiquetaFavorita
     Client.query.get_or_404(client_id)
@@ -1764,6 +1746,7 @@ def api_favoritos_cliente(client_id):
 
 @ordenes_bp.route('/api/favorito/<int:fav_id>')
 @login_required
+@permission_required('ordenes', 'view')
 def api_favorito(fav_id):
     from app.models import EtiquetaFavorita
     fav = EtiquetaFavorita.query.get_or_404(fav_id)
@@ -1801,14 +1784,7 @@ def incrementar_uso_favoritos_de_orden(order):
     db.session.commit()
     return contados
 
-def _admin_required_json(func):
-    from functools import wraps
-    @wraps(func)
-    def wrapper(*args, **kwargs):
-        if current_user.role != 'admin':
-            return jsonify({'ok': False, 'error': 'Solo administradores'}), 403
-        return func(*args, **kwargs)
-    return wrapper
+_admin_required_json = permission_required_json('configuracion', 'edit')
 
 @ordenes_bp.route('/odoo-sync/estado', methods=['GET'])
 @login_required
@@ -1865,12 +1841,8 @@ def odoo_sync_run():
 
 @ordenes_bp.route('/<int:order_id>/marcar-revisada', methods=['POST'])
 @login_required
+@permission_required('ordenes', 'edit')
 def marcar_revisada(order_id):
-    if current_user.role not in ['comercial', 'admin']:
-        if request.is_json or request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-            return jsonify({'ok': False, 'error': 'No tienes permiso'}), 403
-        flash('No tienes permiso para marcar revisada.', 'danger')
-        return redirect(url_for('ordenes.list_orders'))
     order = Order.query.get_or_404(order_id)
     if not order.requiere_revision:
         if request.is_json or request.headers.get('X-Requested-With') == 'XMLHttpRequest':

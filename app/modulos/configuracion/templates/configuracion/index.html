@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Configuración · {{ empresa_nombre }}{% endblock %}
+{% block page_title %}Configuración{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/configuracion/configuracion.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="cfg-wrapper">
+    <nav class="cfg-breadcrumb" aria-label="Migas de pan">
+        <a href="{{ url_for('home.index') }}">Inicio</a>
+        <span class="cfg-sep">›</span>
+        <span>Administración</span>
+        <span class="cfg-sep">›</span>
+        <span class="cfg-current">Configuración</span>
+    </nav>
+
+    <header class="cfg-header">
+        <div class="cfg-header-text">
+            <h2>Configuración</h2>
+            <p>Gestiona la identidad de la instalación, la apariencia, los roles y los ajustes de cada módulo.</p>
+        </div>
+        <div class="cfg-header-meta">
+            <span class="cfg-meta-pill">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                {{ role_label(current_user.role) }}
+            </span>
+        </div>
+    </header>
+
+    <nav class="cfg-tabs" aria-label="Secciones de configuración">
+        <a href="{{ url_for('configuracion.index', tab='general') }}"
+           class="cfg-tab {% if tab == 'general' %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+            General
+        </a>
+        <a href="{{ url_for('configuracion.index', tab='apariencia') }}"
+           class="cfg-tab {% if tab == 'apariencia' %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="14" r="2.5"/><circle cx="8.5" cy="7.5" r="2.5"/><circle cx="6.5" cy="15.5" r="2.5"/><path d="M12 2a10 10 0 1 0 0 20c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a5 5 0 0 0 5-5c0-5-4.5-9-10-9z"/></svg>
+            Apariencia
+        </a>
+        <a href="{{ url_for('configuracion.index', tab='roles') }}"
+           class="cfg-tab {% if tab == 'roles' %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            Roles y permisos
+        </a>
+        <a href="{{ url_for('configuracion.index', tab='modulos') }}"
+           class="cfg-tab {% if tab == 'modulos' %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            Módulos
+        </a>
+    </nav>
+
+    {% if not puede_editar %}
+    <div class="cfg-banner cfg-banner-readonly">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>Tienes acceso de solo lectura a Configuración. Pide a un administrador que te conceda el permiso <strong>Editar</strong> en este módulo para realizar cambios.</span>
+    </div>
+    {% endif %}
+
+    {% if tab == 'general' %}
+        {% include 'configuracion/_general.html' %}
+    {% elif tab == 'apariencia' %}
+        {% include 'configuracion/_apariencia.html' %}
+    {% elif tab == 'modulos' %}
+        {% include 'configuracion/_modulos.html' %}
+    {% else %}
+        {% include 'configuracion/_roles.html' %}
+    {% endif %}
+</div>
+
+{% include 'configuracion/_modales.html' %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/configuracion/configuracion.js') }}"></script>
+{% endblock %}

@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, request, jsonify, session
 from flask_login import login_required, current_user
 from app import db
+from app.decorators import permission_required
 import json
 import math
 from datetime import datetime
@@ -217,6 +218,7 @@ def _render_resultado(sim):
 # ==========================================
 @carteles_bp.route('/', methods=['GET', 'POST'])
 @login_required
+@permission_required('carteles', 'view')
 def index():
     resultado = ""
     error = ""
@@ -300,6 +302,7 @@ def index():
 # ==========================================
 @carteles_bp.route('/calcular', methods=['POST'])
 @login_required
+@permission_required('carteles', 'view')
 def calcular_ajax():
     try:
         ancho_cm = _safe_float(request.form.get('ancho'), 0)
@@ -362,12 +365,14 @@ def guardar_historial(user_id, ancho, alto, material, girar, area, costo, cantid
 
 @carteles_bp.route('/historial', methods=['GET'])
 @login_required
+@permission_required('carteles', 'view')
 def get_historial():
     return jsonify(session.get('historial_carteles', []))
 
 
 @carteles_bp.route('/historial/limpiar', methods=['POST'])
 @login_required
+@permission_required('carteles', 'view')
 def limpiar_historial():
     session['historial_carteles'] = []
     session.modified = True
@@ -376,6 +381,7 @@ def limpiar_historial():
 
 @carteles_bp.route('/favoritos', methods=['GET', 'POST'])
 @login_required
+@permission_required('carteles', 'view')
 def favoritos():
     if request.method == 'POST':
         nombre = request.form.get('nombre')
@@ -411,6 +417,7 @@ def favoritos():
 
 @carteles_bp.route('/favoritos/<int:fav_id>', methods=['DELETE'])
 @login_required
+@permission_required('carteles', 'view')
 def eliminar_favorito(fav_id):
     favoritos_list = session.get('favoritos_carteles', [])
     favoritos_list = [f for f in favoritos_list if f.get('id') != fav_id]

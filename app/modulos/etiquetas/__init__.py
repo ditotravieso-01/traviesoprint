@@ -1,5 +1,6 @@
 from flask import Blueprint, request, render_template, jsonify
 from flask_login import login_required
+from app.decorators import permission_required
 import math
 from app.services.calculadora_etiquetas import (
     calcular_metros_desde_unidades,
@@ -254,6 +255,7 @@ def calcular_datos(ancho_cm, alto_cm, precio_m2, mesa_activo, girar_activo, auto
 # ==========================================
 @etiquetas_bp.route('/', methods=['GET', 'POST'])
 @login_required
+@permission_required('etiquetas', 'view')
 def index():
     ancho = ''
     alto = ''
@@ -326,6 +328,7 @@ def index():
 # ==========================================
 @etiquetas_bp.route('/calcular', methods=['POST'])
 @login_required
+@permission_required('etiquetas', 'view')
 def calcular_ajax():
     try:
         ancho_cm = float(request.form.get('ancho', 0))

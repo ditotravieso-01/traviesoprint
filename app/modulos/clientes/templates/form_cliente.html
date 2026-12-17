@@ -1059,7 +1059,7 @@
             </a>
         </div>
         <div class="right-buttons">
-            {% if cliente and current_user.role == 'admin' %}
+            {% if cliente and has_perm('clientes', 'edit') %}
                 <form method="POST" action="{{ url_for('clientes.eliminar_cliente', cliente_id=cliente.id) }}"
                       class="form-cs-confirm"
                       data-confirm-title="Eliminar cliente"

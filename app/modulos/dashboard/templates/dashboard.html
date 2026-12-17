@@ -806,6 +806,7 @@
                 </svg>
                 Resumen
             </button>
+            {% if has_perm('calendario', 'view') %}
             <button class="tab-btn" data-tab="calendario">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
@@ -815,6 +816,7 @@
                 </svg>
                 Calendario
             </button>
+            {% endif %}
             <button class="tab-btn" data-tab="comparativa">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="18" y1="20" x2="18" y2="10"></line>
@@ -872,6 +874,7 @@
             </div>
         </div>
 
+        {% if has_perm('calendario', 'view') %}
         <!-- CALENDARIO -->
         <div class="tab-content" id="tab-calendario">
             <h3 class="tab-title">
@@ -904,6 +907,8 @@
             </div>
             <div id="calendarioWidget" style="min-height:300px; max-width:100%;"></div>
         </div>
+
+        {% endif %}
 
         <!-- COMPARATIVA -->
         <div class="tab-content" id="tab-comparativa">

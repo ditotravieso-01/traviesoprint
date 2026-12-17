@@ -1428,7 +1428,7 @@
             Filtro: <span id="filterColumna"></span>
             <button class="btn-close-filter" onclick="limpiarFiltroColumna()">&times;</button>
         </span>
-        {% if current_user.role == 'admin' %}
+        {% if has_perm('configuracion', 'edit') %}
             <a href="{{ url_for('workflow.admin_panel') }}" class="admin-btn">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="12" cy="12" r="3"></circle>
@@ -1804,7 +1804,9 @@
     const columnasPermitidas = {{ columnas_permitidas|tojson }};
     const puedeCambiarPrioridad = {{ puede_cambiar_prioridad|tojson }};
     const puedeEliminar = {{ puede_eliminar|tojson }};
-    const userRole = {{ current_user.role|tojson }};
+    const puedeEditarOrden = {{ puede_editar_orden|tojson }};
+    const puedeEditarWorkflow = {{ puede_editar_workflow|tojson }};
+    const puedeEditarLineas = puedeEditarWorkflow || puedeEditarOrden;
     const chartLabelsIniciales = {{ chart_labels|tojson }};
     const chartDataIniciales = {{ chart_data|tojson }};
 
@@ -2787,6 +2789,7 @@
 
                 new Sortable(list, {
                     group: 'kanban',
+                    disabled: !puedeEditarWorkflow,
                     animation: 150,
                     easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
                     delay: 300,
@@ -2831,6 +2834,7 @@
             board.appendChild(div);
             new Sortable(list, {
                 group: 'kanban',
+                disabled: !puedeEditarWorkflow,
                 animation: 150,
                 easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
                 delay: 300,
@@ -2892,7 +2896,9 @@
         if (prog.total > 0) {
             const lineasHtml = (orden.lineas || []).map(l => `
                 <div class="wl-line" data-linea="${l.id}">
-                    <button type="button" class="chk s-${l.estado}" title="Ciclar: en-proceso → listo" onclick="event.stopPropagation(); wlCiclar(${l.id}, this, ${orden.id})"></button>
+                    ${puedeEditarLineas
+                        ? `<button type="button" class="chk s-${l.estado}" title="Ciclar: en-proceso → listo" onclick="event.stopPropagation(); wlCiclar(${l.id}, this, ${orden.id})"></button>`
+                        : `<span class="chk s-${l.estado}" style="cursor:default;"></span>`}
                     <span class="nm ${l.estado === 'listo' ? 'done' : ''}">${l.nombre}</span>
                     ${l.prioridad === 'urgente' ? '<span class="tag urg">urg</span>' : ''}
                     ${l.prioridad === 'critica' ? '<span class="tag crit">crit</span>' : ''}
@@ -2910,7 +2916,7 @@
         }
 
         // ===== Botón "Hecho →" (reemplaza al selector) =====
-        const btnHecho = sig && !bloqueada
+        const btnHecho = sig && !bloqueada && puedeEditarWorkflow
             ? `<button type="button" class="btn-hecho" data-id="${orden.id}" onclick="event.stopPropagation(); moverOrden(${orden.id}, '${sig}')">Hecho →</button>`
             : '';
 
@@ -3083,9 +3089,9 @@
                         </div>` : '';
                     return `
                         <div class="wl-panel-linea" data-linea-id="${a.id}">
-                            <button type="button" class="wl-panel-chk s-${estado}"
-                                    title="Cambiar estado: click para avanzar, botón ⏸ para bloquear"
-                                    onclick="wlPanelCambiarEstado(${a.id}, this)"></button>
+                            ${puedeEditarLineas
+                                ? `<button type="button" class="wl-panel-chk s-${estado}" title="Cambiar estado: click para avanzar, botón ⏸ para bloquear" onclick="wlPanelCambiarEstado(${a.id}, this)"></button>`
+                                : `<span class="wl-panel-chk s-${estado}" style="cursor:default;"></span>`}
                             <div class="wl-panel-info">
                                 <div class="wl-panel-nombre ${estado === 'listo' ? 'done' : ''}">${a.nombre || 'Sin nombre'}</div>
                                 <div class="wl-panel-meta">
@@ -3095,8 +3101,9 @@
                                 </div>
                                 ${notaHtml}
                             </div>
-                            <button type="button" class="wl-panel-block" title="Marcar como pendiente (bloqueada/en espera)"
-                                    onclick="wlPanelForzarPendiente(${a.id}, this)">⏸</button>
+                            ${puedeEditarLineas
+                                ? `<button type="button" class="wl-panel-block" title="Marcar como pendiente (bloqueada/en espera)" onclick="wlPanelForzarPendiente(${a.id}, this)">⏸</button>`
+                                : ''}
                         </div>
                     `;
                 }).join('');
@@ -3150,26 +3157,26 @@
                 const sigPanel = (idxPanel >= 0 && idxPanel < rutaPanel.length - 1) ? rutaPanel[idxPanel + 1] : null;
 
                 // ===== Botón "Hecho →" (siguiente columna) — PRIMERO =====
-                if (sigPanel) {
+                if (sigPanel && puedeEditarWorkflow) {
                     accionesHtml += `<button class="btn-hecho-panel" onclick="moverOrden(${data.id}, '${sigPanel}');cerrarPanel();">${SVG.check} Hecho →</button>`;
                 }
 
                 // ===== Selector "Mover a..." (todas las columnas, incluido Entregados) =====
                 const colsDisponibles = rutaPanel.filter(c => c !== data.columna);
-                if (colsDisponibles.length > 0) {
+                if (colsDisponibles.length > 0 && puedeEditarWorkflow) {
                     accionesHtml += `<select class="btn btn-success" id="panelMoverSelect" style="font-family:'Inter',sans-serif;padding:8px 16px;border-radius:30px;border:none;font-weight:600;font-size:13px;cursor:pointer;background:#10b981;color:white;">
                         <option value="">Mover a…</option>
                         ${colsDisponibles.map(c => `<option value="${c}">${columnasInfo.find(x=>x.id===c)?.nombre || c}</option>`).join('')}
                     </select>`;
                 }
 
-                if (userRole === 'comercial' || userRole === 'admin') {
+                if (puedeEditarOrden) {
                     accionesHtml += `<button class="btn btn-whatsapp" onclick="enviarWhatsApp(${data.id});cerrarPanel();">${SVG.whatsapp} WhatsApp</button>`;
                 }
 
-                accionesHtml += `<button class="btn btn-outline" onclick="irCliente(${data.cliente_id});cerrarPanel();">${SVG.user} Cliente</button>`;
+                accionesHtml += `<button class="btn btn-outline" onclick="irCliente(${data.client_id || data.cliente_id});cerrarPanel();">${SVG.user} Cliente</button>`;
 
-                if (userRole === 'comercial' || userRole === 'admin') {
+                if (puedeEditarOrden) {
                     accionesHtml += `<button class="btn btn-outline" onclick="window.location.href='/ordenes/editar/${data.id}'">${SVG.edit} Editar</button>`;
                 } else {
                     accionesHtml += `<button class="btn btn-outline" onclick="window.location.href='/ordenes/detalle/${data.id}'">${SVG.eye} Ver orden</button>`;

@@ -1,0 +1,172 @@
+<div class="cfg-roles-layout">
+    <!-- Lista de roles -->
+    <aside class="cfg-card cfg-roles-panel">
+        <div class="cfg-roles-head">
+            <div>
+                <h3>Roles</h3>
+                <p>{{ roles|length }} rol(es) disponibles</p>
+            </div>
+            {% if puede_editar %}
+            <button type="button" class="cfg-btn cfg-btn-primary cfg-btn-sm" data-open-dialog="modalCrearRol">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Nuevo rol
+            </button>
+            {% endif %}
+        </div>
+
+        <div class="cfg-roles-list" role="list">
+            {% for rol in roles %}
+            <a href="{{ url_for('configuracion.index', tab='roles', rol=rol.id) }}"
+               class="cfg-role-item {% if selected_role and rol.id == selected_role.id %}active{% endif %}"
+               role="listitem">
+                <span class="cfg-role-avatar">{{ rol.etiqueta[:1]|upper }}</span>
+                <span class="cfg-role-info">
+                    <span class="cfg-role-name">{{ rol.etiqueta }}</span>
+                    <span class="cfg-role-slug">{{ rol.nombre }}</span>
+                </span>
+                <span class="cfg-role-meta">
+                    {% if rol.nombre == 'admin' %}
+                        <span class="cfg-tag cfg-tag-locked">Protegido</span>
+                    {% elif rol.es_sistema %}
+                        <span class="cfg-tag cfg-tag-system">Sistema</span>
+                    {% else %}
+                        <span class="cfg-tag cfg-tag-custom">Personalizado</span>
+                    {% endif %}
+                    <span class="cfg-role-users">{{ usuarios_por_rol[rol.nombre] }} usuario(s)</span>
+                </span>
+            </a>
+            {% endfor %}
+        </div>
+    </aside>
+
+    <!-- Permisos del rol seleccionado -->
+    <section class="cfg-card cfg-perms-panel">
+        {% if selected_role %}
+        <div class="cfg-role-detail-head">
+            <div class="cfg-role-detail-title">
+                <span class="cfg-role-avatar cfg-role-avatar-lg">{{ selected_role.etiqueta[:1]|upper }}</span>
+                <div>
+                    <div class="cfg-role-detail-name">
+                        <h3>{{ selected_role.etiqueta }}</h3>
+                        <span class="cfg-slug-pill">{{ selected_role.nombre }}</span>
+                        {% if selected_role.nombre == 'admin' %}
+                            <span class="cfg-tag cfg-tag-locked">Protegido</span>
+                        {% elif selected_role.es_sistema %}
+                            <span class="cfg-tag cfg-tag-system">Rol de sistema</span>
+                        {% else %}
+                            <span class="cfg-tag cfg-tag-custom">Rol personalizado</span>
+                        {% endif %}
+                    </div>
+                    <p class="cfg-role-detail-desc">{{ selected_role.descripcion or 'Sin descripción.' }}</p>
+                </div>
+            </div>
+            <div class="cfg-role-detail-actions">
+                {% if puede_editar and selected_role.nombre != 'admin' %}
+                <button type="button" class="cfg-btn cfg-btn-ghost cfg-btn-sm" data-edit-role
+                        data-id="{{ selected_role.id }}"
+                        data-nombre="{{ selected_role.nombre }}"
+                        data-etiqueta="{{ selected_role.etiqueta }}"
+                        data-descripcion="{{ selected_role.descripcion or '' }}"
+                        data-sistema="{{ '1' if selected_role.es_sistema else '0' }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                    Editar rol
+                </button>
+                {% endif %}
+                {% if puede_editar and not selected_role.es_sistema %}
+                <form method="POST" action="{{ url_for('configuracion.eliminar_rol', rol_id=selected_role.id) }}"
+                      data-confirm="¿Eliminar el rol «{{ selected_role.etiqueta }}»? También se eliminarán sus permisos asignados.">
+                    <button type="submit" class="cfg-btn cfg-btn-danger cfg-btn-sm" {% if usuarios_por_rol[selected_role.nombre] > 0 %}disabled title="Tiene usuarios asignados"{% endif %}>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        Eliminar
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if selected_role.nombre == 'admin' %}
+        <div class="cfg-hint-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>El rol <strong>Administrador</strong> tiene todos los permisos de forma inherente. No se puede renombrar, eliminar ni editar.</span>
+        </div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('configuracion.guardar_permisos_rol', rol_id=selected_role.id) }}" id="permisosForm">
+            <div class="cfg-perms-toolbar">
+                <div class="cfg-perms-summary">
+                    <span class="cfg-perms-count"><strong data-perms-count>{{ selected_perms|length }}</strong> permisos activos</span>
+                    <span class="cfg-perms-note">«Editar» incluye automáticamente «Ver».</span>
+                </div>
+                {% if puede_editar and selected_role.nombre != 'admin' %}
+                <div class="cfg-perms-tools">
+                    <button type="button" class="cfg-btn cfg-btn-ghost cfg-btn-xs" data-perms-all>Marcar todo</button>
+                    <button type="button" class="cfg-btn cfg-btn-ghost cfg-btn-xs" data-perms-none>Vaciar</button>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="cfg-perms-table-wrap">
+                <table class="cfg-perms-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Módulo</th>
+                            {% for accion in permisos_acciones %}
+                            <th scope="col" class="cfg-perm-col" title="{{ accion.descripcion }}">{{ accion.nombre }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for modulo in modulos %}
+                        <tr>
+                            <td>
+                                <div class="cfg-module">
+                                    <span class="cfg-module-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{{ modulo.icono|safe }}</svg>
+                                    </span>
+                                    <span class="cfg-module-text">
+                                        <span class="cfg-module-name">{{ modulo.nombre }}</span>
+                                        <span class="cfg-module-desc">{{ modulo.descripcion }}</span>
+                                    </span>
+                                </div>
+                            </td>
+                            {% for accion in permisos_acciones %}
+                            {% set key = modulo.id ~ ':' ~ accion.id %}
+                            <td class="cfg-perm-cell">
+                                <label class="cfg-check" title="{{ accion.nombre }} · {{ modulo.nombre }}">
+                                    <input type="checkbox" name="permisos" value="{{ key }}"
+                                           data-module="{{ modulo.id }}" data-action="{{ accion.id }}"
+                                           {% if key in selected_perms %}checked{% endif %}
+                                           {% if selected_role.nombre == 'admin' or not puede_editar %}disabled{% endif %}>
+                                    <span class="cfg-check-box" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                    </span>
+                                    <span class="cfg-sr-only">{{ accion.nombre }} {{ modulo.nombre }}</span>
+                                </label>
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if puede_editar and selected_role.nombre != 'admin' %}
+            <div class="cfg-save-bar">
+                <span class="cfg-save-hint">Los usuarios con este rol verán los cambios reflejados inmediatamente.</span>
+                <button type="submit" class="cfg-btn cfg-btn-primary">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                    Guardar permisos
+                </button>
+            </div>
+            {% endif %}
+        </form>
+        {% else %}
+        <div class="cfg-empty">
+            <p>No hay roles registrados. Crea el primero para empezar a asignar permisos.</p>
+            {% if puede_editar %}
+            <button type="button" class="cfg-btn cfg-btn-primary" data-open-dialog="modalCrearRol">Nuevo rol</button>
+            {% endif %}
+        </div>
+        {% endif %}
+    </section>
+</div>

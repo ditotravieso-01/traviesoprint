@@ -701,8 +701,102 @@ class Configuracion(db.Model):
 
 
 # ==========================================
-# MODELO DE PERMISOS (NUEVO PARA FASE 4)
+# MODELO DE ROLES Y PERMISOS
 # ==========================================
+import re
+
+ROLE_NAME_RE = re.compile(r'^[a-z][a-z0-9_-]{1,19}$')
+
+
+class Rol(db.Model):
+    """Registro de roles disponibles.
+
+    El nombre (slug) se guarda también en `users.role` y `permisos.rol`
+    para mantener compatibilidad con el código existente.
+    """
+    __tablename__ = 'roles'
+    id = db.Column(db.Integer, primary_key=True)
+    nombre = db.Column(db.String(20), unique=True, nullable=False)
+    etiqueta = db.Column(db.String(60), nullable=False)
+    descripcion = db.Column(db.String(255), nullable=True)
+    es_sistema = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    updated_at = db.Column(db.DateTime, default=datetime.now, onupdate=datetime.now)
+
+    def __repr__(self):
+        return f'<Rol {self.nombre}>'
+
+    @staticmethod
+    def validar_nombre(nombre):
+        return bool(nombre and ROLE_NAME_RE.match(nombre))
+
+    @classmethod
+    def ensure_default_roles(cls):
+        """Crea los roles de sistema que falten y registra roles existentes."""
+        from app.permissions import DEFAULT_ROLES
+        creados = 0
+        for data in DEFAULT_ROLES:
+            existente = cls.query.filter_by(nombre=data['nombre']).first()
+            if not existente:
+                db.session.add(cls(
+                    nombre=data['nombre'],
+                    etiqueta=data['etiqueta'],
+                    descripcion=data['descripcion'],
+                    es_sistema=True,
+                ))
+                creados += 1
+            elif not existente.es_sistema:
+                existente.es_sistema = True
+        db.session.flush()
+
+        # Roles usados por usuarios o permisos que no estén registrados
+        nombres_usados = set()
+        for (role,) in db.session.query(User.role).distinct().all():
+            if role:
+                nombres_usados.add(role)
+        for (role,) in db.session.query(Permiso.rol).distinct().all():
+            if role:
+                nombres_usados.add(role)
+        for nombre in sorted(nombres_usados):
+            if cls.query.filter_by(nombre=nombre).first():
+                continue
+            db.session.add(cls(
+                nombre=nombre,
+                etiqueta=nombre.replace('_', ' ').replace('-', ' ').title(),
+                descripcion='Rol existente importado automáticamente.',
+                es_sistema=False,
+            ))
+            creados += 1
+        if creados:
+            db.session.commit()
+        return creados
+
+    @classmethod
+    def get_by_nombre(cls, nombre):
+        return cls.query.filter_by(nombre=nombre).first()
+
+    @classmethod
+    def opciones(cls):
+        """Roles ordenados: primero los de sistema según su orden, luego personalizados."""
+        from app.permissions import DEFAULT_ROLES
+        orden = {r['nombre']: i for i, r in enumerate(DEFAULT_ROLES)}
+        roles = cls.query.all()
+        return sorted(roles, key=lambda r: (0 if r.es_sistema else 1, orden.get(r.nombre, 99), r.nombre))
+
+    @classmethod
+    def nombres_validos(cls):
+        return [r.nombre for r in cls.query.all()]
+
+    def usuarios_count(self):
+        return User.query.filter_by(role=self.nombre).count()
+
+    def permisos_set(self):
+        if self.nombre == 'admin':
+            from app.permissions import MODULOS, PERMISOS_IDS
+            return {f'{m["id"]}:{p}' for m in MODULOS for p in PERMISOS_IDS}
+        return {f'{p.modulo}:{p.permiso}' for p in Permiso.query.filter_by(rol=self.nombre).all()}
+
+
 class Permiso(db.Model):
     __tablename__ = 'permisos'
     id = db.Column(db.Integer, primary_key=True)
@@ -733,6 +827,13 @@ class Permiso(db.Model):
         return cls.query.filter_by(rol=rol, modulo=modulo, permiso=permiso).first() is not None
 
     @classmethod
+    def roles_with_permission(cls, modulo, permiso):
+        """Devuelve el conjunto de nombres de rol que tienen un permiso (incluye admin)."""
+        roles = {p.rol for p in cls.query.filter_by(modulo=modulo, permiso=permiso).all()}
+        roles.add('admin')
+        return roles
+
+    @classmethod
     def set_permission(cls, rol, modulo, permiso, enabled):
         """Activa o desactiva un permiso."""
         if rol == 'admin':
@@ -745,57 +846,28 @@ class Permiso(db.Model):
         db.session.commit()
 
     @classmethod
+    def reemplazar_permisos(cls, rol, pares):
+        """Sustituye todos los permisos de un rol por un conjunto de pares (modulo, permiso)."""
+        if rol == 'admin':
+            return
+        cls.query.filter_by(rol=rol).delete()
+        vistos = set()
+        for modulo, permiso in pares:
+            if (modulo, permiso) in vistos:
+                continue
+            vistos.add((modulo, permiso))
+            db.session.add(cls(rol=rol, modulo=modulo, permiso=permiso))
+
+    @classmethod
     def init_default_permissions(cls):
-        """Crea los permisos por defecto para roles no-admin."""
-        defaults = {
-            'operario': {
-                'ordenes': ['view', 'edit'],
-                'workflow': ['view'],
-                'clientes': ['view'],
-                'inventario': ['view'],
-                'etiquetas': ['view'],
-                'carteles': ['view'],
-                'empleados': [],
-                'usuarios': [],
-                'configuracion': []
-            },
-            'disenador': {
-                'ordenes': ['view', 'edit'],
-                'workflow': ['view', 'edit'],
-                'clientes': ['view'],
-                'inventario': ['view'],
-                'etiquetas': ['view', 'edit'],
-                'carteles': ['view', 'edit'],
-                'empleados': [],
-                'usuarios': [],
-                'configuracion': []
-            },
-            'comercial': {
-                'ordenes': ['view', 'edit'],
-                'workflow': ['view'],
-                'clientes': ['view', 'edit'],
-                'inventario': ['view'],
-                'etiquetas': ['view'],
-                'carteles': ['view'],
-                'empleados': [],
-                'usuarios': [],
-                'configuracion': []
-            },
-            'economico': {
-                'ordenes': ['view'],
-                'workflow': ['view'],
-                'clientes': ['view'],
-                'inventario': ['view', 'edit'],
-                'etiquetas': ['view'],
-                'carteles': ['view'],
-                'empleados': ['view'],
-                'usuarios': [],
-                'configuracion': []
-            }
-        }
-        for rol, modulos in defaults.items():
+        """Crea roles y permisos por defecto."""
+        from app.permissions import DEFAULT_PERMISOS_POR_ROL, permiso_valido
+        Rol.ensure_default_roles()
+        for rol, modulos in DEFAULT_PERMISOS_POR_ROL.items():
             for modulo, permisos in modulos.items():
                 for permiso in permisos:
+                    if not permiso_valido(modulo, permiso):
+                        continue
                     if not cls.query.filter_by(rol=rol, modulo=modulo, permiso=permiso).first():
                         db.session.add(cls(rol=rol, modulo=modulo, permiso=permiso))
         db.session.commit()
@@ -859,6 +931,12 @@ class Evento(db.Model):
         db.session.commit()
         return evento
 
+    @staticmethod
+    def _usuario_ve_todos_eventos(usuario):
+        if usuario.role == 'admin':
+            return True
+        return Permiso.has_permission(usuario.role, 'configuracion', 'edit')
+
     @classmethod
     def get_eventos_rango(cls, inicio, fin, usuario=None):
         """Obtiene eventos en un rango de fechas, opcionalmente filtrados por usuario."""
@@ -866,8 +944,8 @@ class Evento(db.Model):
             cls.fecha_inicio >= inicio,
             cls.fecha_inicio <= fin
         )
-        if usuario and usuario.role != 'admin':
-            # Si no es admin, solo ver eventos que le pertenecen o que sean públicos
+        if usuario and not cls._usuario_ve_todos_eventos(usuario):
+            # Si no tiene permiso de configuración, solo ver eventos que le pertenecen o que sean públicos
             query = query.filter(
                 (cls.usuario_id == usuario.id) | (cls.tipo == 'entrega')
             )
@@ -879,16 +957,8 @@ class Evento(db.Model):
 def init_configuracion():
     """Crea las claves de configuración por defecto si no existen."""
     from app import db
-    claves_por_defecto = {
-        'empresa_nombre': 'TraviesoPrint',
-        'empresa_subtitulo': 'Gestión para talleres de impresión',
-        'logo_url': 'img/logo_default.png',
-        'login_bg_url': 'img/login_bg_default.jpg',
-        'favicon_url': 'img/favicon_default.ico',
-        'color_primario': '#1c1c1e',
-        'color_secundario': '#a8854f',
-        'instalacion_completada': 'false'
-    }
+    from app.modulos.configuracion.settings import get_default_raw_settings
+    claves_por_defecto = get_default_raw_settings()
     for clave, valor in claves_por_defecto.items():
         if not Configuracion.query.filter_by(clave=clave).first():
             config = Configuracion(clave=clave, valor=valor)

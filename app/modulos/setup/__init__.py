@@ -2,12 +2,13 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from werkzeug.security import generate_password_hash
 from werkzeug.utils import secure_filename
 from app.models import Configuracion, User, db
+from app.modulos.configuracion.settings import get_setting
 import os
 
 setup_bp = Blueprint('setup', __name__, url_prefix='/setup', template_folder='templates')
 
 def is_installed():
-    return Configuracion.get_config('instalacion_completada', 'false') == 'true'
+    return bool(get_setting('instalacion_completada'))
 
 @setup_bp.before_request
 def check_setup():

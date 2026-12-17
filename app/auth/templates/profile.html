@@ -98,7 +98,7 @@
 <div class="profile-card">
     <div class="avatar"><i class="fas fa-user-circle"></i></div>
     <h2 class="serif" style="text-align:center; font-size:24px; margin-bottom:4px;">{{ current_user.username }}</h2>
-    <p style="text-align:center; color:#8e8e93; margin-bottom:20px;">{{ current_user.role }}</p>
+    <p style="text-align:center; color:#8e8e93; margin-bottom:20px;">{{ role_label(current_user.role) }}</p>
 
     <!-- Mostrar mensajes flash -->
     {% with messages = get_flashed_messages(with_categories=true) %}
@@ -146,7 +146,7 @@
 
     <!-- Mostrar información adicional (solo lectura) -->
     <hr>
-    <div class="field"><span class="label">Rol</span><span class="value">{{ current_user.role }}</span></div>
+    <div class="field"><span class="label">Rol</span><span class="value">{{ role_label(current_user.role) }}</span></div>
     <div class="field"><span class="label">Último acceso</span><span class="value">{{ current_user.last_login.strftime('%d/%m/%Y %H:%M') if current_user.last_login else 'Nunca' }}</span></div>
 </div>
 {% endblock %}

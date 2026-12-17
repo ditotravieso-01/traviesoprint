@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from flask_login import login_required, current_user
 from app.models import Client, User, Order, ArchivoAdjunto, Producto, Configuracion, EtiquetaFavorita
 from app import db
+from app.decorators import permission_required, user_has_perm
 from datetime import datetime, timedelta, date
 import math
 import io
@@ -37,35 +38,10 @@ PUNTOS_A_CM = 0.0352778  # 1 pt = 1/72 pulgada = 0.0352778 cm
 # ==========================================
 # DECORADORES
 # ==========================================
-def comercial_or_admin_required(func):
-    from functools import wraps
-    @wraps(func)
-    def wrapper(*args, **kwargs):
-        if current_user.role not in ['comercial', 'admin']:
-            flash('No tienes permiso para realizar esta acción.', 'danger')
-            return redirect(url_for('home.index'))
-        return func(*args, **kwargs)
-    return wrapper
-
-def view_required(func):
-    from functools import wraps
-    @wraps(func)
-    def wrapper(*args, **kwargs):
-        if current_user.role not in ['comercial', 'admin', 'economico']:
-            flash('No tienes permiso para ver clientes.', 'danger')
-            return redirect(url_for('home.index'))
-        return func(*args, **kwargs)
-    return wrapper
-
-def admin_required(func):
-    from functools import wraps
-    @wraps(func)
-    def wrapper(*args, **kwargs):
-        if current_user.role != 'admin':
-            flash('Solo el administrador puede realizar esta acción.', 'danger')
-            return redirect(url_for('clientes.listar_clientes'))
-        return func(*args, **kwargs)
-    return wrapper
+comercial_or_admin_required = permission_required('clientes', 'edit')
+view_required = permission_required('clientes', 'view')
+edit_required = permission_required('clientes', 'edit')
+admin_required = permission_required('configuracion', 'edit')
 
 
 # ==========================================
@@ -127,7 +103,7 @@ def _puede_subir_archivo_grande(user):
     Devuelve True si el usuario puede saltarse el límite de tamaño.
     Por ahora: solo admin. Futuro: flag por usuario o permiso especial.
     """
-    return bool(user and user.role == 'admin')
+    return bool(user and user_has_perm('configuracion', 'edit', user))
 
 
 def _extraer_dimensiones_pdf(stream):
@@ -988,7 +964,7 @@ def _get_form_cliente_ctx(cliente):
 # ==========================================
 @clientes_bp.route('/eliminar/<int:cliente_id>', methods=['POST'])
 @login_required
-@admin_required
+@edit_required
 def eliminar_cliente(cliente_id):
     cliente = Client.query.get_or_404(cliente_id)
     if cliente.orders and len(cliente.orders) > 0:
@@ -1312,7 +1288,7 @@ def exportar_clientes():
 
 @clientes_bp.route('/importar', methods=['GET', 'POST'])
 @login_required
-@admin_required
+@edit_required
 def importar_clientes():
     if request.method == 'POST':
         if 'archivo' not in request.files:
@@ -1401,7 +1377,7 @@ def importar_clientes():
 
 @clientes_bp.route('/descargar-plantilla')
 @login_required
-@admin_required
+@edit_required
 def descargar_plantilla():
     wb = openpyxl.Workbook()
     ws = wb.active
@@ -1502,7 +1478,7 @@ def admin_uso_favoritos():
 # ==========================================
 @clientes_bp.route('/batch/eliminar', methods=['POST'])
 @login_required
-@admin_required
+@edit_required
 def batch_eliminar_clientes():
     """Elimina varios clientes. Bloquea los que tengan órdenes asociadas."""
     data = request.get_json() or {}

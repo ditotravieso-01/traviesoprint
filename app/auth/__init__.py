@@ -1,10 +1,23 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_user, logout_user, login_required, current_user
 from app.services.auth_service import AuthService
-from app.models import User, Empleado
+from app.models import User, Empleado, Rol
+from app.decorators import permission_required, user_has_perm
 from app import db
 
 auth_bp = Blueprint('auth', __name__, url_prefix='/auth', template_folder='templates')
+
+
+def _quedaria_sin_admin(user):
+    """True si quitar/desactivar/eliminar a `user` dejaría el sistema sin admin activo."""
+    if user.role != 'admin':
+        return False
+    otros = User.query.filter(
+        User.role == 'admin',
+        User.id != user.id,
+        User.is_active == True,  # noqa: E712
+    ).count()
+    return otros == 0
 
 # ==========================================
 # LOGIN / LOGOUT
@@ -52,47 +65,48 @@ def logout():
 # ==========================================
 @auth_bp.route('/admin/users')
 @login_required
+@permission_required('usuarios', 'view')
 def admin_users():
-    if current_user.role != 'admin':
-        flash('No tienes permiso para acceder a esta página.', 'danger')
-        return redirect(url_for('home.index'))
-    
     users = User.query.order_by(User.username).all()
     # Añadir atributo para saber si el usuario tiene empleado asociado
     for u in users:
         u.tiene_empleado = Empleado.query.filter_by(user_id=u.id).first() is not None
-    
-    return render_template('admin/users.html', users=users)
+
+    return render_template(
+        'admin/users.html',
+        users=users,
+        roles=Rol.opciones(),
+        puede_editar=user_has_perm('usuarios', 'edit'),
+    )
 
 
 @auth_bp.route('/admin/user/<int:user_id>/role', methods=['POST'])
 @login_required
+@permission_required('usuarios', 'edit')
 def admin_change_role(user_id):
-    if current_user.role != 'admin':
-        flash('No tienes permiso.', 'danger')
-        return redirect(url_for('home.index'))
-    
     user = User.query.get_or_404(user_id)
     new_role = request.form.get('role')
-    if new_role in ['admin', 'operario', 'disenador', 'disennador', 'comercial', 'economico']:
-        user.role = new_role
-        db.session.commit()
-        flash(f'Rol de {user.username} actualizado a {new_role}.', 'success')
-    else:
+    if not Rol.query.filter_by(nombre=new_role).first():
         flash('Rol no válido.', 'danger')
+        return redirect(url_for('auth.admin_users'))
+    if new_role != 'admin' and _quedaria_sin_admin(user):
+        flash('No se puede quitar el rol admin al último administrador activo.', 'warning')
+        return redirect(url_for('auth.admin_users'))
+    user.role = new_role
+    db.session.commit()
+    flash(f'Rol de {user.username} actualizado a {new_role}.', 'success')
     return redirect(url_for('auth.admin_users'))
 
 
 @auth_bp.route('/admin/user/<int:user_id>/toggle', methods=['POST'])
 @login_required
+@permission_required('usuarios', 'edit')
 def admin_toggle_user(user_id):
-    if current_user.role != 'admin':
-        flash('No tienes permiso.', 'danger')
-        return redirect(url_for('home.index'))
-    
     user = User.query.get_or_404(user_id)
     if user.id == current_user.id:
         flash('No puedes desactivarte a ti mismo.', 'warning')
+    elif user.is_active and _quedaria_sin_admin(user):
+        flash('No se puede desactivar al último administrador activo.', 'warning')
     else:
         user.is_active = not user.is_active
         db.session.commit()
@@ -149,11 +163,8 @@ def change_password():
 # ==========================================
 @auth_bp.route('/admin/user/<int:user_id>/reset-password', methods=['GET', 'POST'])
 @login_required
+@permission_required('usuarios', 'edit')
 def admin_reset_password(user_id):
-    if current_user.role != 'admin':
-        flash('No tienes permiso.', 'danger')
-        return redirect(url_for('home.index'))
-
     user = User.query.get_or_404(user_id)
     if user.is_ldap_user():
         flash('No se puede resetear la contraseña de un usuario LDAP.', 'warning')
@@ -184,15 +195,16 @@ def admin_reset_password(user_id):
 # ==========================================
 @auth_bp.route('/admin/create-user', methods=['POST'])
 @login_required
+@permission_required('usuarios', 'edit')
 def admin_create_user():
-    if current_user.role != 'admin':
-        flash('No tienes permiso.', 'danger')
-        return redirect(url_for('home.index'))
-
     username = request.form.get('username')
     email = request.form.get('email')
     password = request.form.get('password')
     role = request.form.get('role', 'operario')
+
+    if not Rol.query.filter_by(nombre=role).first():
+        flash('Rol no válido.', 'danger')
+        return redirect(url_for('auth.admin_users'))
 
     if not username or not password:
         flash('Usuario y contraseña son obligatorios.', 'danger')
@@ -221,11 +233,8 @@ def admin_create_user():
 # ==========================================
 @auth_bp.route('/admin/user/<int:user_id>/delete', methods=['POST'])
 @login_required
+@permission_required('usuarios', 'edit')
 def admin_delete_user(user_id):
-    if current_user.role != 'admin':
-        flash('No tienes permiso.', 'danger')
-        return redirect(url_for('home.index'))
-
     user = User.query.get_or_404(user_id)
 
     if user.is_ldap_user():
@@ -234,6 +243,10 @@ def admin_delete_user(user_id):
 
     if user.id == current_user.id:
         flash('No puedes eliminarte a ti mismo.', 'warning')
+        return redirect(url_for('auth.admin_users'))
+
+    if user.is_active and _quedaria_sin_admin(user):
+        flash('No se puede eliminar al último administrador activo.', 'warning')
         return redirect(url_for('auth.admin_users'))
 
     if user.empleado is not None:
@@ -306,11 +319,8 @@ def update_profile():
 
 @auth_bp.route('/admin/user/<int:user_id>/update-email', methods=['POST'])
 @login_required
+@permission_required('usuarios', 'edit')
 def admin_update_email(user_id):
-    if current_user.role != 'admin':
-        flash('No tienes permiso.', 'danger')
-        return redirect(url_for('auth.admin_users'))
-
     user = User.query.get_or_404(user_id)
     if user.is_ldap_user():
         flash('No se puede modificar el email de un usuario LDAP.', 'warning')
@@ -336,16 +346,12 @@ def admin_update_email(user_id):
 # ==========================================
 @auth_bp.route('/admin/crear-empleado/<int:user_id>', methods=['POST'])
 @login_required
+@permission_required('usuarios', 'edit')
 def admin_crear_empleado(user_id):
-    if current_user.role != 'admin':
-        flash('No autorizado.', 'danger')
-        return redirect(url_for('auth.admin_users'))
-
     user = User.query.get_or_404(user_id)
-    
-    # Permitir roles: operario, admin, disenador, disennador, comercial, economico
-    if user.role not in ('operario', 'admin', 'disenador', 'disennador', 'comercial', 'economico'):
-        flash('Solo se pueden crear empleados para usuarios con rol válido (operario, admin, diseñador, comercial, económico).', 'warning')
+
+    if not Rol.query.filter_by(nombre=user.role).first():
+        flash('Solo se pueden crear empleados para usuarios con un rol válido.', 'warning')
         return redirect(url_for('auth.admin_users'))
 
     # Verificar si ya tiene empleado asociado

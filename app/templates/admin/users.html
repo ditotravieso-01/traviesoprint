@@ -504,6 +504,7 @@
             <span>Crear nuevo usuario local</span>
         </div>
         <form method="POST" action="{{ url_for('auth.admin_create_user') }}">
+            <fieldset style="border:0;padding:0;margin:0;min-width:0;" {% if not puede_editar %}disabled{% endif %}>
             <div class="usr-create-grid">
                 <div class="usr-field">
                     <label>Usuario *</label>
@@ -521,14 +522,12 @@
                     <label>Rol</label>
                     <div class="cs-select-wrap" data-name="role">
                         <select name="role" class="cs-select-native">
-                            <option value="operario">operario</option>
-                            <option value="disenador">disenador</option>
-                            <option value="comercial">comercial</option>
-                            <option value="economico">economico</option>
-                            <option value="admin">admin</option>
+                            {% for rol in roles %}
+                            <option value="{{ rol.nombre }}" {% if rol.nombre == 'operario' %}selected{% endif %}>{{ rol.etiqueta }}</option>
+                            {% endfor %}
                         </select>
                         <button type="button" class="cs-select-trigger" aria-haspopup="listbox" aria-expanded="false">
-                            <span class="cs-select-value">operario</span>
+                            <span class="cs-select-value">Operario</span>
                             <svg class="cs-select-arrow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
                         </button>
                     </div>
@@ -540,6 +539,7 @@
                     </button>
                 </div>
             </div>
+            </fieldset>
         </form>
     </div>
 
@@ -572,26 +572,27 @@
                                 <span class="usr-email-text">{{ user.email or '—' }}</span>
                             {% else %}
                                 <form method="POST" action="{{ url_for('auth.admin_update_email', user_id=user.id) }}" class="usr-inline-email">
-                                    <input type="email" name="email" value="{{ user.email or '' }}" placeholder="sin email">
+                                    <input type="email" name="email" value="{{ user.email or '' }}" placeholder="sin email" {% if not puede_editar %}disabled{% endif %}>
+                                    {% if puede_editar %}
                                     <button type="submit" class="usr-icon-btn usr-icon-btn-primary" title="Guardar email">
                                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
                                     </button>
+                                    {% endif %}
                                 </form>
                             {% endif %}
                         </td>
 
                         <td>
+                            {% if puede_editar %}
                             <form method="POST" action="{{ url_for('auth.admin_change_role', user_id=user.id) }}" class="usr-inline-form">
                                 <div class="cs-select-wrap cs-select-compact" data-name="role">
                                     <select name="role" class="cs-select-native">
-                                        <option value="operario"   {% if user.role == 'operario' %}selected{% endif %}>operario</option>
-                                        <option value="disenador"  {% if user.role == 'disenador' %}selected{% endif %}>disenador</option>
-                                        <option value="comercial"  {% if user.role == 'comercial' %}selected{% endif %}>comercial</option>
-                                        <option value="economico"  {% if user.role == 'economico' %}selected{% endif %}>economico</option>
-                                        <option value="admin"      {% if user.role == 'admin' %}selected{% endif %}>admin</option>
+                                        {% for rol in roles %}
+                                        <option value="{{ rol.nombre }}" {% if user.role == rol.nombre %}selected{% endif %}>{{ rol.etiqueta }}</option>
+                                        {% endfor %}
                                     </select>
                                     <button type="button" class="cs-select-trigger" aria-haspopup="listbox" aria-expanded="false">
-                                        <span class="cs-select-value">{{ user.role }}</span>
+                                        <span class="cs-select-value">{{ role_label(user.role) }}</span>
                                         <svg class="cs-select-arrow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
                                     </button>
                                 </div>
@@ -599,6 +600,9 @@
                                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                                 </button>
                             </form>
+                            {% else %}
+                            <span class="usr-role-text">{{ role_label(user.role) }}</span>
+                            {% endif %}
                         </td>
 
                         <td>
@@ -625,7 +629,8 @@
 
                         <td>
                             <div class="usr-actions">
-                                {% if user.role in ('operario', 'admin', 'disenador', 'disennador', 'comercial', 'economico') and not user.tiene_empleado %}
+                                {% if puede_editar %}
+                                {% if not user.tiene_empleado %}
                                     <form method="POST" action="{{ url_for('auth.admin_crear_empleado', user_id=user.id) }}" style="display:inline;">
                                         <button type="submit" class="usr-icon-btn usr-icon-btn-success" title="Crear empleado vinculado">
                                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
@@ -652,6 +657,7 @@
                                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
                                         </button>
                                     </form>
+                                {% endif %}
                                 {% endif %}
                             </div>
                         </td>

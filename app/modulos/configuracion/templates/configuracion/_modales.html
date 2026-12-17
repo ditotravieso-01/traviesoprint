@@ -1,0 +1,89 @@
+{% if puede_editar and tab == 'roles' %}
+<dialog class="cfg-modal" id="modalCrearRol" aria-labelledby="modalCrearRolTitle">
+    <form method="POST" action="{{ url_for('configuracion.crear_rol') }}" class="cfg-modal-form">
+        <div class="cfg-modal-head">
+            <div>
+                <h3 id="modalCrearRolTitle">Nuevo rol</h3>
+                <p>Define el nombre interno y la etiqueta visible del rol.</p>
+            </div>
+            <button type="button" class="cfg-modal-close" data-close-dialog aria-label="Cerrar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+        <div class="cfg-modal-body">
+            <div class="cfg-field-grid">
+                <div class="cfg-field">
+                    <label for="nuevo_rol_nombre">Nombre interno *</label>
+                    <input type="text" class="cfg-input" id="nuevo_rol_nombre" name="nombre" required
+                           pattern="[a-z][a-z0-9_\-]{1,19}" maxlength="20" placeholder="ej. supervisor"
+                           autocapitalize="none" autocomplete="off" spellcheck="false">
+                    <small>Minúsculas, números, guion o guion bajo. 2 a 20 caracteres. No se podrá cambiar de forma sencilla después de asignarlo.</small>
+                </div>
+                <div class="cfg-field">
+                    <label for="nuevo_rol_etiqueta">Etiqueta visible</label>
+                    <input type="text" class="cfg-input" id="nuevo_rol_etiqueta" name="etiqueta" maxlength="60" placeholder="ej. Supervisor">
+                    <small>Si lo dejas vacío se genera a partir del nombre.</small>
+                </div>
+            </div>
+            <div class="cfg-field">
+                <label for="nuevo_rol_descripcion">Descripción</label>
+                <textarea class="cfg-input cfg-textarea" id="nuevo_rol_descripcion" name="descripcion" rows="2" maxlength="255" placeholder="¿Para qué se usa este rol?"></textarea>
+            </div>
+            <div class="cfg-field">
+                <label for="nuevo_rol_copiar">Copiar permisos de</label>
+                <select class="cfg-input" id="nuevo_rol_copiar" name="copiar_de">
+                    <option value="">Sin permisos iniciales</option>
+                    {% for rol in roles %}
+                    <option value="{{ rol.nombre }}">{{ rol.etiqueta }} ({{ rol.nombre }}){% if rol.nombre == 'admin' %} — todos los permisos{% endif %}</option>
+                    {% endfor %}
+                </select>
+                <small>Podrás ajustarlos justo después de crear el rol.</small>
+            </div>
+        </div>
+        <div class="cfg-modal-foot">
+            <button type="button" class="cfg-btn cfg-btn-ghost" data-close-dialog>Cancelar</button>
+            <button type="submit" class="cfg-btn cfg-btn-primary">Crear rol</button>
+        </div>
+    </form>
+</dialog>
+
+{% if selected_role and selected_role.nombre != 'admin' %}
+<dialog class="cfg-modal" id="modalEditarRol" aria-labelledby="modalEditarRolTitle">
+    <form method="POST" action="{{ url_for('configuracion.editar_rol', rol_id=selected_role.id) }}" class="cfg-modal-form" id="editarRolForm"
+          data-action-template="{{ url_for('configuracion.editar_rol', rol_id=0) }}">
+        <div class="cfg-modal-head">
+            <div>
+                <h3 id="modalEditarRolTitle">Editar rol</h3>
+                <p>Ajusta la etiqueta, descripción o el nombre interno del rol.</p>
+            </div>
+            <button type="button" class="cfg-modal-close" data-close-dialog aria-label="Cerrar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+        <div class="cfg-modal-body">
+            <div class="cfg-field-grid">
+                <div class="cfg-field">
+                    <label for="editar_rol_nombre">Nombre interno</label>
+                    <input type="text" class="cfg-input" id="editar_rol_nombre" name="nombre"
+                           pattern="[a-z][a-z0-9_\-]{1,19}" maxlength="20"
+                           autocapitalize="none" autocomplete="off" spellcheck="false" required>
+                    <small id="editar_rol_nombre_hint">En roles de sistema el nombre interno está bloqueado.</small>
+                </div>
+                <div class="cfg-field">
+                    <label for="editar_rol_etiqueta">Etiqueta visible *</label>
+                    <input type="text" class="cfg-input" id="editar_rol_etiqueta" name="etiqueta" maxlength="60" required>
+                </div>
+            </div>
+            <div class="cfg-field">
+                <label for="editar_rol_descripcion">Descripción</label>
+                <textarea class="cfg-input cfg-textarea" id="editar_rol_descripcion" name="descripcion" rows="2" maxlength="255"></textarea>
+            </div>
+        </div>
+        <div class="cfg-modal-foot">
+            <button type="button" class="cfg-btn cfg-btn-ghost" data-close-dialog>Cancelar</button>
+            <button type="submit" class="cfg-btn cfg-btn-primary">Guardar cambios</button>
+        </div>
+    </form>
+</dialog>
+{% endif %}
+{% endif %}

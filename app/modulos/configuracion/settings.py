@@ -1,0 +1,486 @@
+"""Núcleo de ajustes compartido de TraviesoPrint.
+
+Este módulo es la puerta de entrada común para leer y guardar ajustes de la
+aplicación en la tabla ``configuracion``. Cada ajuste se declara una sola vez
+en el registro ``SETTINGS`` con su tipo, valor por defecto y validaciones.
+
+Reglas principales:
+- ``get_setting(clave)`` devuelve el valor ya convertido a su tipo Python.
+- ``set_settings({...})`` valida todo antes de tocar la BD y guarda en una
+  única transacción (commit atómico).
+- Las claves actuales se mantienen sin renombrar para conservar compatibilidad
+  con los datos y módulos existentes.
+- Los ajustes no registrados pueden seguir leyéndose como texto mediante
+  ``get_setting(clave, default)``, pero para escribirlos con el núcleo deben
+  registrarse primero.
+- La caché es por petición HTTP: se carga toda la tabla una sola vez por
+  request y se invalida al guardar. Así los cambios se ven inmediatamente en
+  la siguiente petición sin depender de procesos externos.
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import math
+import re
+from dataclasses import dataclass
+from typing import Any, Mapping
+
+from flask import g, has_request_context
+
+from app.models import Configuracion, db
+
+
+class SettingValidationError(ValueError):
+    """Error de validación con el detalle por clave."""
+
+    def __init__(self, errors: Mapping[str, str]):
+        self.errors = dict(errors)
+        detalle = '; '.join(f'{clave}: {mensaje}' for clave, mensaje in self.errors.items())
+        super().__init__(detalle or 'Ajuste inválido')
+
+
+@dataclass(frozen=True)
+class SettingDefinition:
+    """Definición declarativa de un ajuste editable."""
+
+    key: str
+    type: str = 'text'
+    default: Any = ''
+    label: str = ''
+    description: str = ''
+    group: str = 'general'
+    required: bool = False
+    choices: tuple = ()
+    min_value: float | None = None
+    max_value: float | None = None
+    max_length: int | None = None
+    pattern: str | None = None
+    pattern_message: str = ''
+
+
+ALLOWED_TYPES = {
+    'text',
+    'textarea',
+    'bool',
+    'int',
+    'float',
+    'color',
+    'json',
+    'select',
+    'image',
+}
+
+_COLOR_RE = re.compile(r'^#[0-9a-fA-F]{6}$')
+_TRUE_VALUES = {'true', '1', 'on', 'yes', 'si', 'sí'}
+_FALSE_VALUES = {'false', '0', 'off', 'no', ''}
+_UNSET = object()
+
+# Registro de ajustes conocidos por la aplicación. Las claves actuales se
+# conservan tal cual para no romper datos ya guardados.
+SETTINGS: dict[str, SettingDefinition] = {}
+
+
+def register_setting(definition: SettingDefinition | Mapping[str, Any], *, replace: bool = False) -> SettingDefinition:
+    """Registra una definición de ajuste en el catálogo central."""
+    if isinstance(definition, Mapping):
+        definition = SettingDefinition(**definition)
+    if not isinstance(definition, SettingDefinition):
+        raise TypeError('La definición debe ser SettingDefinition o un mapping.')
+    if not definition.key:
+        raise ValueError('La definición debe incluir una clave.')
+    if definition.type not in ALLOWED_TYPES:
+        raise ValueError(f'Tipo de ajuste no soportado: {definition.type}')
+    if definition.key in SETTINGS and not replace:
+        raise ValueError(f'El ajuste "{definition.key}" ya está registrado.')
+    SETTINGS[definition.key] = definition
+    return definition
+
+
+def register_settings(definitions, *, replace: bool = False) -> None:
+    """Registra varias definiciones de ajuste."""
+    for definition in definitions:
+        register_setting(definition, replace=replace)
+
+
+def get_setting_definition(key: str) -> SettingDefinition | None:
+    return SETTINGS.get(key)
+
+
+def get_setting_definitions(group: str | None = None) -> list[SettingDefinition]:
+    definiciones = list(SETTINGS.values())
+    if group is not None:
+        definiciones = [d for d in definiciones if d.group == group]
+    return definiciones
+
+
+def _get_raw_from_cache(key: str) -> str | None:
+    if has_request_context():
+        datos = getattr(g, '_traviesoprint_settings_cache', None)
+        if datos is None:
+            datos = {c.clave: c.valor for c in Configuracion.query.all()}
+            g._traviesoprint_settings_cache = datos
+        return datos.get(key)
+    registro = Configuracion.query.filter_by(clave=key).first()
+    return registro.valor if registro else None
+
+
+def clear_cache() -> None:
+    """Invalida la caché de ajustes de la petición actual."""
+    if has_request_context():
+        try:
+            delattr(g, '_traviesoprint_settings_cache')
+        except AttributeError:
+            pass
+
+
+def _deserialize(definicion: SettingDefinition, raw: str | None) -> Any:
+    if raw is None:
+        return copy.deepcopy(definicion.default)
+    if definicion.type == 'bool':
+        if isinstance(raw, bool):
+            return raw
+        return str(raw).strip().lower() in _TRUE_VALUES
+    if definicion.type == 'int':
+        try:
+            return int(str(raw).strip())
+        except (TypeError, ValueError):
+            return copy.deepcopy(definicion.default)
+    if definicion.type == 'float':
+        try:
+            valor = float(str(raw).strip())
+            if math.isnan(valor) or math.isinf(valor):
+                return copy.deepcopy(definicion.default)
+            return valor
+        except (TypeError, ValueError):
+            return copy.deepcopy(definicion.default)
+    if definicion.type == 'json':
+        try:
+            return json.loads(raw)
+        except (TypeError, ValueError):
+            return copy.deepcopy(definicion.default)
+    return raw
+
+
+def _normalize(definicion: SettingDefinition, value: Any) -> Any:
+    """Convierte y valida un valor. Lanza ValueError con mensaje en español."""
+    if definicion.type in ('text', 'textarea', 'image', 'select'):
+        texto = '' if value is None else str(value).strip()
+        if definicion.required and not texto:
+            raise ValueError('Este campo es obligatorio.')
+        if definicion.max_length is not None and len(texto) > definicion.max_length:
+            raise ValueError(f'No puede superar {definicion.max_length} caracteres.')
+        if definicion.pattern and texto and not re.match(definicion.pattern, texto):
+            raise ValueError(definicion.pattern_message or 'El formato no es válido.')
+        if definicion.type == 'select' and texto:
+            valores = [c[0] if isinstance(c, (tuple, list)) else c for c in definicion.choices]
+            if texto not in valores:
+                raise ValueError('El valor seleccionado no es válido.')
+        return texto
+
+    if definicion.type == 'bool':
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, str):
+            texto = value.strip().lower()
+            if texto in _TRUE_VALUES:
+                return True
+            if texto in _FALSE_VALUES:
+                return False
+            raise ValueError('Debe ser verdadero o falso.')
+        if isinstance(value, (int, float)) and value in (0, 1):
+            return bool(value)
+        raise ValueError('Debe ser verdadero o falso.')
+
+    if definicion.type == 'int':
+        if isinstance(value, bool):
+            raise ValueError('Debe ser un número entero.')
+        try:
+            if isinstance(value, float) and not value.is_integer():
+                raise ValueError
+            numero = int(str(value).strip()) if not isinstance(value, int) else value
+        except (TypeError, ValueError):
+            raise ValueError('Debe ser un número entero.')
+        _validar_rango(definicion, numero)
+        return numero
+
+    if definicion.type == 'float':
+        if isinstance(value, bool):
+            raise ValueError('Debe ser un número.')
+        try:
+            numero = float(str(value).strip()) if not isinstance(value, (int, float)) else float(value)
+        except (TypeError, ValueError):
+            raise ValueError('Debe ser un número.')
+        if math.isnan(numero) or math.isinf(numero):
+            raise ValueError('Debe ser un número válido.')
+        _validar_rango(definicion, numero)
+        return numero
+
+    if definicion.type == 'color':
+        texto = '' if value is None else str(value).strip().lower()
+        if definicion.required and not texto:
+            raise ValueError('Este campo es obligatorio.')
+        if not _COLOR_RE.match(texto):
+            raise ValueError('Usa un color hexadecimal válido, por ejemplo #1c1c1e.')
+        return texto
+
+    if definicion.type == 'json':
+        if isinstance(value, str):
+            try:
+                return json.loads(value)
+            except (TypeError, ValueError):
+                raise ValueError('El JSON no es válido.')
+        if value is None:
+            return copy.deepcopy(definicion.default)
+        try:
+            json.dumps(value, ensure_ascii=False)
+        except (TypeError, ValueError):
+            raise ValueError('El valor no se puede guardar como JSON.')
+        return copy.deepcopy(value)
+
+    raise ValueError(f'Tipo de ajuste no soportado: {definicion.type}')
+
+
+def _validar_rango(definicion: SettingDefinition, valor: float) -> None:
+    if definicion.min_value is not None and valor < definicion.min_value:
+        raise ValueError(f'Debe ser mayor o igual que {definicion.min_value}.')
+    if definicion.max_value is not None and valor > definicion.max_value:
+        raise ValueError(f'Debe ser menor o igual que {definicion.max_value}.')
+
+
+def _serialize(definicion: SettingDefinition, value: Any) -> str:
+    if definicion.type == 'bool':
+        return 'true' if value else 'false'
+    if definicion.type == 'json':
+        return json.dumps(value, ensure_ascii=False)
+    return str(value)
+
+
+def get_setting(key: str, default: Any = _UNSET) -> Any:
+    """Devuelve el valor tipado de un ajuste.
+
+    Si la clave está registrada se convierte al tipo declarado y, si no existe
+    en BD, se usa su valor por defecto. Si no está registrada se devuelve el
+    texto almacenado (compatibilidad con claves heredadas) o ``default``.
+    """
+    definicion = SETTINGS.get(key)
+    raw = _get_raw_from_cache(key)
+    if definicion is not None:
+        if raw is None:
+            if default is not _UNSET:
+                return default
+            return copy.deepcopy(definicion.default)
+        return _deserialize(definicion, raw)
+    if raw is None:
+        return None if default is _UNSET else default
+    return raw
+
+
+def get_settings(keys) -> dict[str, Any]:
+    """Devuelve varios ajustes tipados en un diccionario."""
+    return {key: get_setting(key) for key in keys}
+
+
+def get_json_setting(key: str, default: Any = None) -> Any:
+    """Lee un ajuste JSON (registrado como tipo json o texto JSON heredado)."""
+    definicion = SETTINGS.get(key)
+    if definicion is not None and definicion.type == 'json':
+        return get_setting(key)
+    raw = _get_raw_from_cache(key)
+    if raw is None:
+        return copy.deepcopy(default)
+    if isinstance(raw, (dict, list)):
+        return raw
+    try:
+        return json.loads(raw)
+    except (TypeError, ValueError):
+        return copy.deepcopy(default)
+
+
+def get_default_settings(keys=None) -> dict[str, Any]:
+    """Devuelve los valores por defecto (tipados) del catálogo."""
+    claves = list(keys) if keys is not None else list(SETTINGS.keys())
+    resultado = {}
+    for key in claves:
+        definicion = SETTINGS.get(key)
+        if definicion is not None:
+            resultado[key] = copy.deepcopy(definicion.default)
+    return resultado
+
+
+def get_default_raw_settings(keys=None) -> dict[str, str]:
+    """Defaults en formato texto, listos para sembrar la tabla configuracion."""
+    claves = list(keys) if keys is not None else list(SETTINGS.keys())
+    resultado = {}
+    for key in claves:
+        definicion = SETTINGS.get(key)
+        if definicion is not None:
+            resultado[key] = _serialize(definicion, copy.deepcopy(definicion.default))
+    return resultado
+
+
+def validate_settings(values: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
+    """Valida y normaliza un conjunto de ajustes sin escribir en la BD.
+
+    Devuelve ``(valores_normalizados, errores_por_clave)``.
+    """
+    normalizados: dict[str, Any] = {}
+    errores: dict[str, str] = {}
+    for key, value in values.items():
+        definicion = SETTINGS.get(key)
+        if definicion is None:
+            errores[key] = 'Ajuste no registrado.'
+            continue
+        try:
+            normalizados[key] = _normalize(definicion, value)
+        except ValueError as exc:
+            errores[key] = str(exc)
+    return normalizados, errores
+
+
+def set_settings(values: Mapping[str, Any], *, commit: bool = True) -> dict[str, Any]:
+    """Valida y guarda varios ajustes de forma atómica.
+
+    Si algún valor no es válido no se modifica nada y se lanza
+    ``SettingValidationError`` con el detalle por clave.
+    """
+    if not values:
+        return {}
+
+    normalizados, errores = validate_settings(values)
+    if errores:
+        raise SettingValidationError(errores)
+
+    claves = list(normalizados.keys())
+    existentes = {
+        registro.clave: registro
+        for registro in Configuracion.query.filter(Configuracion.clave.in_(claves)).all()
+    }
+    try:
+        for key, valor in normalizados.items():
+            definicion = SETTINGS[key]
+            raw = _serialize(definicion, valor)
+            registro = existentes.get(key)
+            if registro is None:
+                db.session.add(Configuracion(
+                    clave=key,
+                    valor=raw,
+                    descripcion=(definicion.description or definicion.label or None),
+                ))
+            else:
+                registro.valor = raw
+        if commit:
+            db.session.commit()
+        else:
+            db.session.flush()
+    except Exception:
+        if commit:
+            db.session.rollback()
+        raise
+    clear_cache()
+    return normalizados
+
+
+def set_setting(key: str, value: Any, *, commit: bool = True) -> Any:
+    """Atajo para guardar un único ajuste."""
+    return set_settings({key: value}, commit=commit)[key]
+
+
+# ============================================================
+# CATÁLOGO BASE DEL MÓDULO CONFIGURACIÓN
+# ============================================================
+BRANDING_KEYS = (
+    'empresa_nombre',
+    'empresa_subtitulo',
+    'logo_url',
+    'login_bg_url',
+    'favicon_url',
+    'color_primario',
+    'color_secundario',
+)
+
+
+register_settings([
+    SettingDefinition(
+        key='empresa_nombre',
+        type='text',
+        default='TraviesoPrint',
+        label='Nombre de la empresa',
+        description='Nombre visible en la cabecera, login y títulos de la aplicación.',
+        group='apariencia',
+        required=True,
+        max_length=120,
+    ),
+    SettingDefinition(
+        key='empresa_subtitulo',
+        type='text',
+        default='Gestión para talleres de impresión',
+        label='Subtítulo',
+        description='Texto que acompaña al nombre en la pantalla de inicio de sesión.',
+        group='apariencia',
+        required=True,
+        max_length=200,
+    ),
+    SettingDefinition(
+        key='logo_url',
+        type='image',
+        default='img/logo_default.png',
+        label='Logo',
+        description='Ruta del logo mostrado en la barra lateral y en el login.',
+        group='apariencia',
+        required=True,
+        max_length=255,
+    ),
+    SettingDefinition(
+        key='login_bg_url',
+        type='image',
+        default='img/login_bg_default.jpg',
+        label='Fondo de inicio de sesión',
+        description='Imagen de fondo de la pantalla de inicio de sesión.',
+        group='apariencia',
+        required=True,
+        max_length=255,
+    ),
+    SettingDefinition(
+        key='favicon_url',
+        type='image',
+        default='img/favicon_default.ico',
+        label='Favicon',
+        description='Icono de la pestaña del navegador.',
+        group='apariencia',
+        required=True,
+        max_length=255,
+    ),
+    SettingDefinition(
+        key='color_primario',
+        type='color',
+        default='#1c1c1e',
+        label='Color primario',
+        description='Color principal de botones, enlaces y acentos.',
+        group='apariencia',
+        required=True,
+    ),
+    SettingDefinition(
+        key='color_secundario',
+        type='color',
+        default='#a8854f',
+        label='Color secundario',
+        description='Color de detalles, bordes y elementos decorativos.',
+        group='apariencia',
+        required=True,
+    ),
+    SettingDefinition(
+        key='instalacion_completada',
+        type='bool',
+        default=False,
+        label='Instalación completada',
+        description='Indica si el asistente inicial ya se completó.',
+        group='sistema',
+    ),
+])
+
+
+def get_branding_settings() -> dict[str, Any]:
+    """Ajustes de identidad/apariencia usados por el contexto global."""
+    return get_settings(BRANDING_KEYS)

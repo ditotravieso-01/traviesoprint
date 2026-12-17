@@ -1,7 +1,8 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, send_file
 from flask_login import login_required, current_user
-from app.models import Producto, Movimiento, Order, OrdenProducto, Categoria, Area, Ubicacion, TipoProducto, Unidad, GrupoAtributos, Atributo, Client, Proveedor, User, ArchivoAdjunto
+from app.models import Producto, Movimiento, Order, OrdenProducto, Categoria, Area, Ubicacion, TipoProducto, Unidad, GrupoAtributos, Atributo, Client, Proveedor, User, ArchivoAdjunto, Permiso
 from app import db
+from app.decorators import permission_required
 from datetime import datetime, timedelta, date
 from sqlalchemy import func
 from sqlalchemy.orm import joinedload
@@ -22,25 +23,9 @@ inventario_bp = Blueprint('inventario', __name__, url_prefix='/inventario', temp
 # ==========================================
 # DECORADORES DE PERMISOS
 # ==========================================
-def economico_or_admin_required(func):
-    from functools import wraps
-    @wraps(func)
-    def wrapper(*args, **kwargs):
-        if current_user.role not in ['admin', 'economico']:
-            flash('No tienes permiso para acceder al inventario.', 'danger')
-            return redirect(url_for('home.index'))
-        return func(*args, **kwargs)
-    return wrapper
-
-def admin_required(func):
-    from functools import wraps
-    @wraps(func)
-    def wrapper(*args, **kwargs):
-        if current_user.role != 'admin':
-            flash('Solo el administrador puede realizar esta acción.', 'danger')
-            return redirect(url_for('inventario.index'))
-        return func(*args, **kwargs)
-    return wrapper
+economico_or_admin_required = permission_required('inventario', 'edit')
+admin_required = permission_required('inventario', 'edit')
+view_required = permission_required('inventario', 'view')
 
 # ==========================================
 # NOTIFICAR STOCK BAJO
@@ -49,7 +34,11 @@ def verificar_y_notificar_stock_bajo(producto):
     if not producto or producto.stock_minimo is None or producto.stock_minimo <= 0:
         return
     if producto.stock < producto.stock_minimo:
-        usuarios = User.query.filter(User.role.in_(['economico', 'admin'])).all()
+        roles_notificar = Permiso.roles_with_permission('inventario', 'edit')
+        usuarios = User.query.filter(
+            User.role.in_(list(roles_notificar)),
+            User.is_active == True,  # noqa: E712
+        ).all()
         if not usuarios:
             return
         mensaje = f"⚠️ Stock crítico: {producto.nombre} (stock: {producto.stock:.2f} {producto.unidad or 'u'}, mínimo: {producto.stock_minimo:.2f})"
@@ -219,7 +208,7 @@ def calcular_merma_estimada_producto(producto_id):
 # ==========================================
 @inventario_bp.route('/')
 @login_required
-@economico_or_admin_required
+@permission_required('inventario', 'view')
 def index():
     total_productos = Producto.query.count()
     stock_total = db.session.query(func.sum(Producto.stock)).scalar() or 0
@@ -365,7 +354,7 @@ def index():
 # ==========================================
 @inventario_bp.route('/todos')
 @login_required
-@economico_or_admin_required
+@permission_required('inventario', 'view')
 def todos_productos():
     categoria_id = request.args.get('categoria', type=int)
     search = request.args.get('search', '').strip()
@@ -443,7 +432,7 @@ def todos_productos():
 # ==========================================
 @inventario_bp.route('/categoria/<int:categoria_id>')
 @login_required
-@economico_or_admin_required
+@permission_required('inventario', 'view')
 def productos_por_categoria(categoria_id):
     cat = Categoria.query.get_or_404(categoria_id)
     subcategoria_id = request.args.get('subcategoria', type=int)
@@ -1154,7 +1143,7 @@ def duplicar_producto(producto_id):
 # ==========================================
 @inventario_bp.route('/producto/<int:producto_id>')
 @login_required
-@economico_or_admin_required
+@permission_required('inventario', 'view')
 def detalle_producto(producto_id):
     producto = Producto.query.get_or_404(producto_id)
     producto.disponible = producto.get_stock_unidades_disponible()
@@ -1341,7 +1330,7 @@ def ajustar():
 # ==========================================
 @inventario_bp.route('/merma')
 @login_required
-@economico_or_admin_required
+@permission_required('inventario', 'view')
 def merma():
     periodo = request.args.get('periodo', 'month')
     fecha_inicio_str = request.args.get('fecha_inicio')
@@ -1620,7 +1609,7 @@ def merma():
 # ==========================================
 @inventario_bp.route('/movimientos-json/<int:producto_id>')
 @login_required
-@economico_or_admin_required
+@permission_required('inventario', 'view')
 def movimientos_json(producto_id):
     producto = Producto.query.get_or_404(producto_id)
     movs = Movimiento.query.filter_by(producto_id=producto_id).order_by(Movimiento.fecha.desc()).limit(30).all()
@@ -1639,7 +1628,7 @@ def movimientos_json(producto_id):
 
 @inventario_bp.route('/movimientos', methods=['GET'])
 @login_required
-@economico_or_admin_required
+@permission_required('inventario', 'view')
 def movimientos():
     producto_id = request.args.get('producto_id', type=int)
     categoria_id = request.args.get('categoria_id', type=int)
@@ -2286,6 +2275,7 @@ def importar_productos():
 # ==========================================
 @inventario_bp.route('/api/atributos-por-categoria/<int:categoria_id>')
 @login_required
+@permission_required('inventario', 'view')
 def api_atributos_por_categoria(categoria_id):
     cat = Categoria.query.get_or_404(categoria_id)
     grupo = get_grupo_atributos_para_categoria(categoria_id)
@@ -2454,7 +2444,7 @@ def eliminar_atributo(grupo_id, atributo_id):
 # ==========================================
 @inventario_bp.route('/proveedores')
 @login_required
-@economico_or_admin_required
+@permission_required('inventario', 'view')
 def listar_proveedores():
     proveedores = Proveedor.query.order_by(Proveedor.nombre).all()
     return render_template('proveedores.html', proveedores=proveedores)
@@ -2523,7 +2513,7 @@ def eliminar_proveedor(proveedor_id):
 # ==========================================
 @inventario_bp.route('/proveedores/estadisticas')
 @login_required
-@economico_or_admin_required
+@permission_required('inventario', 'view')
 def estadisticas_proveedores():
     stats = db.session.query(
         Proveedor.id,
@@ -2550,7 +2540,7 @@ def admin_help():
 # ==========================================
 @inventario_bp.route('/area/<int:area_id>')
 @login_required
-@economico_or_admin_required
+@permission_required('inventario', 'view')
 def productos_por_area(area_id):
     area = Area.query.get_or_404(area_id)
     cat = Categoria.query.filter_by(nombre=area.nombre).first()
@@ -2567,7 +2557,7 @@ def productos_por_area(area_id):
 # ==========================================
 @inventario_bp.route('/producto/<int:producto_id>/desglose-merma')
 @login_required
-@economico_or_admin_required
+@permission_required('inventario', 'view')
 def desglose_merma_producto(producto_id):
     producto = Producto.query.get_or_404(producto_id)
     
@@ -2665,7 +2655,7 @@ def _calcular_merma_operativa_semana(semana):
 
 @inventario_bp.route('/conteos-semanales')
 @login_required
-@economico_or_admin_required
+@permission_required('inventario', 'view')
 def listar_conteos():
     from app.models import ConteoSemanal
     semana = request.args.get('semana', '').strip()
@@ -2979,7 +2969,7 @@ def eliminar_conteos_semana(semana):
 
 @inventario_bp.route('/conteos-semanales/reporte')
 @login_required
-@economico_or_admin_required
+@permission_required('inventario', 'view')
 def reporte_conteos():
     from app.models import ConteoSemanal
 
@@ -3161,7 +3151,7 @@ def eliminar_conteo_admin(conteo_id):
 # ==========================================
 @inventario_bp.route('/merma-por-orden')
 @login_required
-@economico_or_admin_required
+@permission_required('inventario', 'view')
 def merma_por_orden():
     fecha_inicio_str = request.args.get('fecha_inicio')
     fecha_fin_str = request.args.get('fecha_fin')

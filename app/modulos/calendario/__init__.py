@@ -2,7 +2,7 @@ from flask import Blueprint, render_template, request, jsonify, redirect, url_fo
 from flask_login import login_required, current_user
 from app.models import Evento, Order, User, db
 from datetime import datetime, timedelta
-from app.decorators import permission_required
+from app.decorators import permission_required, user_has_perm
 
 calendario_bp = Blueprint('calendario', __name__, url_prefix='/calendario', template_folder='templates')
 
@@ -20,7 +20,7 @@ def index():
 def detalle_evento(evento_id):
     evento = Evento.query.get_or_404(evento_id)
     # Verificar permisos: admin o creador o evento de entrega público
-    if current_user.role != 'admin' and evento.usuario_id != current_user.id and evento.tipo != 'entrega':
+    if not user_has_perm('configuracion', 'edit') and evento.usuario_id != current_user.id and evento.tipo != 'entrega':
         flash('No tienes permiso para ver este evento.', 'danger')
         return redirect(url_for('calendario.index'))
     
@@ -112,7 +112,7 @@ def crear_evento():
 @permission_required('calendario', 'edit')
 def editar_evento(evento_id):
     evento = Evento.query.get_or_404(evento_id)
-    if current_user.role != 'admin' and evento.usuario_id != current_user.id:
+    if not user_has_perm('configuracion', 'edit') and evento.usuario_id != current_user.id:
         return jsonify({'error': 'No autorizado'}), 403
     
     data = request.get_json()
@@ -147,7 +147,7 @@ def editar_evento(evento_id):
 @permission_required('calendario', 'edit')
 def eliminar_evento(evento_id):
     evento = Evento.query.get_or_404(evento_id)
-    if current_user.role != 'admin' and evento.usuario_id != current_user.id:
+    if not user_has_perm('configuracion', 'edit') and evento.usuario_id != current_user.id:
         return jsonify({'error': 'No autorizado'}), 403
     
     db.session.delete(evento)

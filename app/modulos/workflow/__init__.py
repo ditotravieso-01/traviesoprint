@@ -1,7 +1,11 @@
 from flask import Blueprint, render_template, request, jsonify, flash, redirect, url_for
 from flask_login import login_required, current_user
-from app.models import Order, User, Client, Configuracion
+from app.models import Order, User, Client, Configuracion, Rol
 from app import db
+from app.decorators import (
+    permission_required, permission_required_json,
+    permission_required_any, user_has_perm,
+)
 from datetime import datetime, timedelta
 from app.services.notification_service import notificar_usuarios
 import json
@@ -10,17 +14,9 @@ import traceback
 workflow_bp = Blueprint('workflow', __name__, url_prefix='/workflow', template_folder='templates')
 
 # ============================================================
-# DECORADOR ADMIN
+# DECORADORES DE PERMISOS
 # ============================================================
-def admin_required(func):
-    from functools import wraps
-    @wraps(func)
-    def wrapper(*args, **kwargs):
-        if current_user.role != 'admin':
-            flash('Solo el administrador puede acceder.', 'danger')
-            return redirect(url_for('workflow.board'))
-        return func(*args, **kwargs)
-    return wrapper
+admin_required = permission_required('configuracion', 'edit')
 
 # ============================================================
 # COLUMNAS POR DEFECTO
@@ -106,16 +102,16 @@ def _calcular_columna_segura(columna_actual, tipo_viejo, tipo_nuevo):
 # ============================================================
 DEFAULT_PERMISOS_MOVER = {
     'comercial':  ['pendiente', 'preparados', 'listo'],
-    'disennador': ['por-preparar'],
-    'diseñador':  ['por-preparar'],
     'disenador':  ['por-preparar'],
     'operario':   ['preparados', 'imprimir-hoy', 'impreso-corte', 'produccion'],
+    'manager':    ['pendiente', 'por-preparar', 'preparados', 'imprimir-hoy',
+                   'impreso-corte', 'produccion', 'listo', 'entregados'],
     'admin':      ['pendiente', 'por-preparar', 'preparados', 'imprimir-hoy',
                    'impreso-corte', 'produccion', 'listo', 'entregados']
 }
 
 DEFAULT_MOVIMIENTO_NOTIFICACIONES = {
-    ('pendiente', 'por-preparar'):      ['disennador', 'diseñador', 'disenador'],
+    ('pendiente', 'por-preparar'):      ['disenador'],
     ('por-preparar', 'preparados'):     ['operario', 'comercial'],
     ('preparados', 'imprimir-hoy'):     ['operario', 'comercial'],
     ('imprimir-hoy', 'impreso-corte'):  ['operario', 'comercial'],
@@ -139,6 +135,28 @@ def get_workflow_config():
             data.setdefault('columnas', DEFAULT_COLUMNAS)
             data.setdefault('permisos_mover', DEFAULT_PERMISOS_MOVER)
             data.setdefault('movimiento_notificaciones', DEFAULT_MOVIMIENTO_NOTIFICACIONES)
+            # Normalizar roles legacy de diseñador (disennador/diseñador) a 'disenador'
+            permisos = data.get('permisos_mover')
+            if isinstance(permisos, dict):
+                if 'disenador' not in permisos:
+                    for variante in ('disennador', 'diseñador'):
+                        if variante in permisos:
+                            permisos['disenador'] = permisos[variante]
+                            break
+                permisos.pop('disennador', None)
+                permisos.pop('diseñador', None)
+                permisos.setdefault('manager', list(DEFAULT_PERMISOS_MOVER['manager']))
+                data['permisos_mover'] = permisos
+            notif = data.get('movimiento_notificaciones')
+            if isinstance(notif, dict):
+                for clave, roles in list(notif.items()):
+                    if isinstance(roles, list):
+                        normalizados = []
+                        for r in roles:
+                            rn = 'disenador' if r in ('disennador', 'diseñador') else r
+                            if rn not in normalizados:
+                                normalizados.append(rn)
+                        notif[clave] = normalizados
             # Compatibilidad: si quedó un `rutas` de versiones viejas, lo ignoramos
             data.pop('rutas', None)
             return data
@@ -193,11 +211,19 @@ def get_movimiento_notificaciones():
 
 def obtener_permisos_mover(rol):
     permisos = get_permisos_mover()
+    if rol == 'admin':
+        return [c['id'] for c in get_columnas()]
+    if rol in ('disennador', 'diseñador'):
+        rol = 'disenador'
     if rol in permisos:
         return permisos[rol]
     rol_lower = rol.lower().replace('á', 'a').replace('é', 'e').replace('í', 'i').replace('ó', 'o').replace('ú', 'u')
     if 'disen' in rol_lower:
-        return permisos.get('disennador', [])
+        return permisos.get('disenador', [])
+    # Roles personalizados con permiso de edición de workflow: pueden mover desde cualquier columna
+    from app.models import Permiso
+    if Permiso.has_permission(rol, 'workflow', 'edit'):
+        return [c['id'] for c in get_columnas()]
     return []
 
 
@@ -320,6 +346,7 @@ def reponer_materiales(orden_id):
 # ============================================================
 @workflow_bp.route('/')
 @login_required
+@permission_required('workflow', 'view')
 def board():
     orders = Order.query.all()
     orders_dict = [_order_to_dict(o) for o in orders]
@@ -331,9 +358,11 @@ def board():
 
     ahora = datetime.now()
     usuarios = User.query.filter_by(is_active=True).order_by(User.username).all()
-    puede_cambiar_prioridad = current_user.role in ['admin', 'comercial']
-    columnas_permitidas = obtener_permisos_mover(current_user.role)
-    puede_eliminar = current_user.role in ['comercial', 'admin']
+    puede_editar_workflow = user_has_perm('workflow', 'edit')
+    puede_cambiar_prioridad = puede_editar_workflow
+    columnas_permitidas = obtener_permisos_mover(current_user.role) if puede_editar_workflow else []
+    puede_eliminar = user_has_perm('ordenes', 'edit')
+    puede_editar_orden = user_has_perm('ordenes', 'edit')
 
     total_activas    = sum(1 for o in orders_dict if o['column'] != 'entregados')
     total_entregadas = sum(1 for o in orders_dict if o['column'] == 'entregados')
@@ -353,6 +382,8 @@ def board():
         puede_cambiar_prioridad=puede_cambiar_prioridad,
         columnas_permitidas=columnas_permitidas,
         puede_eliminar=puede_eliminar,
+        puede_editar_orden=puede_editar_orden,
+        puede_editar_workflow=puede_editar_workflow,
         total_activas=total_activas,
         total_entregadas=total_entregadas,
         pendientes=pendientes,
@@ -370,6 +401,7 @@ def board():
 # ============================================================
 @workflow_bp.route('/mover/<int:order_id>', methods=['POST'])
 @login_required
+@permission_required_json('workflow', 'edit')
 def mover_ajax(order_id):
     try:
         try:
@@ -531,10 +563,8 @@ def mover_ajax(order_id):
 @workflow_bp.route('/cambiar-ruta/<int:order_id>', methods=['POST'])
 @workflow_bp.route('/cambiar-tipo/<int:order_id>', methods=['POST'])
 @login_required
+@permission_required_json('ordenes', 'edit')
 def cambiar_tipo_proyecto(order_id):
-    if current_user.role not in ['admin', 'comercial']:
-        return jsonify({'error': 'No tienes permiso'}), 403
-
     data = request.get_json(silent=True) or {}
     # Aceptamos payload nuevo (tipo_proyecto) y viejo (ruta) por compatibilidad
     nuevo_tipo = data.get('tipo_proyecto') or data.get('ruta')
@@ -585,12 +615,9 @@ def cambiar_tipo_proyecto(order_id):
 # ============================================================
 @workflow_bp.route('/eliminar/<int:order_id>', methods=['POST'])
 @login_required
+@permission_required_json('ordenes', 'edit')
 def eliminar_orden(order_id):
     order = Order.query.get_or_404(order_id)
-    if current_user.role not in ['comercial', 'admin']:
-        return jsonify({'error': 'No autorizado'}), 403
-    if order.column == 'entregados' and current_user.role != 'admin':
-        return jsonify({'error': 'Solo administradores pueden eliminar órdenes entregadas'}), 403
     db.session.delete(order)
     db.session.commit()
     return jsonify({'success': True})
@@ -601,6 +628,7 @@ def eliminar_orden(order_id):
 # ============================================================
 @workflow_bp.route('/columna/<columna_id>')
 @login_required
+@permission_required_json('workflow', 'view')
 def obtener_columna(columna_id):
     columnas_validas = [c['id'] for c in get_columnas()]
     if columna_id not in columnas_validas:
@@ -621,6 +649,7 @@ def obtener_columna(columna_id):
 # ============================================================
 @workflow_bp.route('/dashboard-data')
 @login_required
+@permission_required_json('workflow', 'view')
 def dashboard_data():
     orders = Order.query.all()
     orders_dict = [_order_to_dict(o) for o in orders]
@@ -673,7 +702,7 @@ def admin_panel():
             origen, destino = k.split('->')
         notif_list.append({'origen': origen, 'destino': destino, 'roles': v})
 
-    todos_roles = ['admin', 'comercial', 'disennador', 'diseñador', 'disenador', 'operario', 'economico']
+    todos_roles = [r.nombre for r in Rol.opciones()]
     roles_list = sorted(set(todos_roles + list(permisos.keys())))
     columnas_ids = [c['id'] for c in columnas]
 
@@ -690,7 +719,7 @@ def admin_panel():
 
 @workflow_bp.route('/admin/guardar', methods=['POST'])
 @login_required
-@admin_required
+@permission_required_json('configuracion', 'edit')
 def admin_guardar():
     data = request.get_json()
     if not data or 'columnas' not in data or 'permisos_mover' not in data \

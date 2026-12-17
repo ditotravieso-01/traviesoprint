@@ -214,7 +214,7 @@
             <a href="{{ url_for('calendario.index') }}" class="btn-volver">
                 <i class="fas fa-arrow-left"></i> Volver al calendario
             </a>
-            {% if has_perm('calendario', 'edit') and (current_user.role == 'admin' or evento.usuario_id == current_user.id) %}
+            {% if has_perm('calendario', 'edit') and (has_perm('configuracion', 'edit') or evento.usuario_id == current_user.id) %}
                 <button class="btn btn-primary" onclick="window.location.href='{{ url_for('calendario.index') }}?edit={{ evento.id }}'">
                     <i class="fas fa-edit"></i> Editar
                 </button>

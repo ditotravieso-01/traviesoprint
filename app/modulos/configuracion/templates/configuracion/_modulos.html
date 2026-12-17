@@ -1,0 +1,54 @@
+<section class="cfg-card cfg-modules-intro">
+    <div class="cfg-card-head">
+        <div class="cfg-card-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        </div>
+        <div>
+            <h3>Ajustes por módulo</h3>
+            <p>Cada módulo mantiene sus propios ajustes. Desde aquí puedes abrir los paneles que ya están disponibles.</p>
+        </div>
+    </div>
+</section>
+
+<div class="cfg-modules-grid">
+    {% for modulo in modulos %}
+    {% if modulo.id != 'configuracion' %}
+    {% set ajuste = ajustes_modulos.get(modulo.id) %}
+    {% set tiene_acceso = ajuste and puede_editar and has_perm(modulo.id, 'view') %}
+    <article class="cfg-card cfg-module-card {% if not ajuste %}cfg-module-card-muted{% endif %}">
+        <div class="cfg-module-card-head">
+            <span class="cfg-module-card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{{ modulo.icono|safe }}</svg>
+            </span>
+            <div class="cfg-module-card-title">
+                <h3>{{ modulo.nombre }}</h3>
+                {% if ajuste %}
+                    <span class="cfg-tag cfg-tag-custom">Ajustes disponibles</span>
+                {% else %}
+                    <span class="cfg-tag">Sin ajustes propios</span>
+                {% endif %}
+            </div>
+        </div>
+        <p class="cfg-module-card-desc">{{ modulo.descripcion }}</p>
+        {% if ajuste %}
+            <p class="cfg-module-card-detail">{{ ajuste.descripcion }}</p>
+            {% if tiene_acceso %}
+                <a href="{{ url_for(ajuste.endpoint) }}" class="cfg-btn cfg-btn-ghost cfg-btn-sm">
+                    Abrir ajustes
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </a>
+            {% else %}
+                <span class="cfg-module-card-locked">No tienes acceso de edición a este módulo.</span>
+            {% endif %}
+        {% else %}
+            <span class="cfg-module-card-locked">Este módulo todavía no expone una pantalla de ajustes propia.</span>
+        {% endif %}
+    </article>
+    {% endif %}
+    {% endfor %}
+</div>
+
+<div class="cfg-banner cfg-banner-info">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+    <span>Los módulos sin ajustes propios irán incorporando su sector de configuración en las siguientes fases, manteniendo una misma experiencia de uso.</span>
+</div>

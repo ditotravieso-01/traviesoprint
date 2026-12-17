@@ -1,7 +1,8 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
 from flask_login import login_required, current_user
 from app import db
-from app.models import User, Empleado, Asistencia, PeriodoNomina, DetalleNomina
+from app.models import User, Empleado, Asistencia, PeriodoNomina, DetalleNomina, Rol
+from app.decorators import permission_required, permission_required_json, user_has_perm
 from datetime import datetime, timedelta
 from sqlalchemy import func
 import json
@@ -56,8 +57,6 @@ def calcular_horas_salario(asistencias):
     return total_horas, total_salario
 
 def get_empleado_actual():
-    if current_user.role not in ('operario', 'admin', 'disenador', 'disennador', 'comercial', 'economico'):
-        return None
     return Empleado.query.filter_by(user_id=current_user.id).first()
 
 def empleados_operativos(inicio=None, fin=None):
@@ -105,7 +104,7 @@ def index():
     empleado = get_empleado_actual()
     if empleado:
         return redirect(url_for('empleados.panel_empleado'))
-    if current_user.role in ('economico', 'admin'):
+    if user_has_perm('empleados', 'view'):
         return redirect(url_for('empleados.panel_economico'))
     else:
         flash('No tienes permiso para acceder a este módulo.', 'danger')
@@ -116,6 +115,11 @@ def index():
 @login_required
 def panel_empleado():
     empleado = get_empleado_actual()
+    if not empleado:
+        if user_has_perm('empleados', 'view'):
+            return redirect(url_for('empleados.panel_economico'))
+        flash('No tienes un empleado asociado.', 'warning')
+        return redirect(url_for('home.index'))
     if not empleado.activo:
         flash('Tu cuenta ya no está marcada como empleado activo. Contacta al administrador.', 'warning')
         return redirect(url_for('home.index'))
@@ -167,7 +171,7 @@ def panel_empleado():
         entrada_actual = marcas_hoy[-1]['timestamp']
         jornada_actual = str(datetime.now() - entrada_actual).split('.')[0]
 
-    puede_ver_economico = current_user.role in ('economico', 'admin')
+    puede_ver_economico = user_has_perm('empleados', 'view')
 
     return render_template('panel_empleado.html',
                            empleado=empleado,
@@ -186,10 +190,8 @@ def panel_empleado():
 
 @empleados_bp.route('/panel/economico')
 @login_required
+@permission_required('empleados', 'view')
 def panel_economico():
-    if current_user.role not in ('economico', 'admin'):
-        flash('No tienes permiso para ver esta vista.', 'danger')
-        return redirect(url_for('home.index'))
 
     periodo_filtro = request.args.get('periodo', 'semana_actual')
     empleado_id = request.args.get('empleado_id', type=int)
@@ -296,8 +298,10 @@ def panel_economico():
 
     empleado = get_empleado_actual()
     puede_ver_empleado = empleado is not None
+    puede_editar = user_has_perm('empleados', 'edit')
 
     return render_template('panel_economico.html',
+                           puede_editar=puede_editar,
                            periodo=periodo,
                            resumen=resumen,
                            labels=json.dumps(labels),
@@ -324,10 +328,9 @@ def panel_economico():
 @empleados_bp.route('/marcar', methods=['POST'])
 @login_required
 def marcar():
-    if current_user.role not in ('operario', 'admin', 'disenador', 'disennador', 'comercial', 'economico'):
-        return jsonify({'error': 'No autorizado'}), 403
-
     empleado = get_empleado_actual()
+    if not empleado:
+        return jsonify({'error': 'No tienes empleado asociado.'}), 403
     if not empleado.activo:
         return jsonify({'error': 'Tu cuenta ya no está marcada como empleado activo.'}), 403
 
@@ -350,10 +353,8 @@ def marcar():
 
 @empleados_bp.route('/api/detalle_completo/<int:empleado_id>')
 @login_required
+@permission_required_json('empleados', 'view')
 def detalle_completo(empleado_id):
-    if current_user.role not in ('economico', 'admin'):
-        return jsonify({'error': 'No autorizado'}), 403
-
     empleado = Empleado.query.get_or_404(empleado_id)
     hoy = datetime.now().date()
     inicio = hoy - timedelta(days=30)
@@ -376,10 +377,8 @@ def detalle_completo(empleado_id):
 
 @empleados_bp.route('/api/aprobar', methods=['POST'])
 @login_required
+@permission_required_json('empleados', 'edit')
 def aprobar_nomina():
-    if current_user.role not in ('economico', 'admin'):
-        return jsonify({'error': 'No autorizado'}), 403
-
     data = request.get_json()
     empleado_id = data.get('empleado_id')
     if not empleado_id:
@@ -398,12 +397,10 @@ def aprobar_nomina():
 
 @empleados_bp.route('/api/exportar')
 @login_required
+@permission_required('empleados', 'edit')
 def exportar():
-    if current_user.role not in ('economico', 'admin'):
-        return jsonify({'error': 'No autorizado'}), 403
-
     periodo = get_periodo_actual()
-    empleados = empleados_operativos(inicio=inicio, fin=fin)
+    empleados = empleados_operativos()
     lines = ['Empleado,Horas,Salario,Aprobado']
     for emp in empleados:
         detalle = calcular_nomina_empleado(emp.id, periodo.id)
@@ -418,10 +415,8 @@ def exportar():
 
 @empleados_bp.route('/api/recalcular', methods=['POST'])
 @login_required
+@permission_required_json('empleados', 'edit')
 def recalcular_nomina():
-    if current_user.role not in ('economico', 'admin'):
-        return jsonify({'error': 'No autorizado'}), 403
-
     data = request.get_json() or {}
     periodo_filtro = data.get('periodo', 'semana_actual')
 
@@ -456,9 +451,8 @@ def recalcular_nomina():
 
 @empleados_bp.route('/api/empleados/asignar-area', methods=['POST'])
 @login_required
+@permission_required_json('empleados', 'edit')
 def asignar_area():
-    if current_user.role not in ('economico', 'admin'):
-        return jsonify({'error': 'No autorizado'}), 403
     data = request.get_json()
     empleado_id = data.get('empleado_id')
     area = data.get('area', '').strip()
@@ -478,7 +472,7 @@ def create_empleado(username):
     if not user:
         print(f'Usuario {username} no encontrado.')
         return
-    if user.role not in ('operario', 'admin', 'disenador', 'disennador', 'comercial', 'economico'):
+    if not Rol.get_by_nombre(user.role):
         print(f'El usuario {username} debe tener un rol válido.')
         return
     empleado = Empleado.query.filter_by(user_id=user.id).first()
@@ -497,18 +491,10 @@ def create_empleado(username):
 from datetime import date as _date
 
 
-def _require_admin():
-    if current_user.role != 'admin':
-        flash('Solo el administrador puede acceder aquí.', 'danger')
-        return False
-    return True
-
-
 @empleados_bp.route('/admin')
 @login_required
+@permission_required('empleados', 'edit')
 def admin_empleados():
-    if not _require_admin():
-        return redirect(url_for('empleados.index'))
     # Todos: activos primero, luego inactivos ordenados por fecha_baja desc
     empleados = Empleado.query.join(Empleado.user).order_by(
         Empleado.activo.desc(),
@@ -520,9 +506,8 @@ def admin_empleados():
 
 @empleados_bp.route('/admin/<int:empleado_id>/tarifas', methods=['POST'])
 @login_required
+@permission_required('empleados', 'edit')
 def admin_empleado_tarifas(empleado_id):
-    if not _require_admin():
-        return redirect(url_for('empleados.index'))
     e = Empleado.query.get_or_404(empleado_id)
 
     try:
@@ -559,9 +544,8 @@ def admin_empleado_tarifas(empleado_id):
 
 @empleados_bp.route('/admin/<int:empleado_id>/desmarcar', methods=['POST'])
 @login_required
+@permission_required('empleados', 'edit')
 def admin_empleado_desmarcar(empleado_id):
-    if not _require_admin():
-        return redirect(url_for('empleados.index'))
     e = Empleado.query.get_or_404(empleado_id)
     if not e.activo:
         flash('Este empleado ya está desmarcado.', 'info')
@@ -579,9 +563,8 @@ def admin_empleado_desmarcar(empleado_id):
 
 @empleados_bp.route('/admin/<int:empleado_id>/reactivar', methods=['POST'])
 @login_required
+@permission_required('empleados', 'edit')
 def admin_empleado_reactivar(empleado_id):
-    if not _require_admin():
-        return redirect(url_for('empleados.index'))
     e = Empleado.query.get_or_404(empleado_id)
     if e.activo:
         flash('Este empleado ya está activo.', 'info')
@@ -595,9 +578,8 @@ def admin_empleado_reactivar(empleado_id):
 
 @empleados_bp.route('/admin/<int:empleado_id>/eliminar', methods=['POST'])
 @login_required
+@permission_required('empleados', 'edit')
 def admin_empleado_eliminar(empleado_id):
-    if not _require_admin():
-        return redirect(url_for('empleados.index'))
     e = Empleado.query.get_or_404(empleado_id)
     if e.tiene_datos():
         flash(
