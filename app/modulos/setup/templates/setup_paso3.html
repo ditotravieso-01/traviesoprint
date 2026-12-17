@@ -17,20 +17,12 @@
 
     <span class="label">Logo</span>
     <span class="value">
-        {% if 'logo.png' in empresa.logo_url %}
-            <img src="{{ url_for('static', filename='uploads/logo.png') }}" alt="Logo" class="logo-preview" style="max-height:40px;">
-        {% else %}
-            <span class="text-muted">(Por defecto)</span>
-        {% endif %}
+        <img src="{{ url_for('static', filename=empresa.logo_url) }}" alt="Logo" class="logo-preview" style="max-height:40px;">
     </span>
 
     <span class="label">Fondo de login</span>
     <span class="value">
-        {% if 'login_bg.jpg' in empresa.login_bg_url %}
-            <img src="{{ url_for('static', filename='uploads/login_bg.jpg') }}" alt="Fondo" class="bg-preview-small" style="max-height:40px; width:60px; object-fit:cover; border-radius:4px;">
-        {% else %}
-            <span class="text-muted">(Por defecto)</span>
-        {% endif %}
+        <img src="{{ url_for('static', filename=empresa.login_bg_url) }}" alt="Fondo" class="bg-preview-small" style="max-height:40px; width:60px; object-fit:cover; border-radius:4px;">
     </span>
 
     <span class="label">Color primario</span>

@@ -11,8 +11,8 @@
     --cfg-text: #1c1c1e;
     --cfg-muted: #7c7c82;
     --cfg-muted-soft: #a0a0a6;
-    --cfg-gold: var(--color-secondary, #a8854f);
-    --cfg-dark: var(--color-primary, #1c1c1e);
+    --cfg-gold: var(--color-secondary, #62a0ea);
+    --cfg-dark: var(--color-primary, #1c71d8);
     --cfg-danger: #dc2626;
     --cfg-danger-soft: #fef2f2;
     --cfg-success: #10b981;
@@ -29,50 +29,22 @@
 .cfg-wrapper *::before,
 .cfg-wrapper *::after { box-sizing: border-box; }
 
-/* ---------- Breadcrumb ---------- */
-.cfg-breadcrumb {
+/* ---------- Introducción de página ---------- */
+.cfg-page-intro {
     display: flex;
     align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    font-size: 13px;
-    color: var(--cfg-muted);
-    font-weight: 500;
-    margin-bottom: 14px;
-}
-.cfg-breadcrumb a {
-    color: var(--cfg-gold);
-    text-decoration: none;
-    transition: color .15s;
-}
-.cfg-breadcrumb a:hover { color: #7d6337; }
-.cfg-breadcrumb .cfg-sep { color: #d2d2d7; }
-.cfg-breadcrumb .cfg-current { color: var(--cfg-text); font-weight: 600; }
-
-/* ---------- Header ---------- */
-.cfg-header {
-    display: flex;
-    align-items: flex-start;
     justify-content: space-between;
     gap: 16px;
     flex-wrap: wrap;
-    margin-bottom: 20px;
+    margin-bottom: 16px;
 }
-.cfg-header-text h2 {
-    font-size: 26px;
-    font-weight: 700;
-    letter-spacing: -0.5px;
-    margin: 0 0 6px;
-    color: var(--cfg-text);
-}
-.cfg-header-text p {
+.cfg-page-intro p {
     margin: 0;
-    font-size: 14.5px;
+    font-size: 14px;
     color: var(--cfg-muted);
     line-height: 1.5;
-    max-width: 680px;
+    max-width: 760px;
 }
-.cfg-header-meta { display: flex; align-items: center; gap: 10px; }
 .cfg-meta-pill {
     display: inline-flex;
     align-items: center;
@@ -85,6 +57,7 @@
     font-weight: 600;
     color: #555;
     box-shadow: 0 2px 10px rgba(28, 28, 30, .03);
+    flex-shrink: 0;
 }
 .cfg-meta-pill svg { width: 14px; height: 14px; color: var(--cfg-gold); }
 
@@ -220,7 +193,7 @@
     outline: none;
     border-color: var(--cfg-gold);
     background: #fff;
-    box-shadow: 0 0 0 3px rgba(168, 133, 79, .14);
+    box-shadow: 0 0 0 3px rgba(28, 113, 216, .14);
 }
 .cfg-input::placeholder { color: #b3b3b8; }
 .cfg-textarea { resize: vertical; min-height: 68px; line-height: 1.45; }
@@ -231,6 +204,28 @@
     color: var(--cfg-muted-soft);
     line-height: 1.4;
 }
+.cfg-input-error,
+.cfg-input.cfg-input-error {
+    border-color: #e5a3a3;
+    background: #fff8f8;
+}
+.cfg-input-error:focus,
+.cfg-input.cfg-input-error:focus {
+    border-color: var(--cfg-danger);
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, .12);
+}
+.cfg-field-error {
+    margin: 6px 0 0;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: #b42323;
+    line-height: 1.4;
+}
+.cfg-upload-tile-error {
+    border-color: #e5a3a3;
+    background: #fffafa;
+}
+.cfg-upload-body .cfg-field-error { margin-top: 2px; }
 .cfg-fieldset:disabled .cfg-input,
 .cfg-fieldset:disabled .cfg-file { opacity: .7; cursor: not-allowed; }
 
@@ -424,6 +419,7 @@
 .cfg-btn-primary:hover:not(:disabled) { filter: brightness(1.12); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(28, 28, 30, .16); }
 .cfg-btn-ghost { background: #fff; color: var(--cfg-text); border-color: var(--cfg-border-strong); }
 .cfg-btn-ghost:hover:not(:disabled) { border-color: var(--cfg-gold); background: #fbf7f1; }
+.cfg-btn-restore { margin-left: auto; }
 .cfg-btn-danger { background: var(--cfg-danger-soft); color: var(--cfg-danger); border-color: #fecaca; }
 .cfg-btn-danger:hover:not(:disabled) { background: var(--cfg-danger); color: #fff; border-color: var(--cfg-danger); }
 .cfg-btn-sm { padding: 8px 14px; font-size: 12.5px; }
@@ -633,7 +629,7 @@
 .cfg-check-box svg { width: 13px; height: 13px; opacity: 0; transform: scale(.7); transition: opacity .15s, transform .15s; }
 .cfg-check input:checked + .cfg-check-box { background: var(--cfg-dark); border-color: var(--cfg-dark); }
 .cfg-check input:checked + .cfg-check-box svg { opacity: 1; transform: scale(1); }
-.cfg-check input:focus-visible + .cfg-check-box { box-shadow: 0 0 0 3px rgba(168, 133, 79, .28); }
+.cfg-check input:focus-visible + .cfg-check-box { box-shadow: 0 0 0 3px rgba(28, 113, 216, .28); }
 .cfg-check input:disabled + .cfg-check-box { opacity: .55; cursor: not-allowed; }
 .cfg-check:has(input:disabled) { cursor: not-allowed; }
 .cfg-check:hover input:not(:disabled) + .cfg-check-box { border-color: var(--cfg-gold); }
@@ -664,16 +660,32 @@
 
 /* ---------- Modales ---------- */
 .cfg-modal {
+    --cfg-text: #1c1c1e;
+    --cfg-border: #ebe6e0;
+    --cfg-border-strong: #ddd5cc;
+    --cfg-gold: var(--color-secondary, #62a0ea);
+    --cfg-dark: var(--color-primary, #1c71d8);
+    --cfg-muted: #7c7c82;
+    --cfg-muted-soft: #a0a0a6;
+    --cfg-danger: #dc2626;
+    --cfg-danger-soft: #fef2f2;
+    position: fixed;
+    inset: 0;
+    margin: auto;
     border: 0;
     padding: 0;
     background: transparent;
-    max-width: calc(100vw - 32px);
     width: 560px;
+    max-width: calc(100vw - 32px);
+    height: fit-content;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
     border-radius: 20px;
     box-shadow: 0 30px 80px rgba(28, 28, 30, .22);
     color: var(--cfg-text);
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
+.cfg-modal[open] { display: block; }
 .cfg-modal::backdrop {
     background: rgba(24, 22, 20, .46);
     backdrop-filter: blur(3px);
@@ -941,7 +953,7 @@
 .cfg-channel-option:has(input:checked) {
     border-color: var(--cfg-gold);
     background: #fbf7f1;
-    box-shadow: 0 0 0 2px rgba(168, 133, 79, .14);
+    box-shadow: 0 0 0 2px rgba(28, 113, 216, .14);
 }
 .cfg-channel-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .cfg-channel-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -990,7 +1002,7 @@
 }
 @media (max-width: 640px) {
     .cfg-channel-options { grid-template-columns: 1fr; }
-    .cfg-header-text h2 { font-size: 22px; }
+    .cfg-btn-restore { margin-left: 0; }
     .cfg-card { padding: 18px 16px; border-radius: 16px; }
     .cfg-perms-panel { padding: 18px 14px; }
     .cfg-field-grid { grid-template-columns: 1fr; }
@@ -1003,4 +1015,59 @@
     .cfg-roles-list { grid-template-columns: 1fr; }
     .cfg-modal-foot .cfg-btn { flex: 1; }
     .cfg-role-item { padding: 10px 8px; }
+}
+
+
+/* ---------- Modal de ayuda de permisos ---------- */
+.cfg-modal-help { width: 680px; }
+.cfg-help-body { padding-bottom: 16px; }
+.cfg-help-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.cfg-help-card {
+    border: 1px solid var(--cfg-border, #ebe6e0);
+    background: #fbfaf9;
+    border-radius: 14px;
+    padding: 14px 16px;
+}
+.cfg-help-card h4 {
+    margin: 8px 0 5px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--cfg-text, #1c1c1e);
+}
+.cfg-help-card p {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #6d6d73;
+}
+.cfg-help-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .3px;
+    text-transform: uppercase;
+}
+.cfg-help-badge-view { background: #e8f1fb; color: #1769a8; }
+.cfg-help-badge-edit { background: #e7f0fd; color: #1c71d8; }
+.cfg-help-list {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #5c5c62;
+}
+.cfg-help-list strong { color: var(--cfg-text, #1c1c1e); }
+@media (max-width: 640px) {
+    .cfg-help-grid { grid-template-columns: 1fr; }
 }

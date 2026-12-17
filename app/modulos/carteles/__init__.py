@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, request, jsonify, session
 from flask_login import login_required, current_user
 from app import db
-from app.decorators import permission_required
+from app.decorators import permission_required, user_has_perm
 import json
 import math
 from datetime import datetime
@@ -260,8 +260,9 @@ def index():
             alto = request.form.get('alto', '')
             girar_checked = "checked" if girar else ""
 
-            guardar_historial(current_user.id, ancho_cm, alto_cm, material, girar,
-                              sim['areaM2'], sim['costoTotal'], cantidad)
+            if user_has_perm('carteles', 'edit'):
+                guardar_historial(current_user.id, ancho_cm, alto_cm, material, girar,
+                                  sim['areaM2'], sim['costoTotal'], cantidad)
 
         except Exception as e:
             error = str(e)
@@ -327,8 +328,9 @@ def calcular_ajax():
             precio_impresion, precio_merma, girar
         )
 
-        guardar_historial(current_user.id, ancho_cm, alto_cm, material, girar,
-                          sim['areaM2'], sim['costoTotal'], cantidad)
+        if user_has_perm('carteles', 'edit'):
+            guardar_historial(current_user.id, ancho_cm, alto_cm, material, girar,
+                              sim['areaM2'], sim['costoTotal'], cantidad)
 
         return jsonify({
             'resultado': _render_resultado(sim),
@@ -372,7 +374,7 @@ def get_historial():
 
 @carteles_bp.route('/historial/limpiar', methods=['POST'])
 @login_required
-@permission_required('carteles', 'view')
+@permission_required('carteles', 'edit')
 def limpiar_historial():
     session['historial_carteles'] = []
     session.modified = True
@@ -384,6 +386,8 @@ def limpiar_historial():
 @permission_required('carteles', 'view')
 def favoritos():
     if request.method == 'POST':
+        if not user_has_perm('carteles', 'edit'):
+            return jsonify({'error': 'No tienes permiso para guardar favoritos.'}), 403
         nombre = request.form.get('nombre')
         ancho = _safe_float(request.form.get('ancho'), 0)
         alto = _safe_float(request.form.get('alto'), 0)
@@ -417,7 +421,7 @@ def favoritos():
 
 @carteles_bp.route('/favoritos/<int:fav_id>', methods=['DELETE'])
 @login_required
-@permission_required('carteles', 'view')
+@permission_required('carteles', 'edit')
 def eliminar_favorito(fav_id):
     favoritos_list = session.get('favoritos_carteles', [])
     favoritos_list = [f for f in favoritos_list if f.get('id') != fav_id]

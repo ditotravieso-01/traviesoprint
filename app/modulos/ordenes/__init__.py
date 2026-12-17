@@ -382,7 +382,7 @@ def list_orders():
 # ============================================================
 @ordenes_bp.route('/detalle/<int:order_id>')
 @login_required
-@permission_required('ordenes', 'view')
+@permission_required_any([('ordenes', 'view'), ('workflow', 'view')])
 def detalle_order(order_id):
     order = Order.query.get_or_404(order_id)
     total_m2 = 0.0
@@ -1644,7 +1644,7 @@ def delete_order(order_id):
 
 @ordenes_bp.route('/pdf/<int:order_id>')
 @login_required
-@permission_required('ordenes', 'view')
+@permission_required_any([('ordenes', 'view'), ('workflow', 'view')])
 def generar_pdf(order_id):
     order = Order.query.get_or_404(order_id)
     now = datetime.now()
@@ -1667,7 +1667,7 @@ def generar_pdf(order_id):
 
 @ordenes_bp.route('/detalle_json/<int:order_id>')
 @login_required
-@permission_required('ordenes', 'view')
+@permission_required_any([('ordenes', 'view'), ('workflow', 'view')], json_response=True)
 def detalle_json(order_id):
     order = Order.query.get_or_404(order_id)
     total_m2 = 0.0
@@ -1715,7 +1715,7 @@ def detalle_json(order_id):
 
 @ordenes_bp.route('/detalle_modal/<int:order_id>')
 @login_required
-@permission_required('ordenes', 'view')
+@permission_required_any([('ordenes', 'view'), ('workflow', 'view')], json_response=True)
 def detalle_modal(order_id):
     order = Order.query.get_or_404(order_id)
     return jsonify({
@@ -1746,7 +1746,7 @@ def api_favoritos_cliente(client_id):
 
 @ordenes_bp.route('/api/favorito/<int:fav_id>')
 @login_required
-@permission_required('ordenes', 'view')
+@permission_required_any([('ordenes', 'view'), ('workflow', 'view')], json_response=True)
 def api_favorito(fav_id):
     from app.models import EtiquetaFavorita
     fav = EtiquetaFavorita.query.get_or_404(fav_id)
@@ -1791,14 +1791,15 @@ _admin_required_json = permission_required_json('configuracion', 'edit')
 @_admin_required_json
 def odoo_sync_estado():
     from app.services.odoo_orders_sync import is_enabled, get_since, CLAVE_SINCE
-    from app.models import Configuracion
+    from app.modulos.configuracion.settings import get_setting_updated_at
     from datetime import datetime as _dt
     enabled = is_enabled()
     since = get_since()
     por_revisar = Order.query.filter_by(requiere_revision=True).count()
     last_update = None
-    cfg = Configuracion.query.filter_by(clave=CLAVE_SINCE).first()
-    if cfg and cfg.updated_at: last_update = cfg.updated_at.isoformat()
+    updated_at = get_setting_updated_at(CLAVE_SINCE)
+    if updated_at:
+        last_update = updated_at.isoformat()
     return jsonify({'ok': True, 'enabled': enabled,
         'since': since.isoformat(timespec='seconds') if since else None,
         'since_updated_at': last_update, 'por_revisar': por_revisar,

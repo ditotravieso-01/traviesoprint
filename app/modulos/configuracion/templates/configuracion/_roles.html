@@ -61,6 +61,10 @@
                 </div>
             </div>
             <div class="cfg-role-detail-actions">
+                <button type="button" class="cfg-btn cfg-btn-ghost cfg-btn-sm" data-open-dialog="modalAyudaPermisos">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    Ayuda sobre permisos
+                </button>
                 {% if puede_editar and selected_role.nombre != 'admin' %}
                 <button type="button" class="cfg-btn cfg-btn-ghost cfg-btn-sm" data-edit-role
                         data-id="{{ selected_role.id }}"
@@ -95,7 +99,7 @@
             <div class="cfg-perms-toolbar">
                 <div class="cfg-perms-summary">
                     <span class="cfg-perms-count"><strong data-perms-count>{{ selected_perms|length }}</strong> permisos activos</span>
-                    <span class="cfg-perms-note">«Editar» incluye automáticamente «Ver».</span>
+                    <span class="cfg-perms-note">«Gestionar» incluye automáticamente «Ver».</span>
                 </div>
                 {% if puede_editar and selected_role.nombre != 'admin' %}
                 <div class="cfg-perms-tools">

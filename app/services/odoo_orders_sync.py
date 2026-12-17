@@ -5,9 +5,9 @@ Reutilizable desde:
     - CLI:  flask sync-odoo-orders
     - Web:  POST /ordenes/odoo-sync/run  (botón "Ejecutar ahora")
 
-Lee de Configuracion:
-    - odoo_orders_sync_enabled : 'true' / 'false'  (toggle global)
-    - odoo_orders_sync_since   : ISO datetime       (marca de agua)
+Lee del núcleo de ajustes (tabla configuracion):
+    - odoo_orders_sync_enabled : bool        (toggle global)
+    - odoo_orders_sync_since   : ISO datetime (marca de agua)
 
 Nunca escribe en Odoo. Solo lee y escribe en la DB local.
 No lanza excepción al caller salvo error de programación.
@@ -15,8 +15,9 @@ No lanza excepción al caller salvo error de programación.
 from datetime import datetime, timezone
 
 from app import db
-from app.models import Order, Client, Configuracion, User
+from app.models import Order, Client, User
 from app.services.odoo_service import OdooService
+from app.modulos.configuracion.settings import get_setting, set_setting
 
 
 CLAVE_ENABLED = 'odoo_orders_sync_enabled'
@@ -28,21 +29,20 @@ BATCH_SIZE = 200
 # Helpers
 # ------------------------------------------------------------------
 def _utcnow_naive():
-    """UTC naive: coherente con lo que guardamos en Configuracion."""
+    """UTC naive: coherente con lo que guardamos en los ajustes del núcleo."""
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 def is_enabled():
-    valor = (Configuracion.get_config(CLAVE_ENABLED) or 'false').lower()
-    return valor in ('true', '1', 'yes', 't')
+    return bool(get_setting(CLAVE_ENABLED))
 
 
 def set_enabled(activo):
-    Configuracion.set_config(CLAVE_ENABLED, 'true' if activo else 'false')
+    set_setting(CLAVE_ENABLED, bool(activo))
 
 
 def get_since():
-    raw = Configuracion.get_config(CLAVE_SINCE)
+    raw = get_setting(CLAVE_SINCE)
     if not raw:
         return None
     try:
@@ -52,7 +52,7 @@ def get_since():
 
 
 def set_since(dt):
-    Configuracion.set_config(CLAVE_SINCE, dt.isoformat(timespec='seconds'))
+    set_setting(CLAVE_SINCE, dt.isoformat(timespec='seconds'))
 
 
 # ------------------------------------------------------------------

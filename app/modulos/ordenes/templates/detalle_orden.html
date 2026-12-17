@@ -1,15 +1,18 @@
 {% extends "base.html" %}
+{% set puede_ver_ordenes = has_perm('ordenes', 'view') %}
+{% set volver_url = url_for('ordenes.list_orders') if puede_ver_ordenes else url_for('workflow.board') %}
+{% set volver_label = 'Órdenes' if puede_ver_ordenes else 'Workflow' %}
 
 {% block title %}Orden {{ order.order_num or 'sin número' }} · CairoStudio{% endblock %}
 
 {% block page_title %}
 <nav class="breadcrumb">
-    <a href="{{ url_for('ordenes.list_orders') }}">
+    <a href="{{ volver_url }}">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <line x1="19" y1="12" x2="5" y2="12"></line>
             <polyline points="12 19 5 12 12 5"></polyline>
         </svg>
-        Órdenes
+        {{ volver_label }}
     </a>
     <span class="sep">/</span>
     <span class="actual">{{ order.order_num or 'Sin número' }}</span>
@@ -1336,7 +1339,7 @@
                     </svg>
                     <span class="btn-lbl">PDF</span>
                 </a>
-                <a href="{{ url_for('ordenes.list_orders') }}" class="btn btn-outline" title="Volver al listado">
+                <a href="{{ volver_url }}" class="btn btn-outline" title="Volver a {{ volver_label|lower }}">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <line x1="19" y1="12" x2="5" y2="12"></line>
                         <polyline points="12 19 5 12 12 5"></polyline>
@@ -1387,7 +1390,7 @@
                 </svg>
                 <span class="valor">{{ order.date.strftime('%d/%m/%Y') if order.date else '—' }}</span>
             </span>
-            {% if order.client %}
+            {% if order.client and has_perm('clientes', 'view') %}
                 <a href="{{ url_for('clientes.detalle_cliente', cliente_id=order.client.id) }}"
                    class="badge-dato" data-tipo="client"
                    title="Ver detalle del cliente">
@@ -1397,6 +1400,14 @@
                     </svg>
                     <span class="valor">{{ order.client.nombre }}</span>
                 </a>
+            {% elif order.client %}
+                <span class="badge-dato" data-tipo="client">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                    <span class="valor">{{ order.client.nombre }}</span>
+                </span>
             {% else %}
                 <span class="badge-dato" data-tipo="client">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

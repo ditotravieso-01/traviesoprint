@@ -3,7 +3,7 @@
 {% block content %}
 <form method="POST" enctype="multipart/form-data">
     <h2 style="font-family:'Playfair Display',serif; font-size:20px; margin-bottom:16px;">
-        <i class="fas fa-building" style="color:var(--color-secondary,#a8854f);"></i> Datos de la empresa
+        <i class="fas fa-building" style="color:var(--color-secondary,#62a0ea);"></i> Datos de la empresa
     </h2>
     <p style="color:#8e8e93; font-size:14px; margin-bottom:20px;">
         Configura la información básica de tu taller o estudio creativo.
@@ -12,14 +12,14 @@
     <div class="form-group">
         <label for="empresa_nombre">Nombre de la empresa *</label>
         <input type="text" class="form-control" id="empresa_nombre" name="empresa_nombre"
-               value="TraviesoPrint" required>
+               value="{{ valores.get('empresa_nombre', defaults.empresa_nombre) }}" required>
         <small>Aparecerá en el título de la página y en el encabezado.</small>
     </div>
 
     <div class="form-group">
         <label for="empresa_subtitulo">Subtítulo</label>
         <input type="text" class="form-control" id="empresa_subtitulo" name="empresa_subtitulo"
-               value="Gestión para talleres de impresión">
+               value="{{ valores.get('empresa_subtitulo', defaults.empresa_subtitulo) }}">
         <small>Aparece debajo del nombre en la pantalla de inicio de sesión.</small>
     </div>
 
@@ -43,9 +43,9 @@
             <label for="color_primario">Color primario</label>
             <div class="input-group">
                 <input type="color" class="form-control-color" id="color_primario"
-                       name="color_primario" value="#1c1c1e">
+                       name="color_primario" value="{{ valores.get('color_primario', defaults.color_primario) }}">
                 <input type="text" class="form-control form-control-text" id="color_primario_text"
-                       value="#1c1c1e" oninput="document.getElementById('color_primario').value=this.value">
+                       value="{{ valores.get('color_primario', defaults.color_primario) }}" oninput="document.getElementById('color_primario').value=this.value">
             </div>
             <small>Botones principales y acentos.</small>
         </div>
@@ -53,9 +53,9 @@
             <label for="color_secundario">Color secundario</label>
             <div class="input-group">
                 <input type="color" class="form-control-color" id="color_secundario"
-                       name="color_secundario" value="#a8854f">
+                       name="color_secundario" value="{{ valores.get('color_secundario', defaults.color_secundario) }}">
                 <input type="text" class="form-control form-control-text" id="color_secundario_text"
-                       value="#a8854f" oninput="document.getElementById('color_secundario').value=this.value">
+                       value="{{ valores.get('color_secundario', defaults.color_secundario) }}" oninput="document.getElementById('color_secundario').value=this.value">
             </div>
             <small>Detalles y elementos decorativos.</small>
         </div>

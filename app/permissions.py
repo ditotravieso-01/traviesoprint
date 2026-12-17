@@ -2,7 +2,7 @@
 
 Este archivo es la única fuente de verdad para:
 - Los módulos que se muestran en la matriz de permisos.
-- Las acciones disponibles (ver / editar).
+- Las acciones disponibles (ver / gestionar).
 - Los roles y permisos por defecto que se siembran en la base de datos.
 
 Los módulos nuevos solo necesitan añadirse aquí y usar `permission_required`
@@ -18,8 +18,8 @@ PERMISOS = [
     },
     {
         'id': 'edit',
-        'nombre': 'Editar',
-        'descripcion': 'Crear, modificar y eliminar dentro de la sección.',
+        'nombre': 'Gestionar',
+        'descripcion': 'Crear, modificar, eliminar y operar dentro de la sección. Incluye «Ver».',
     },
 ]
 

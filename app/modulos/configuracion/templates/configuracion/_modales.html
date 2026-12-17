@@ -1,5 +1,50 @@
+
+{% if tab == 'roles' %}
+<dialog class="cfg-modal cfg-modal-help" id="modalAyudaPermisos" aria-labelledby="modalAyudaPermisosTitle">
+    <div class="cfg-modal-form">
+        <div class="cfg-modal-head">
+            <div>
+                <h3 id="modalAyudaPermisosTitle">Cómo funcionan los roles y permisos</h3>
+                <p>Guía rápida para interpretar la matriz de permisos por módulo.</p>
+            </div>
+            <button type="button" class="cfg-modal-close" data-close-dialog aria-label="Cerrar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+        <div class="cfg-modal-body cfg-help-body">
+            <div class="cfg-help-grid">
+                <div class="cfg-help-card">
+                    <span class="cfg-help-badge cfg-help-badge-view">Ver</span>
+                    <h4>Acceso de lectura</h4>
+                    <p>Permite consultar la sección: listados, fichas, tableros, detalles e informes. No permite crear, modificar ni eliminar datos.</p>
+                </div>
+                <div class="cfg-help-card">
+                    <span class="cfg-help-badge cfg-help-badge-edit">Gestionar</span>
+                    <h4>Operar la sección</h4>
+                    <p>Permite crear, editar, eliminar, mover o configurar elementos <strong>del módulo correspondiente</strong>. Incluye automáticamente el permiso «Ver».</p>
+                </div>
+            </div>
+
+            <ul class="cfg-help-list">
+                <li><strong>Gestionar ⇒ Ver:</strong> al marcar «Gestionar» en un módulo, «Ver» se marca solo; si desmarcas «Ver», se desmarca también «Gestionar».</li>
+                <li><strong>Alcance por módulo:</strong> cada fila solo afecta a su módulo. Por ejemplo, «Gestionar» en Workflow permite mover órdenes en el tablero, pero no da acceso a Órdenes, Clientes ni Configuración.</li>
+                <li><strong>Administrador implícito:</strong> el rol <em>admin</em> tiene todos los permisos de forma inherente; no se puede renombrar, eliminar ni editar su matriz.</li>
+                <li><strong>No es editar ajustes del módulo:</strong> «Gestionar» un módulo no permite cambiar la configuración global, los roles ni los permisos. Para eso hace falta «Gestionar» en <em>Configuración</em>.</li>
+                <li><strong>Limitaciones:</strong> los permisos se guardan al pulsar «Guardar permisos» y se aplican en las siguientes peticiones. Los roles de sistema no se eliminan y un rol con usuarios asignados debe reasignarlos antes de borrarse. Un usuario no puede quitarse a sí mismo «Gestionar» en Configuración.</li>
+                <li><strong>Módulos relacionados:</strong> con «Ver» en Workflow se pueden consultar los detalles de las órdenes desde el tablero; las acciones de escritura siguen requiriendo «Gestionar» en el módulo que corresponda.</li>
+            </ul>
+        </div>
+        <div class="cfg-modal-foot">
+            <button type="button" class="cfg-btn cfg-btn-primary" data-close-dialog>Entendido</button>
+        </div>
+    </div>
+</dialog>
+{% endif %}
 {% if puede_editar and tab == 'roles' %}
-<dialog class="cfg-modal" id="modalCrearRol" aria-labelledby="modalCrearRolTitle">
+{% set crear_state = role_state if role_state and role_state.modal == 'crear' else None %}
+{% set crear_vals = crear_state.valores if crear_state else {} %}
+{% set crear_errs = crear_state.errores if crear_state else {} %}
+<dialog class="cfg-modal" id="modalCrearRol" aria-labelledby="modalCrearRolTitle" {% if crear_state %}data-auto-open{% endif %}>
     <form method="POST" action="{{ url_for('configuracion.crear_rol') }}" class="cfg-modal-form">
         <div class="cfg-modal-head">
             <div>
@@ -14,30 +59,51 @@
             <div class="cfg-field-grid">
                 <div class="cfg-field">
                     <label for="nuevo_rol_nombre">Nombre interno *</label>
-                    <input type="text" class="cfg-input" id="nuevo_rol_nombre" name="nombre" required
+                    <input type="text" class="cfg-input {% if crear_errs.get('nombre') %}cfg-input-error{% endif %}" id="nuevo_rol_nombre" name="nombre" required
                            pattern="[a-z][a-z0-9_\-]{1,19}" maxlength="20" placeholder="ej. supervisor"
-                           autocapitalize="none" autocomplete="off" spellcheck="false">
+                           value="{{ crear_vals.get('nombre', '') }}"
+                           autocapitalize="none" autocomplete="off" spellcheck="false"
+                           {% if crear_errs.get('nombre') %}aria-invalid="true" aria-describedby="err_nuevo_rol_nombre"{% endif %}>
+                    {% if crear_errs.get('nombre') %}
+                    <p class="cfg-field-error" id="err_nuevo_rol_nombre">{{ crear_errs.nombre }}</p>
+                    {% else %}
                     <small>Minúsculas, números, guion o guion bajo. 2 a 20 caracteres. No se podrá cambiar de forma sencilla después de asignarlo.</small>
+                    {% endif %}
                 </div>
                 <div class="cfg-field">
                     <label for="nuevo_rol_etiqueta">Etiqueta visible</label>
-                    <input type="text" class="cfg-input" id="nuevo_rol_etiqueta" name="etiqueta" maxlength="60" placeholder="ej. Supervisor">
+                    <input type="text" class="cfg-input {% if crear_errs.get('etiqueta') %}cfg-input-error{% endif %}" id="nuevo_rol_etiqueta" name="etiqueta" maxlength="60" placeholder="ej. Supervisor"
+                           value="{{ crear_vals.get('etiqueta', '') }}"
+                           {% if crear_errs.get('etiqueta') %}aria-invalid="true" aria-describedby="err_nuevo_rol_etiqueta"{% endif %}>
+                    {% if crear_errs.get('etiqueta') %}
+                    <p class="cfg-field-error" id="err_nuevo_rol_etiqueta">{{ crear_errs.etiqueta }}</p>
+                    {% else %}
                     <small>Si lo dejas vacío se genera a partir del nombre.</small>
+                    {% endif %}
                 </div>
             </div>
             <div class="cfg-field">
                 <label for="nuevo_rol_descripcion">Descripción</label>
-                <textarea class="cfg-input cfg-textarea" id="nuevo_rol_descripcion" name="descripcion" rows="2" maxlength="255" placeholder="¿Para qué se usa este rol?"></textarea>
+                <textarea class="cfg-input cfg-textarea {% if crear_errs.get('descripcion') %}cfg-input-error{% endif %}" id="nuevo_rol_descripcion" name="descripcion" rows="2" maxlength="255" placeholder="¿Para qué se usa este rol?"
+                          {% if crear_errs.get('descripcion') %}aria-invalid="true" aria-describedby="err_nuevo_rol_descripcion"{% endif %}>{{ crear_vals.get('descripcion', '') }}</textarea>
+                {% if crear_errs.get('descripcion') %}
+                <p class="cfg-field-error" id="err_nuevo_rol_descripcion">{{ crear_errs.descripcion }}</p>
+                {% endif %}
             </div>
             <div class="cfg-field">
                 <label for="nuevo_rol_copiar">Copiar permisos de</label>
-                <select class="cfg-input" id="nuevo_rol_copiar" name="copiar_de">
+                <select class="cfg-input {% if crear_errs.get('copiar_de') %}cfg-input-error{% endif %}" id="nuevo_rol_copiar" name="copiar_de"
+                        {% if crear_errs.get('copiar_de') %}aria-invalid="true" aria-describedby="err_nuevo_rol_copiar"{% endif %}>
                     <option value="">Sin permisos iniciales</option>
                     {% for rol in roles %}
-                    <option value="{{ rol.nombre }}">{{ rol.etiqueta }} ({{ rol.nombre }}){% if rol.nombre == 'admin' %} — todos los permisos{% endif %}</option>
+                    <option value="{{ rol.nombre }}" {% if crear_vals.get('copiar_de', '') == rol.nombre %}selected{% endif %}>{{ rol.etiqueta }} ({{ rol.nombre }}){% if rol.nombre == 'admin' %} — todos los permisos{% endif %}</option>
                     {% endfor %}
                 </select>
+                {% if crear_errs.get('copiar_de') %}
+                <p class="cfg-field-error" id="err_nuevo_rol_copiar">{{ crear_errs.copiar_de }}</p>
+                {% else %}
                 <small>Podrás ajustarlos justo después de crear el rol.</small>
+                {% endif %}
             </div>
         </div>
         <div class="cfg-modal-foot">
@@ -48,7 +114,10 @@
 </dialog>
 
 {% if selected_role and selected_role.nombre != 'admin' %}
-<dialog class="cfg-modal" id="modalEditarRol" aria-labelledby="modalEditarRolTitle">
+{% set editar_state = role_state if role_state and role_state.modal == 'editar' and role_state.rol_id == selected_role.id else None %}
+{% set editar_vals = editar_state.valores if editar_state else {} %}
+{% set editar_errs = editar_state.errores if editar_state else {} %}
+<dialog class="cfg-modal" id="modalEditarRol" aria-labelledby="modalEditarRolTitle" {% if editar_state %}data-auto-open{% endif %}>
     <form method="POST" action="{{ url_for('configuracion.editar_rol', rol_id=selected_role.id) }}" class="cfg-modal-form" id="editarRolForm"
           data-action-template="{{ url_for('configuracion.editar_rol', rol_id=0) }}">
         <div class="cfg-modal-head">
@@ -64,19 +133,35 @@
             <div class="cfg-field-grid">
                 <div class="cfg-field">
                     <label for="editar_rol_nombre">Nombre interno</label>
-                    <input type="text" class="cfg-input" id="editar_rol_nombre" name="nombre"
+                    <input type="text" class="cfg-input {% if editar_errs.get('nombre') %}cfg-input-error{% endif %}" id="editar_rol_nombre" name="nombre"
                            pattern="[a-z][a-z0-9_\-]{1,19}" maxlength="20"
-                           autocapitalize="none" autocomplete="off" spellcheck="false" required>
+                           value="{{ editar_vals.get('nuevo_nombre', selected_role.nombre) }}"
+                           autocapitalize="none" autocomplete="off" spellcheck="false" required
+                           {% if selected_role.es_sistema %}disabled{% endif %}
+                           {% if editar_errs.get('nombre') %}aria-invalid="true" aria-describedby="err_editar_rol_nombre"{% endif %}>
+                    {% if editar_errs.get('nombre') %}
+                    <p class="cfg-field-error" id="err_editar_rol_nombre">{{ editar_errs.nombre }}</p>
+                    {% else %}
                     <small id="editar_rol_nombre_hint">En roles de sistema el nombre interno está bloqueado.</small>
+                    {% endif %}
                 </div>
                 <div class="cfg-field">
                     <label for="editar_rol_etiqueta">Etiqueta visible *</label>
-                    <input type="text" class="cfg-input" id="editar_rol_etiqueta" name="etiqueta" maxlength="60" required>
+                    <input type="text" class="cfg-input {% if editar_errs.get('etiqueta') %}cfg-input-error{% endif %}" id="editar_rol_etiqueta" name="etiqueta" maxlength="60" required
+                           value="{{ editar_vals.get('etiqueta', selected_role.etiqueta) }}"
+                           {% if editar_errs.get('etiqueta') %}aria-invalid="true" aria-describedby="err_editar_rol_etiqueta"{% endif %}>
+                    {% if editar_errs.get('etiqueta') %}
+                    <p class="cfg-field-error" id="err_editar_rol_etiqueta">{{ editar_errs.etiqueta }}</p>
+                    {% endif %}
                 </div>
             </div>
             <div class="cfg-field">
                 <label for="editar_rol_descripcion">Descripción</label>
-                <textarea class="cfg-input cfg-textarea" id="editar_rol_descripcion" name="descripcion" rows="2" maxlength="255"></textarea>
+                <textarea class="cfg-input cfg-textarea {% if editar_errs.get('descripcion') %}cfg-input-error{% endif %}" id="editar_rol_descripcion" name="descripcion" rows="2" maxlength="255"
+                          {% if editar_errs.get('descripcion') %}aria-invalid="true" aria-describedby="err_editar_rol_descripcion"{% endif %}>{{ editar_vals.get('descripcion', selected_role.descripcion or '') }}</textarea>
+                {% if editar_errs.get('descripcion') %}
+                <p class="cfg-field-error" id="err_editar_rol_descripcion">{{ editar_errs.descripcion }}</p>
+                {% endif %}
             </div>
         </div>
         <div class="cfg-modal-foot">

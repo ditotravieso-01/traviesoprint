@@ -131,7 +131,7 @@ def sync_odoo_orders_command():
 
     Delega en app.services.odoo_orders_sync.run_sync().
 
-    Respeta el toggle 'odoo_orders_sync_enabled' (Configuracion).
+    Respeta el toggle 'odoo_orders_sync_enabled' (ajustes del núcleo).
     Si esta en 'false', no hace nada (el cron puede seguir latiendo).
     """
     from datetime import datetime as _dt

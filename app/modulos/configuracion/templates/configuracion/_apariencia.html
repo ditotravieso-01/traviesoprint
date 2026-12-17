@@ -1,3 +1,5 @@
+{% set color_primario_raw = valores_form.get('color_primario', color_primario) %}
+{% set color_secundario_raw = valores_form.get('color_secundario', color_secundario) %}
 <form method="POST" enctype="multipart/form-data" class="cfg-form-layout" id="aparienciaForm">
     <input type="hidden" name="origen" value="apariencia">
     <fieldset class="cfg-fieldset" {% if not puede_editar %}disabled{% endif %}>
@@ -15,7 +17,7 @@
                 </div>
 
                 <div class="cfg-uploads-grid">
-                    <div class="cfg-upload-tile">
+                    <div class="cfg-upload-tile {% if errores.get('logo') %}cfg-upload-tile-error{% endif %}">
                         <div class="cfg-upload-preview cfg-upload-logo">
                             <img src="{{ url_for('static', filename=logo_url) }}" alt="Logo actual"
                                  data-preview-logo
@@ -23,12 +25,16 @@
                         </div>
                         <div class="cfg-upload-body">
                             <label for="logo">Logo</label>
-                            <p>PNG o JPG. Se muestra en la barra lateral y en la carga inicial.</p>
-                            <input type="file" class="cfg-file" id="logo" name="logo" accept="image/*" data-file-preview="logo">
+                            <p>PNG, JPG o WEBP. Máx. 5 MB. Se ajusta a 1200 px como máximo.</p>
+                            <input type="file" class="cfg-file {% if errores.get('logo') %}cfg-input-error{% endif %}" id="logo" name="logo" accept="image/png,image/jpeg,image/webp" data-file-preview="logo"
+                                   {% if errores.get('logo') %}aria-invalid="true" aria-describedby="err_logo"{% endif %}>
+                            {% if errores.get('logo') %}
+                            <p class="cfg-field-error" id="err_logo">{{ errores.logo }}</p>
+                            {% endif %}
                         </div>
                     </div>
 
-                    <div class="cfg-upload-tile">
+                    <div class="cfg-upload-tile {% if errores.get('favicon') %}cfg-upload-tile-error{% endif %}">
                         <div class="cfg-upload-preview cfg-upload-favicon">
                             <img src="{{ url_for('static', filename=favicon_url) }}" alt="Favicon actual"
                                  data-preview-favicon
@@ -36,12 +42,16 @@
                         </div>
                         <div class="cfg-upload-body">
                             <label for="favicon">Favicon</label>
-                            <p>ICO, PNG o JPG. Icono de la pestaña del navegador (32×32 o 64×64).</p>
-                            <input type="file" class="cfg-file" id="favicon" name="favicon" accept=".ico,.png,.jpg,.jpeg" data-file-preview="favicon">
+                            <p>ICO, PNG o JPG. Máx. 2 MB. Se guarda como PNG cuadrado de 64×64.</p>
+                            <input type="file" class="cfg-file {% if errores.get('favicon') %}cfg-input-error{% endif %}" id="favicon" name="favicon" accept=".ico,.png,.jpg,.jpeg" data-file-preview="favicon"
+                                   {% if errores.get('favicon') %}aria-invalid="true" aria-describedby="err_favicon"{% endif %}>
+                            {% if errores.get('favicon') %}
+                            <p class="cfg-field-error" id="err_favicon">{{ errores.favicon }}</p>
+                            {% endif %}
                         </div>
                     </div>
 
-                    <div class="cfg-upload-tile cfg-upload-tile-bg">
+                    <div class="cfg-upload-tile cfg-upload-tile-bg {% if errores.get('login_bg') %}cfg-upload-tile-error{% endif %}">
                         <div class="cfg-upload-preview cfg-upload-bg"
                              style="background-image:url('{{ url_for('static', filename=login_bg_url) }}');"
                              data-preview-bg>
@@ -49,8 +59,12 @@
                         </div>
                         <div class="cfg-upload-body">
                             <label for="login_bg">Fondo de inicio de sesión</label>
-                            <p>JPG o PNG. Imagen de fondo de la pantalla de login.</p>
-                            <input type="file" class="cfg-file" id="login_bg" name="login_bg" accept="image/*" data-file-preview="login_bg">
+                            <p>JPG, PNG o WEBP. Máx. 8 MB. Se ajusta a 1920 px como máximo.</p>
+                            <input type="file" class="cfg-file {% if errores.get('login_bg') %}cfg-input-error{% endif %}" id="login_bg" name="login_bg" accept="image/png,image/jpeg,image/webp" data-file-preview="login_bg"
+                                   {% if errores.get('login_bg') %}aria-invalid="true" aria-describedby="err_login_bg"{% endif %}>
+                            {% if errores.get('login_bg') %}
+                            <p class="cfg-field-error" id="err_login_bg">{{ errores.login_bg }}</p>
+                            {% endif %}
                         </div>
                     </div>
                 </div>
@@ -73,22 +87,32 @@
                         <div class="cfg-color-field">
                             <input type="color" class="cfg-color-input" id="color_primario"
                                    name="color_primario" value="{{ color_primario }}" data-color-primary>
-                            <input type="text" class="cfg-input cfg-color-text" id="color_primario_text"
-                                   value="{{ color_primario }}" maxlength="7" spellcheck="false"
-                                   aria-label="Color primario hexadecimal" data-color-primary-text>
+                            <input type="text" class="cfg-input cfg-color-text {% if errores.get('color_primario') %}cfg-input-error{% endif %}" id="color_primario_text"
+                                   value="{{ color_primario_raw }}" maxlength="7" spellcheck="false"
+                                   aria-label="Color primario hexadecimal" data-color-primary-text
+                                   {% if errores.get('color_primario') %}aria-invalid="true" aria-describedby="err_color_primario"{% endif %}>
                         </div>
+                        {% if errores.get('color_primario') %}
+                        <p class="cfg-field-error" id="err_color_primario">{{ errores.color_primario }}</p>
+                        {% else %}
                         <small>Botones principales, enlaces y acentos.</small>
+                        {% endif %}
                     </div>
                     <div class="cfg-field">
                         <label for="color_secundario">Color secundario</label>
                         <div class="cfg-color-field">
                             <input type="color" class="cfg-color-input" id="color_secundario"
                                    name="color_secundario" value="{{ color_secundario }}" data-color-secondary>
-                            <input type="text" class="cfg-input cfg-color-text" id="color_secundario_text"
-                                   value="{{ color_secundario }}" maxlength="7" spellcheck="false"
-                                   aria-label="Color secundario hexadecimal" data-color-secondary-text>
+                            <input type="text" class="cfg-input cfg-color-text {% if errores.get('color_secundario') %}cfg-input-error{% endif %}" id="color_secundario_text"
+                                   value="{{ color_secundario_raw }}" maxlength="7" spellcheck="false"
+                                   aria-label="Color secundario hexadecimal" data-color-secondary-text
+                                   {% if errores.get('color_secundario') %}aria-invalid="true" aria-describedby="err_color_secundario"{% endif %}>
                         </div>
+                        {% if errores.get('color_secundario') %}
+                        <p class="cfg-field-error" id="err_color_secundario">{{ errores.color_secundario }}</p>
+                        {% else %}
                         <small>Detalles, bordes y elementos decorativos.</small>
+                        {% endif %}
                     </div>
                 </div>
             </section>
@@ -100,6 +124,12 @@
                     Guardar cambios
                 </button>
                 <a href="{{ url_for('configuracion.index', tab='apariencia') }}" class="cfg-btn cfg-btn-ghost">Descartar</a>
+                <button type="submit" class="cfg-btn cfg-btn-ghost cfg-btn-restore"
+                        formaction="{{ url_for('configuracion.restaurar_defaults') }}" formmethod="post"
+                        data-confirm="¿Restaurar la apariencia por defecto? Se usarán el logo, el fondo y los colores originales.">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                    Restaurar predeterminados
+                </button>
             </div>
             {% endif %}
         </div>

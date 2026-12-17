@@ -79,19 +79,56 @@ def empleados_operativos(inicio=None, fin=None):
 def get_periodo_actual():
     return PeriodoNomina.crear_periodo_actual()
 
-def calcular_nomina_empleado(empleado_id, periodo_id):
-    periodo = PeriodoNomina.query.get_or_404(periodo_id)
-    empleado = Empleado.query.get_or_404(empleado_id)
+def periodo_actual_sin_guardar():
+    """Devuelve el periodo actual o una instancia temporal si aún no existe."""
+    periodo = PeriodoNomina.get_periodo_actual()
+    if periodo:
+        return periodo
+    hoy = datetime.now().date()
+    dia = hoy.weekday()
+    diff = dia - 4 if dia >= 4 else dia + 3
+    viernes = hoy - timedelta(days=diff)
+    return PeriodoNomina(
+        fecha_inicio=viernes,
+        fecha_fin=viernes + timedelta(days=6),
+        estado='abierto',
+    )
+
+
+def _calcular_nomina(empleado, periodo, guardar=True):
+    """Calcula la nómina del empleado en el periodo indicado.
+
+    Con ``guardar=False`` (permiso Ver) no toca la sesión ni la base de datos:
+    devuelve un DetalleNomina temporal con los valores calculados.
+    """
     asistencias = empleado.get_asistencias_periodo(periodo.fecha_inicio, periodo.fecha_fin)
     horas, salario = calcular_horas_salario(asistencias)
-    detalle = DetalleNomina.query.filter_by(periodo_id=periodo_id, empleado_id=empleado_id).first()
+    detalle = None
+    if periodo.id is not None:
+        detalle = DetalleNomina.query.filter_by(
+            periodo_id=periodo.id, empleado_id=empleado.id
+        ).first()
+    if not guardar:
+        return DetalleNomina(
+            periodo_id=periodo.id,
+            empleado_id=empleado.id,
+            horas_totales=horas,
+            salario_bruto=salario,
+            aprobado=detalle.aprobado if detalle else False,
+        )
     if not detalle:
-        detalle = DetalleNomina(periodo_id=periodo_id, empleado_id=empleado_id)
+        detalle = DetalleNomina(periodo_id=periodo.id, empleado_id=empleado.id)
         db.session.add(detalle)
     detalle.horas_totales = horas
     detalle.salario_bruto = salario
     db.session.commit()
     return detalle
+
+
+def calcular_nomina_empleado(empleado_id, periodo_id, guardar=True):
+    periodo = PeriodoNomina.query.get_or_404(periodo_id)
+    empleado = Empleado.query.get_or_404(empleado_id)
+    return _calcular_nomina(empleado, periodo, guardar=guardar)
 
 
 # ============================================================
@@ -124,8 +161,8 @@ def panel_empleado():
         flash('Tu cuenta ya no está marcada como empleado activo. Contacta al administrador.', 'warning')
         return redirect(url_for('home.index'))
 
-    periodo = get_periodo_actual()
-    detalle = calcular_nomina_empleado(empleado.id, periodo.id)
+    periodo = periodo_actual_sin_guardar()
+    detalle = _calcular_nomina(empleado, periodo, guardar=False)
 
     hoy = datetime.now().date()
     inicio_mes = hoy.replace(day=1)
@@ -193,6 +230,7 @@ def panel_empleado():
 @permission_required('empleados', 'view')
 def panel_economico():
 
+    puede_editar = user_has_perm('empleados', 'edit')
     periodo_filtro = request.args.get('periodo', 'semana_actual')
     empleado_id = request.args.get('empleado_id', type=int)
     view = request.args.get('view', 'dashboard')
@@ -216,8 +254,9 @@ def panel_economico():
     periodo = PeriodoNomina.query.filter_by(fecha_inicio=inicio, fecha_fin=fin).first()
     if not periodo:
         periodo = PeriodoNomina(fecha_inicio=inicio, fecha_fin=fin, estado='abierto')
-        db.session.add(periodo)
-        db.session.commit()
+        if puede_editar:
+            db.session.add(periodo)
+            db.session.commit()
 
     empleados = empleados_operativos(inicio=inicio, fin=fin)
     if empleado_id:
@@ -225,7 +264,7 @@ def panel_economico():
 
     resumen = []
     for emp in empleados:
-        detalle = calcular_nomina_empleado(emp.id, periodo.id)
+        detalle = _calcular_nomina(emp, periodo, guardar=puede_editar)
         asistencias = emp.get_asistencias_periodo(inicio, fin)
         dias_trabajados = len(set([a.timestamp.date() for a in asistencias if a.tipo == 'entrada']))
         promedio = round(detalle.horas_totales / dias_trabajados, 2) if dias_trabajados > 0 else 0
@@ -279,7 +318,7 @@ def panel_economico():
     # Datos para tabla de empleados
     empleados_list = []
     for emp in empleados:
-        detalle = calcular_nomina_empleado(emp.id, periodo.id)
+        detalle = _calcular_nomina(emp, periodo, guardar=puede_editar)
         asistencias_periodo = emp.get_asistencias_periodo(inicio, fin)
         dias_trabajados = len(set([a.timestamp.date() for a in asistencias_periodo if a.tipo == 'entrada']))
         empleados_list.append({
@@ -298,7 +337,6 @@ def panel_economico():
 
     empleado = get_empleado_actual()
     puede_ver_empleado = empleado is not None
-    puede_editar = user_has_perm('empleados', 'edit')
 
     return render_template('panel_economico.html',
                            puede_editar=puede_editar,

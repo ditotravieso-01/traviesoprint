@@ -29,25 +29,21 @@
             text: root.querySelector('[data-color-primary-text]'),
             cssVar: '--cfg-dark',
             previewEls: ['[data-preview-btn-primary]', '[data-preview-swatch-primary]'],
-            swatch: '#1c1c1e'
+            swatch: '#1c71d8'
         },
         {
             input: root.querySelector('[data-color-secondary]'),
             text: root.querySelector('[data-color-secondary-text]'),
             cssVar: '--cfg-gold',
             previewEls: ['[data-preview-btn-secondary]', '[data-preview-swatch-secondary]'],
-            swatch: '#a8854f'
+            swatch: '#62a0ea'
         }
     ];
 
     colorPairs.forEach(function (pair) {
         if (!pair.input || !pair.text) return;
 
-        function applyColor(value, from) {
-            value = (value || '').trim();
-            if (!isValidHex(value)) return;
-            if (from !== 'input') pair.input.value = value.toLowerCase();
-            if (from !== 'text') pair.text.value = value.toLowerCase();
+        function applyPreview(value) {
             setPreviewVar(pair.cssVar, value);
             pair.previewEls.forEach(function (sel) {
                 var el = root.querySelector(sel);
@@ -56,6 +52,14 @@
             var sel = pair.cssVar === '--cfg-dark' ? '[data-preview-swatch-primary]' : '[data-preview-swatch-secondary]';
             var swatch = root.querySelector(sel);
             if (swatch) swatch.style.background = value;
+        }
+
+        function applyColor(value, from) {
+            value = (value || '').trim();
+            if (!isValidHex(value)) return;
+            if (from !== 'input') pair.input.value = value.toLowerCase();
+            if (from !== 'text') pair.text.value = value.toLowerCase();
+            applyPreview(value);
         }
 
         pair.input.addEventListener('input', function () { applyColor(this.value, 'input'); });
@@ -68,7 +72,15 @@
                 this.value = pair.input.value;
             }
         });
-        applyColor(pair.input.value);
+
+        // Si el servidor reenvía un valor inválido, se conserva en el texto
+        // para que el usuario lo corrija y la vista previa usa el color actual.
+        var initialText = (pair.text.value || '').trim();
+        if (isValidHex(initialText)) {
+            applyColor(initialText, 'text');
+        } else {
+            applyPreview(pair.input.value);
+        }
     });
 
     // Nombre y subtítulo en vivo
@@ -137,15 +149,16 @@
         }
     }
 
-    root.querySelectorAll('[data-open-dialog]').forEach(function (btn) {
+    document.querySelectorAll('[data-open-dialog]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             var id = btn.getAttribute('data-open-dialog');
             openDialog(document.getElementById(id));
         });
     });
 
-    root.querySelectorAll('[data-close-dialog]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
+    document.querySelectorAll('dialog.cfg-modal [data-close-dialog]').forEach(function (btn) {
+        btn.addEventListener('click', function (event) {
+            event.preventDefault();
             closeDialog(btn.closest('dialog'));
         });
     });
@@ -162,6 +175,10 @@
                 if (form) form.reset();
             }
         });
+        // Reabrir automáticamente si el servidor devolvió errores de validación
+        if (dialog.hasAttribute('data-auto-open')) {
+            openDialog(dialog);
+        }
     });
 
     /* ---------- Editar rol ---------- */
@@ -201,6 +218,14 @@
     document.querySelectorAll('form[data-confirm]').forEach(function (form) {
         form.addEventListener('submit', function (event) {
             if (!window.confirm(form.getAttribute('data-confirm'))) {
+                event.preventDefault();
+            }
+        });
+    });
+
+    document.querySelectorAll('button[data-confirm]').forEach(function (btn) {
+        btn.addEventListener('click', function (event) {
+            if (!window.confirm(btn.getAttribute('data-confirm'))) {
                 event.preventDefault();
             }
         });

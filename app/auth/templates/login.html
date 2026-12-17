@@ -32,7 +32,7 @@
             justify-content: center;
             padding: 40px 30px;
             background-image: linear-gradient(rgba(250,248,246,0.85), rgba(250,248,246,0.85)),
-                              url('{{ url_for('static', filename='img/fondo_login.jpg') }}');
+                              url('{{ url_for('static', filename=login_bg_url if login_bg_url else 'img/login_bg_default.jpg') }}');
             background-size: cover;
             background-position: center;
             border-radius: 24px;
@@ -197,7 +197,7 @@
     <div class="login-page">
         <div class="login-card">
             <div class="login-logo">
-                <img src="{{ url_for('static', filename='img/logo_cairostudio.png') }}" alt="CairoStudio Grupo Creativo">
+                <img src="{{ url_for('static', filename=logo_url if logo_url else 'img/logo_default.png') }}" alt="CairoStudio Grupo Creativo">
                 <h1>CAIROSTUDIOKIT</h1>
                 <p>HERRAMIENTAS DE GESTIÓN CREATIVA</p>
             </div>

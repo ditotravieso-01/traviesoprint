@@ -1,8 +1,19 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, send_file, current_app
 from flask_login import login_required, current_user
-from app.models import Client, User, Order, ArchivoAdjunto, Producto, Configuracion, EtiquetaFavorita
+from app.models import Client, User, Order, ArchivoAdjunto, Producto, EtiquetaFavorita
 from app import db
 from app.decorators import permission_required, user_has_perm
+from app.modulos.configuracion.settings import (
+    DEFAULT_CLIENTES_COLORES_NIVELES,
+    DEFAULT_CLIENTES_COLUMNAS_VISIBLES,
+    DEFAULT_CLIENTES_DASHBOARD_CONFIG,
+    DEFAULT_CLIENTES_NOMBRES_NIVELES,
+    SettingValidationError,
+    get_json_setting,
+    get_setting,
+    set_setting,
+    set_settings,
+)
 from datetime import datetime, timedelta, date
 import math
 import io
@@ -12,6 +23,7 @@ import uuid
 import openpyxl
 from openpyxl.styles import Font, Alignment, PatternFill
 from werkzeug.utils import secure_filename
+import copy
 import json
 from collections import Counter, defaultdict
 from sqlalchemy import func
@@ -45,47 +57,24 @@ admin_required = permission_required('configuracion', 'edit')
 
 
 # ==========================================
-# CONFIGURACIÓN
+# CONFIGURACIÓN (núcleo común de ajustes)
 # ==========================================
-def obtener_config(clave, default=None):
-    config = Configuracion.query.filter_by(clave=clave).first()
-    if config:
-        return config.valor
-    return default
-
-def guardar_config(clave, valor, descripcion=''):
-    config = Configuracion.query.filter_by(clave=clave).first()
-    if config:
-        config.valor = str(valor)
-        config.descripcion = descripcion
-    else:
-        config = Configuracion(clave=clave, valor=str(valor), descripcion=descripcion)
-        db.session.add(config)
-    db.session.commit()
-
 def get_dashboard_config():
-    default = {
-        'graficos': {'nuevos_clientes': True, 'niveles': True, 'tipo_nuevos': 'bar', 'tipo_niveles': 'doughnut'},
-        'widgets': {'nuevos_mes': True, 'retencion': True, 'top_clientes': True, 'recientes': True},
-        'colores': {'grafico_nuevos': '#a8854f', 'grafico_niveles': ['#1a1a1a', '#d4a574', '#8e8e93']},
-        'orden': ['kpis', 'graficos', 'widgets', 'recientes', 'niveles', 'acciones'],
-        'estilo': {'altura_graficos': 80, 'mostrar_leyenda_niveles': True, 'mostrar_etiquetas': True}
-    }
-    try:
-        config = json.loads(obtener_config('clientes_dashboard_config', '{}'))
-        for key in default:
-            if key not in config:
-                config[key] = default[key]
-            elif isinstance(default[key], dict):
-                for subkey in default[key]:
-                    if subkey not in config[key]:
-                        config[key][subkey] = default[key][subkey]
-        return config
-    except:
-        return default
+    config = get_json_setting('clientes_dashboard_config', DEFAULT_CLIENTES_DASHBOARD_CONFIG)
+    if not isinstance(config, dict):
+        config = {}
+    for key, default_val in DEFAULT_CLIENTES_DASHBOARD_CONFIG.items():
+        if key not in config:
+            config[key] = copy.deepcopy(default_val)
+        elif isinstance(default_val, dict):
+            if not isinstance(config[key], dict):
+                config[key] = {}
+            for subkey, subval in default_val.items():
+                config[key].setdefault(subkey, copy.deepcopy(subval))
+    return config
 
 def guardar_dashboard_config(config):
-    guardar_config('clientes_dashboard_config', json.dumps(config), 'Configuración del dashboard de clientes')
+    set_setting('clientes_dashboard_config', config)
 
 
 # ==========================================
@@ -93,7 +82,7 @@ def guardar_dashboard_config(config):
 # ==========================================
 def _get_max_favorito_mb():
     try:
-        return float(obtener_config('clientes_favoritos_max_mb', str(DEFAULT_MAX_FAVORITO_MB)))
+        return float(get_setting('clientes_favoritos_max_mb'))
     except Exception:
         return DEFAULT_MAX_FAVORITO_MB
 
@@ -381,36 +370,28 @@ def calcular_nivel_cliente(cliente, top_black_ids, top_golden_ids):
     return 'standard'
 
 def get_nivel_info(nivel, config_colores=None, config_nombres=None):
-    colores_default = {'black': '#1a1a1a', 'golden': '#d4a574', 'standard': '#8e8e93'}
-    nombres_default = {'black': 'Black', 'golden': 'Golden', 'standard': 'Standard'}
     if config_colores is None:
-        try:
-            config_colores = json.loads(obtener_config('clientes_colores_niveles', '{}'))
-        except Exception:
+        config_colores = get_json_setting('clientes_colores_niveles', DEFAULT_CLIENTES_COLORES_NIVELES)
+        if not isinstance(config_colores, dict):
             config_colores = {}
     if config_nombres is None:
-        try:
-            config_nombres = json.loads(obtener_config('clientes_nombres_niveles', '{}'))
-        except Exception:
+        config_nombres = get_json_setting('clientes_nombres_niveles', DEFAULT_CLIENTES_NOMBRES_NIVELES)
+        if not isinstance(config_nombres, dict):
             config_nombres = {}
-    color = config_colores.get(nivel, colores_default.get(nivel, '#8e8e93'))
-    nombre = config_nombres.get(nivel, nombres_default.get(nivel, nivel.capitalize()))
+    color = config_colores.get(nivel, DEFAULT_CLIENTES_COLORES_NIVELES.get(nivel, '#8e8e93'))
+    nombre = config_nombres.get(nivel, DEFAULT_CLIENTES_NOMBRES_NIVELES.get(nivel, nivel.capitalize()))
     return {'color': color, 'nombre': nombre, 'label': nombre,
             'clase': f'nivel-{nivel}',
             'badge': '🔥' if nivel == 'black' else '⭐' if nivel == 'golden' else '👤'}
 
 def get_columnas_visibles():
-    try:
-        columnas = json.loads(obtener_config('clientes_columnas_visibles', '[]'))
-        if not columnas:
-            columnas = ['referencia', 'nombre', 'telefono', 'email', 'pedidos', 'metros', 'nivel', 'acciones']
-    except Exception:
-        columnas = ['referencia', 'nombre', 'telefono', 'email', 'pedidos', 'metros', 'nivel', 'acciones']
+    columnas = get_json_setting('clientes_columnas_visibles', DEFAULT_CLIENTES_COLUMNAS_VISIBLES)
+    if not isinstance(columnas, list) or not columnas:
+        columnas = list(DEFAULT_CLIENTES_COLUMNAS_VISIBLES)
     return columnas
 
 def get_clasificacion_automatica():
-    val = obtener_config('clientes_clasificacion_automatica', 'true')
-    return val.lower() == 'true'
+    return bool(get_setting('clientes_clasificacion_automatica'))
 
 def get_clientes_nuevos_por_mes():
     ahora = datetime.now()
@@ -571,13 +552,11 @@ def listar_clientes():
         c.frecuencia = ins['frecuencia']
 
     clasificacion_automatica = get_clasificacion_automatica()
-    try:
-        config_colores = json.loads(obtener_config('clientes_colores_niveles', '{}'))
-    except Exception:
+    config_colores = get_json_setting('clientes_colores_niveles', DEFAULT_CLIENTES_COLORES_NIVELES)
+    config_nombres = get_json_setting('clientes_nombres_niveles', DEFAULT_CLIENTES_NOMBRES_NIVELES)
+    if not isinstance(config_colores, dict):
         config_colores = {}
-    try:
-        config_nombres = json.loads(obtener_config('clientes_nombres_niveles', '{}'))
-    except Exception:
+    if not isinstance(config_nombres, dict):
         config_nombres = {}
 
     # ===== Clasificación: SOLO clientes con actividad =====
@@ -590,10 +569,10 @@ def listar_clientes():
 
     if clasificacion_automatica and len(clientes_con_actividad) >= 5:
         try:
-            top_black_pct = float(obtener_config('clientes_top_black_pct', '5'))
-            top_golden_pct = float(obtener_config('clientes_top_golden_pct', '20'))
+            top_black_pct = float(get_setting('clientes_top_black_pct'))
+            top_golden_pct = float(get_setting('clientes_top_golden_pct'))
         except Exception:
-            top_black_pct, top_golden_pct = 5, 20
+            top_black_pct, top_golden_pct = 5.0, 20.0
         s = sorted(clientes_con_actividad, key=lambda c: (c.total_metros or 0), reverse=True)
         n = len(s)
         # Redondeo hacia arriba para no quedarnos con 0 cuando el % es pequeño.
@@ -684,25 +663,19 @@ def listar_clientes():
 @login_required
 @admin_required
 def get_configuracion():
-    try:
-        colores = json.loads(obtener_config('clientes_colores_niveles', '{}'))
-    except Exception:
+    colores = get_json_setting('clientes_colores_niveles', DEFAULT_CLIENTES_COLORES_NIVELES)
+    nombres = get_json_setting('clientes_nombres_niveles', DEFAULT_CLIENTES_NOMBRES_NIVELES)
+    if not isinstance(colores, dict):
         colores = {}
-    try:
-        nombres = json.loads(obtener_config('clientes_nombres_niveles', '{}'))
-    except Exception:
+    if not isinstance(nombres, dict):
         nombres = {}
-    try:
-        columnas = json.loads(obtener_config('clientes_columnas_visibles', '[]'))
-    except Exception:
-        columnas = []
     return jsonify({
-        'top_black_pct': float(obtener_config('clientes_top_black_pct', '5')),
-        'top_golden_pct': float(obtener_config('clientes_top_golden_pct', '20')),
-        'columnas_visibles': columnas,
+        'top_black_pct': float(get_setting('clientes_top_black_pct')),
+        'top_golden_pct': float(get_setting('clientes_top_golden_pct')),
+        'columnas_visibles': get_columnas_visibles(),
         'colores': colores,
         'nombres': nombres,
-        'clasificacion_automatica': obtener_config('clientes_clasificacion_automatica', 'true') == 'true',
+        'clasificacion_automatica': get_clasificacion_automatica(),
         'dashboard_config': get_dashboard_config(),
         'favoritos_max_mb': _get_max_favorito_mb(),
     })
@@ -712,32 +685,36 @@ def get_configuracion():
 @admin_required
 def set_configuracion():
     data = request.get_json() or {}
+    valores = {}
     if 'top_black_pct' in data and 'top_golden_pct' in data:
         try:
             tb, tg = float(data['top_black_pct']), float(data['top_golden_pct'])
             if tb <= 0 or tg <= 0 or tb >= tg:
                 return jsonify({'error': 'Los valores deben ser positivos y Black < Golden'}), 400
-            guardar_config('clientes_top_black_pct', str(tb))
-            guardar_config('clientes_top_golden_pct', str(tg))
-        except Exception:
+        except (TypeError, ValueError):
             return jsonify({'error': 'Valores inválidos'}), 400
+        valores['clientes_top_black_pct'] = tb
+        valores['clientes_top_golden_pct'] = tg
     if 'columnas_visibles' in data:
-        guardar_config('clientes_columnas_visibles', json.dumps(data['columnas_visibles']))
+        valores['clientes_columnas_visibles'] = data['columnas_visibles']
     if 'colores' in data:
-        guardar_config('clientes_colores_niveles', json.dumps(data['colores']))
+        valores['clientes_colores_niveles'] = data['colores']
     if 'nombres' in data:
-        guardar_config('clientes_nombres_niveles', json.dumps(data['nombres']))
+        valores['clientes_nombres_niveles'] = data['nombres']
     if 'clasificacion_automatica' in data:
-        guardar_config('clientes_clasificacion_automatica', 'true' if data['clasificacion_automatica'] else 'false')
+        valores['clientes_clasificacion_automatica'] = bool(data['clasificacion_automatica'])
     if 'dashboard_config' in data:
-        guardar_dashboard_config(data['dashboard_config'])
+        valores['clientes_dashboard_config'] = data['dashboard_config']
     if 'favoritos_max_mb' in data:
         try:
-            mb = float(data['favoritos_max_mb'])
-            if mb > 0:
-                guardar_config('clientes_favoritos_max_mb', str(mb))
-        except Exception:
-            pass
+            valores['clientes_favoritos_max_mb'] = float(data['favoritos_max_mb'])
+        except (TypeError, ValueError):
+            return jsonify({'error': 'Tamaño de favoritos inválido'}), 400
+    if valores:
+        try:
+            set_settings(valores)
+        except SettingValidationError as exc:
+            return jsonify({'error': '; '.join(exc.errors.values())}), 400
     return jsonify({'success': True})
 
 
@@ -756,13 +733,11 @@ def admin_panel():
         c.total_pedidos = sum(
             1 for o in (c.orders or []) if o.column in ESTADOS_QUE_CUENTAN_M2
         )
-    try:
-        colores = json.loads(obtener_config('clientes_colores_niveles', '{}'))
-    except Exception:
+    colores = get_json_setting('clientes_colores_niveles', DEFAULT_CLIENTES_COLORES_NIVELES)
+    nombres = get_json_setting('clientes_nombres_niveles', DEFAULT_CLIENTES_NOMBRES_NIVELES)
+    if not isinstance(colores, dict):
         colores = {}
-    try:
-        nombres = json.loads(obtener_config('clientes_nombres_niveles', '{}'))
-    except Exception:
+    if not isinstance(nombres, dict):
         nombres = {}
     columnas = get_columnas_visibles()
     clasificacion_auto = get_clasificacion_automatica()
@@ -776,10 +751,10 @@ def admin_panel():
     black_count = golden_count = 0
     if clasificacion_auto and len(clientes_con_actividad) >= 5:
         try:
-            tb = float(obtener_config('clientes_top_black_pct', '5'))
-            tg = float(obtener_config('clientes_top_golden_pct', '20'))
+            tb = float(get_setting('clientes_top_black_pct'))
+            tg = float(get_setting('clientes_top_golden_pct'))
         except Exception:
-            tb, tg = 5, 20
+            tb, tg = 5.0, 20.0
         s = sorted(clientes_con_actividad, key=lambda c: (c.total_metros or 0), reverse=True)
         n = len(s)
         n_black = min(n, max(1, math.ceil(n * tb / 100)))
@@ -790,8 +765,8 @@ def admin_panel():
         golden_count = sum(1 for c in clientes_todos if c.id in golden_ids)
 
     return render_template('admin_clientes.html',
-        top_black_pct=obtener_config('clientes_top_black_pct', '5'),
-        top_golden_pct=obtener_config('clientes_top_golden_pct', '20'),
+        top_black_pct=float(get_setting('clientes_top_black_pct')),
+        top_golden_pct=float(get_setting('clientes_top_golden_pct')),
         total_clientes=total_clientes, total_ordenes=total_ordenes,
         black_count=black_count, golden_count=golden_count,
         standard_count=total_clientes - black_count - golden_count,
@@ -933,13 +908,11 @@ def _get_form_cliente_ctx(cliente):
     else:
         nivel_actual = 'standard'
 
-    try:
-        config_colores = json.loads(obtener_config('clientes_colores_niveles', '{}'))
-    except Exception:
+    config_colores = get_json_setting('clientes_colores_niveles', DEFAULT_CLIENTES_COLORES_NIVELES)
+    config_nombres = get_json_setting('clientes_nombres_niveles', DEFAULT_CLIENTES_NOMBRES_NIVELES)
+    if not isinstance(config_colores, dict):
         config_colores = {}
-    try:
-        config_nombres = json.loads(obtener_config('clientes_nombres_niveles', '{}'))
-    except Exception:
+    if not isinstance(config_nombres, dict):
         config_nombres = {}
 
     favoritos = EtiquetaFavorita.query.filter_by(
@@ -996,13 +969,11 @@ def detalle_cliente(cliente_id):
 
     total_metros = calcular_metros_cliente(cliente)
 
-    try:
-        config_colores = json.loads(obtener_config('clientes_colores_niveles', '{}'))
-    except Exception:
+    config_colores = get_json_setting('clientes_colores_niveles', DEFAULT_CLIENTES_COLORES_NIVELES)
+    config_nombres = get_json_setting('clientes_nombres_niveles', DEFAULT_CLIENTES_NOMBRES_NIVELES)
+    if not isinstance(config_colores, dict):
         config_colores = {}
-    try:
-        config_nombres = json.loads(obtener_config('clientes_nombres_niveles', '{}'))
-    except Exception:
+    if not isinstance(config_nombres, dict):
         config_nombres = {}
 
     if total_ordenes >= 50 or total_metros >= 500:

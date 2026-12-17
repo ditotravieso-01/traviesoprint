@@ -4,13 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ empresa_nombre | default('TraviesoPrint') }} - Iniciar sesión</title>
-    <link rel="icon" href="{{ url_for('static', filename=favicon_url if favicon_url else 'img/favicon_default.ico') }}" type="image/x-icon">
-    <link rel="shortcut icon" href="{{ url_for('static', filename=favicon_url if favicon_url else 'img/favicon_default.ico') }}" type="image/x-icon">
+    <link rel="icon" href="{{ url_for('static', filename=favicon_url if favicon_url else 'img/favicon_default.ico') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename=favicon_url if favicon_url else 'img/favicon_default.ico') }}">
     <!-- Google Fonts — Inter única (Playfair solo PDF) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
+        :root {
+            --color-primary: {{ color_primario|default('#1c71d8') }};
+            --color-secondary: {{ color_secundario|default('#62a0ea') }};
+        }
         /* ============================================================
            LOGIN · CairoStudio · Patrón unificado Parte 23
            Inter única · SVG Feather inline · 0 FontAwesome
@@ -114,9 +118,9 @@
             transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
         }
         .form-group input:focus {
-            border-color: #a8854f;
+            border-color: var(--color-secondary);
             outline: none;
-            box-shadow: 0 0 0 3px rgba(168, 133, 79, 0.15);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-secondary) 18%, transparent);
             background: #ffffff;
         }
         .form-group input::placeholder {
@@ -135,7 +139,7 @@
         .form-check input[type="checkbox"] {
             width: 17px;
             height: 17px;
-            accent-color: #a8854f;
+            accent-color: var(--color-secondary);
             cursor: pointer;
         }
         .btn-login {
@@ -147,7 +151,7 @@
             font-size: 15px;
             font-family: 'Inter', sans-serif;
             letter-spacing: 0.2px;
-            background: #1c1c1e;
+            background: var(--color-primary);
             color: #ffffff;
             cursor: pointer;
             transition: all 0.2s ease;
@@ -158,7 +162,8 @@
             margin-top: 8px;
         }
         .btn-login:hover {
-            background: #2c2c2e;
+            background: var(--color-primary);
+            filter: brightness(1.08);
             transform: translateY(-1px);
             box-shadow: 0 10px 24px rgba(0,0,0,0.14);
         }
@@ -195,7 +200,7 @@
             display: block;
         }
         .login-footer .powered a {
-            color: #a8854f;
+            color: var(--color-secondary);
             text-decoration: none;
             font-weight: 600;
         }

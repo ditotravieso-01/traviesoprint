@@ -1,3 +1,5 @@
+{% set valor_nombre = valores_form.get('empresa_nombre', empresa_nombre) %}
+{% set valor_subtitulo = valores_form.get('empresa_subtitulo', empresa_subtitulo) %}
 <form method="POST" action="{{ url_for('configuracion.guardar_configuracion') }}" class="cfg-general-form" id="generalForm">
     <input type="hidden" name="origen" value="general">
     <fieldset class="cfg-fieldset" {% if not puede_editar %}disabled{% endif %}>
@@ -14,15 +16,25 @@
             <div class="cfg-field-grid">
                 <div class="cfg-field">
                     <label for="empresa_nombre">Nombre de la empresa</label>
-                    <input type="text" class="cfg-input" id="empresa_nombre" name="empresa_nombre"
-                           value="{{ empresa_nombre }}" required maxlength="120">
+                    <input type="text" class="cfg-input {% if errores.get('empresa_nombre') %}cfg-input-error{% endif %}" id="empresa_nombre" name="empresa_nombre"
+                           value="{{ valor_nombre }}" required maxlength="120"
+                           {% if errores.get('empresa_nombre') %}aria-invalid="true" aria-describedby="err_empresa_nombre"{% endif %}>
+                    {% if errores.get('empresa_nombre') %}
+                    <p class="cfg-field-error" id="err_empresa_nombre">{{ errores.empresa_nombre }}</p>
+                    {% else %}
                     <small>Aparece en el título de la página y en la cabecera.</small>
+                    {% endif %}
                 </div>
                 <div class="cfg-field">
                     <label for="empresa_subtitulo">Subtítulo</label>
-                    <input type="text" class="cfg-input" id="empresa_subtitulo" name="empresa_subtitulo"
-                           value="{{ empresa_subtitulo }}" required maxlength="200">
+                    <input type="text" class="cfg-input {% if errores.get('empresa_subtitulo') %}cfg-input-error{% endif %}" id="empresa_subtitulo" name="empresa_subtitulo"
+                           value="{{ valor_subtitulo }}" required maxlength="200"
+                           {% if errores.get('empresa_subtitulo') %}aria-invalid="true" aria-describedby="err_empresa_subtitulo"{% endif %}>
+                    {% if errores.get('empresa_subtitulo') %}
+                    <p class="cfg-field-error" id="err_empresa_subtitulo">{{ errores.empresa_subtitulo }}</p>
+                    {% else %}
                     <small>Texto que acompaña al nombre en la pantalla de inicio de sesión.</small>
+                    {% endif %}
                 </div>
             </div>
 
@@ -33,6 +45,12 @@
                     Guardar identidad
                 </button>
                 <a href="{{ url_for('configuracion.index', tab='general') }}" class="cfg-btn cfg-btn-ghost">Descartar</a>
+                <button type="submit" class="cfg-btn cfg-btn-ghost cfg-btn-restore"
+                        formaction="{{ url_for('configuracion.restaurar_defaults') }}" formmethod="post"
+                        data-confirm="¿Restaurar el nombre y el subtítulo por defecto?">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                    Restaurar predeterminados
+                </button>
             </div>
             {% endif %}
         </section>

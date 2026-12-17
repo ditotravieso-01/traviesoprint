@@ -126,6 +126,12 @@ def _get_raw_from_cache(key: str) -> str | None:
     return registro.valor if registro else None
 
 
+def get_setting_updated_at(key: str):
+    """Devuelve la fecha de última escritura de un ajuste (o None)."""
+    registro = Configuracion.query.filter_by(clave=key).first()
+    return registro.updated_at if registro else None
+
+
 def clear_cache() -> None:
     """Invalida la caché de ajustes de la petición actual."""
     if has_request_context():
@@ -222,7 +228,7 @@ def _normalize(definicion: SettingDefinition, value: Any) -> Any:
         if definicion.required and not texto:
             raise ValueError('Este campo es obligatorio.')
         if not _COLOR_RE.match(texto):
-            raise ValueError('Usa un color hexadecimal válido, por ejemplo #1c1c1e.')
+            raise ValueError('Usa un color hexadecimal válido, por ejemplo #1c71d8.')
         return texto
 
     if definicion.type == 'json':
@@ -390,15 +396,20 @@ def set_setting(key: str, value: Any, *, commit: bool = True) -> Any:
 # ============================================================
 # CATÁLOGO BASE DEL MÓDULO CONFIGURACIÓN
 # ============================================================
-BRANDING_KEYS = (
+GENERAL_KEYS = (
     'empresa_nombre',
     'empresa_subtitulo',
+)
+
+APARIENCIA_KEYS = (
     'logo_url',
     'login_bg_url',
     'favicon_url',
     'color_primario',
     'color_secundario',
 )
+
+BRANDING_KEYS = GENERAL_KEYS + APARIENCIA_KEYS
 
 
 register_settings([
@@ -455,7 +466,7 @@ register_settings([
     SettingDefinition(
         key='color_primario',
         type='color',
-        default='#1c1c1e',
+        default='#1c71d8',
         label='Color primario',
         description='Color principal de botones, enlaces y acentos.',
         group='apariencia',
@@ -464,7 +475,7 @@ register_settings([
     SettingDefinition(
         key='color_secundario',
         type='color',
-        default='#a8854f',
+        default='#62a0ea',
         label='Color secundario',
         description='Color de detalles, bordes y elementos decorativos.',
         group='apariencia',
@@ -487,6 +498,189 @@ register_settings([
         group='sistema',
         required=True,
         choices=(('estable', 'Estable (main)'), ('beta', 'Beta')),
+    ),
+])
+
+
+
+# ============================================================
+# AJUSTES DE MÓDULOS (registrados en el núcleo común)
+# ============================================================
+DEFAULT_WORKFLOW_COLUMNAS = [
+    {'id': 'pendiente', 'nombre': 'Pendiente', 'icono': 'fa-clock'},
+    {'id': 'por-preparar', 'nombre': 'Por preparar', 'icono': 'fa-tools'},
+    {'id': 'preparados', 'nombre': 'Preparados', 'icono': 'fa-check-circle'},
+    {'id': 'imprimir-hoy', 'nombre': 'Imprimir hoy', 'icono': 'fa-print'},
+    {'id': 'impreso-corte', 'nombre': 'Impreso y corte', 'icono': 'fa-cut'},
+    {'id': 'produccion', 'nombre': 'Producción', 'icono': 'fa-industry'},
+    {'id': 'listo', 'nombre': 'Listo', 'icono': 'fa-box'},
+    {'id': 'entregados', 'nombre': 'Entregados', 'icono': 'fa-truck'},
+]
+
+DEFAULT_WORKFLOW_PERMISOS_MOVER = {
+    'admin': ['pendiente', 'por-preparar', 'preparados', 'imprimir-hoy',
+              'impreso-corte', 'produccion', 'listo', 'entregados'],
+    'manager': ['pendiente', 'por-preparar', 'preparados', 'imprimir-hoy',
+                'impreso-corte', 'produccion', 'listo', 'entregados'],
+    'comercial': ['pendiente', 'preparados', 'listo'],
+    'disenador': ['por-preparar'],
+    'operario': ['preparados', 'imprimir-hoy', 'impreso-corte', 'produccion'],
+    'economico': [],
+}
+
+DEFAULT_WORKFLOW_MOVIMIENTO_NOTIFICACIONES = {
+    'pendiente->por-preparar': ['disenador'],
+    'por-preparar->preparados': ['operario', 'comercial'],
+    'preparados->imprimir-hoy': ['operario', 'comercial'],
+    'imprimir-hoy->impreso-corte': ['operario', 'comercial'],
+    'impreso-corte->produccion': ['operario', 'comercial'],
+    'impreso-corte->listo': ['operario', 'comercial', 'economico'],
+    'produccion->listo': ['operario', 'comercial', 'economico'],
+    'preparados->produccion': ['operario', 'comercial'],
+}
+
+DEFAULT_WORKFLOW_CONFIG = {
+    'columnas': DEFAULT_WORKFLOW_COLUMNAS,
+    'permisos_mover': DEFAULT_WORKFLOW_PERMISOS_MOVER,
+    'movimiento_notificaciones': DEFAULT_WORKFLOW_MOVIMIENTO_NOTIFICACIONES,
+}
+
+DEFAULT_CLIENTES_COLORES_NIVELES = {
+    'black': '#1a1a1a',
+    'golden': '#d4a574',
+    'standard': '#8e8e93',
+}
+
+DEFAULT_CLIENTES_NOMBRES_NIVELES = {
+    'black': 'Black',
+    'golden': 'Golden',
+    'standard': 'Standard',
+}
+
+DEFAULT_CLIENTES_COLUMNAS_VISIBLES = [
+    'referencia', 'nombre', 'telefono', 'email', 'pedidos', 'metros', 'nivel', 'acciones',
+]
+
+DEFAULT_CLIENTES_DASHBOARD_CONFIG = {
+    'graficos': {
+        'nuevos_clientes': True,
+        'niveles': True,
+        'tipo_nuevos': 'bar',
+        'tipo_niveles': 'doughnut',
+    },
+    'widgets': {
+        'nuevos_mes': True,
+        'retencion': True,
+        'top_clientes': True,
+        'recientes': True,
+    },
+    'colores': {
+        'grafico_nuevos': '#a8854f',
+        'grafico_niveles': ['#1a1a1a', '#d4a574', '#8e8e93'],
+    },
+    'orden': ['kpis', 'graficos', 'widgets', 'recientes', 'niveles', 'acciones'],
+    'estilo': {
+        'altura_graficos': 80,
+        'mostrar_leyenda_niveles': True,
+        'mostrar_etiquetas': True,
+    },
+}
+
+
+register_settings([
+    SettingDefinition(
+        key='workflow_config',
+        type='json',
+        default=DEFAULT_WORKFLOW_CONFIG,
+        label='Configuración de Workflow',
+        description='Columnas del tablero, permisos de movimiento por rol y notificaciones entre columnas.',
+        group='workflow',
+    ),
+    SettingDefinition(
+        key='clientes_top_black_pct',
+        type='float',
+        default=5.0,
+        label='Porcentaje de clientes Black',
+        description='Porcentaje superior de clientes con actividad que se clasifica como Black.',
+        group='clientes',
+        min_value=0.1,
+        max_value=100.0,
+    ),
+    SettingDefinition(
+        key='clientes_top_golden_pct',
+        type='float',
+        default=20.0,
+        label='Porcentaje de clientes Golden',
+        description='Porcentaje acumulado de clientes con actividad que se clasifica como Golden.',
+        group='clientes',
+        min_value=0.1,
+        max_value=100.0,
+    ),
+    SettingDefinition(
+        key='clientes_columnas_visibles',
+        type='json',
+        default=DEFAULT_CLIENTES_COLUMNAS_VISIBLES,
+        label='Columnas visibles de clientes',
+        description='Columnas que se muestran en el listado de clientes.',
+        group='clientes',
+    ),
+    SettingDefinition(
+        key='clientes_colores_niveles',
+        type='json',
+        default=DEFAULT_CLIENTES_COLORES_NIVELES,
+        label='Colores de niveles de cliente',
+        description='Colores asociados a los niveles Black, Golden y Standard.',
+        group='clientes',
+    ),
+    SettingDefinition(
+        key='clientes_nombres_niveles',
+        type='json',
+        default=DEFAULT_CLIENTES_NOMBRES_NIVELES,
+        label='Nombres de niveles de cliente',
+        description='Etiquetas visibles de los niveles Black, Golden y Standard.',
+        group='clientes',
+    ),
+    SettingDefinition(
+        key='clientes_clasificacion_automatica',
+        type='bool',
+        default=True,
+        label='Clasificación automática de clientes',
+        description='Clasifica automáticamente a los clientes por actividad económica.',
+        group='clientes',
+    ),
+    SettingDefinition(
+        key='clientes_dashboard_config',
+        type='json',
+        default=DEFAULT_CLIENTES_DASHBOARD_CONFIG,
+        label='Configuración del dashboard de clientes',
+        description='Gráficos, widgets, colores y orden del dashboard de clientes.',
+        group='clientes',
+    ),
+    SettingDefinition(
+        key='clientes_favoritos_max_mb',
+        type='float',
+        default=50.0,
+        label='Tamaño máximo de favoritos de cliente',
+        description='Tamaño máximo en MB de cada archivo favorito de cliente.',
+        group='clientes',
+        min_value=1.0,
+    ),
+    SettingDefinition(
+        key='odoo_orders_sync_enabled',
+        type='bool',
+        default=False,
+        label='Sincronización de órdenes de Odoo',
+        description='Activa la importación periódica de ventas confirmadas de Odoo.',
+        group='integraciones',
+    ),
+    SettingDefinition(
+        key='odoo_orders_sync_since',
+        type='text',
+        default='',
+        label='Marca de agua de sincronización Odoo',
+        description='Última fecha ISO procesada al importar órdenes desde Odoo.',
+        group='integraciones',
+        max_length=40,
     ),
 ])
 

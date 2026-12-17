@@ -1584,7 +1584,11 @@
         <p id="errorMensaje" style="color:#1c1c1e; font-size:14.5px; line-height:1.6; margin-bottom:16px;"></p>
         <div class="modal-actions">
             <button class="btn-outline" onclick="cerrarModalError()">Cancelar</button>
+            {% if has_perm('ordenes', 'view') %}
             <a href="{{ url_for('ordenes.list_orders') }}" class="btn-primary">Ir a órdenes</a>
+            {% else %}
+            <button type="button" class="btn-primary" onclick="cerrarModalError()">Cerrar</button>
+            {% endif %}
         </div>
     </div>
 </div>
@@ -1807,6 +1811,7 @@
     const puedeEditarOrden = {{ puede_editar_orden|tojson }};
     const puedeEditarWorkflow = {{ puede_editar_workflow|tojson }};
     const puedeEditarLineas = puedeEditarWorkflow || puedeEditarOrden;
+    const puedeVerCliente = {{ puede_ver_cliente|tojson }};
     const chartLabelsIniciales = {{ chart_labels|tojson }};
     const chartDataIniciales = {{ chart_data|tojson }};
 
@@ -2123,6 +2128,10 @@
     };
 
     window.irCliente = function(clienteId) {
+        if (!puedeVerCliente) {
+            mostrarToast('No tienes permiso para ver clientes', 'error');
+            return;
+        }
         if (clienteId) {
             window.location.href = '/clientes/detalle/' + clienteId;
         } else {
@@ -2927,7 +2936,7 @@
                 <span class="ruta-badge ${tipo}">${rutaLabel}</span>
             </div>
             <div class="sub">
-                <span class="cliente" onclick="event.stopPropagation();irCliente(${clienteId})">${cliente}</span>
+                <span class="cliente"${puedeVerCliente ? ` onclick="event.stopPropagation();irCliente(${clienteId})"` : ''}>${cliente}</span>
                 <span class="prioridad ${prioridadClass}">${orden.priority}</span>
             </div>
             ${badgeRevisionHTML}
@@ -3111,7 +3120,7 @@
                 body.innerHTML = `
                     <div class="campo">
                         <span class="label">Cliente</span>
-                        <span class="valor"><a onclick="irCliente(${data.cliente_id})">${data.cliente}</a></span>
+                        <span class="valor">${puedeVerCliente ? `<a onclick="irCliente(${data.cliente_id})">${data.cliente}</a>` : data.cliente}</span>
                     </div>
                     <div class="campo">
                         <span class="label">Teléfono</span>
@@ -3174,7 +3183,9 @@
                     accionesHtml += `<button class="btn btn-whatsapp" onclick="enviarWhatsApp(${data.id});cerrarPanel();">${SVG.whatsapp} WhatsApp</button>`;
                 }
 
-                accionesHtml += `<button class="btn btn-outline" onclick="irCliente(${data.client_id || data.cliente_id});cerrarPanel();">${SVG.user} Cliente</button>`;
+                if (puedeVerCliente) {
+                    accionesHtml += `<button class="btn btn-outline" onclick="irCliente(${data.client_id || data.cliente_id});cerrarPanel();">${SVG.user} Cliente</button>`;
+                }
 
                 if (puedeEditarOrden) {
                     accionesHtml += `<button class="btn btn-outline" onclick="window.location.href='/ordenes/editar/${data.id}'">${SVG.edit} Editar</button>`;

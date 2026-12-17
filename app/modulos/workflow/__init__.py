@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, request, jsonify, flash, redirect, url_for
 from flask_login import login_required, current_user
-from app.models import Order, User, Client, Configuracion, Rol
+from app.models import Order, User, Client, Rol
 from app import db
 from app.decorators import (
     permission_required, permission_required_json,
@@ -8,6 +8,14 @@ from app.decorators import (
 )
 from datetime import datetime, timedelta
 from app.services.notification_service import notificar_usuarios
+from app.modulos.configuracion.settings import (
+    DEFAULT_WORKFLOW_COLUMNAS,
+    DEFAULT_WORKFLOW_PERMISOS_MOVER,
+    DEFAULT_WORKFLOW_MOVIMIENTO_NOTIFICACIONES,
+    get_json_setting,
+    set_setting,
+)
+import copy
 import json
 import traceback
 
@@ -19,18 +27,9 @@ workflow_bp = Blueprint('workflow', __name__, url_prefix='/workflow', template_f
 admin_required = permission_required('configuracion', 'edit')
 
 # ============================================================
-# COLUMNAS POR DEFECTO
+# COLUMNAS POR DEFECTO (fuente única en settings.py)
 # ============================================================
-DEFAULT_COLUMNAS = [
-    {'id': 'pendiente',      'icono': 'fa-clock',        'nombre': 'Pendiente'},
-    {'id': 'por-preparar',   'icono': 'fa-tools',        'nombre': 'Por preparar'},
-    {'id': 'preparados',     'icono': 'fa-check-circle', 'nombre': 'Preparados'},
-    {'id': 'imprimir-hoy',   'icono': 'fa-print',        'nombre': 'Imprimir hoy'},
-    {'id': 'impreso-corte',  'icono': 'fa-cut',          'nombre': 'Impreso y corte'},
-    {'id': 'produccion',     'icono': 'fa-industry',     'nombre': 'Producción'},
-    {'id': 'listo',          'icono': 'fa-box',          'nombre': 'Listo'},
-    {'id': 'entregados',     'icono': 'fa-truck',        'nombre': 'Entregados'}
-]
+DEFAULT_COLUMNAS = copy.deepcopy(DEFAULT_WORKFLOW_COLUMNAS)
 
 # ============================================================
 # RUTAS POR TIPO DE PROYECTO — fuente de verdad del workflow
@@ -100,87 +99,61 @@ def _calcular_columna_segura(columna_actual, tipo_viejo, tipo_nuevo):
 # ============================================================
 # PERMISOS POR DEFECTO
 # ============================================================
-DEFAULT_PERMISOS_MOVER = {
-    'comercial':  ['pendiente', 'preparados', 'listo'],
-    'disenador':  ['por-preparar'],
-    'operario':   ['preparados', 'imprimir-hoy', 'impreso-corte', 'produccion'],
-    'manager':    ['pendiente', 'por-preparar', 'preparados', 'imprimir-hoy',
-                   'impreso-corte', 'produccion', 'listo', 'entregados'],
-    'admin':      ['pendiente', 'por-preparar', 'preparados', 'imprimir-hoy',
-                   'impreso-corte', 'produccion', 'listo', 'entregados']
-}
-
-DEFAULT_MOVIMIENTO_NOTIFICACIONES = {
-    ('pendiente', 'por-preparar'):      ['disenador'],
-    ('por-preparar', 'preparados'):     ['operario', 'comercial'],
-    ('preparados', 'imprimir-hoy'):     ['operario', 'comercial'],
-    ('imprimir-hoy', 'impreso-corte'):  ['operario', 'comercial'],
-    ('impreso-corte', 'produccion'):    ['operario', 'comercial'],
-    ('impreso-corte', 'listo'):         ['operario', 'comercial', 'economico'],
-    ('produccion', 'listo'):            ['operario', 'comercial', 'economico'],
-    ('preparados', 'produccion'):       ['operario', 'comercial'],
-}
+DEFAULT_PERMISOS_MOVER = copy.deepcopy(DEFAULT_WORKFLOW_PERMISOS_MOVER)
+DEFAULT_MOVIMIENTO_NOTIFICACIONES = copy.deepcopy(DEFAULT_WORKFLOW_MOVIMIENTO_NOTIFICACIONES)
 
 
 # ============================================================
 # CONFIG (SIN `rutas` — se elimina del JSON guardado)
 # ============================================================
-def get_workflow_config():
-    config_entry = Configuracion.query.filter_by(clave='workflow_config').first()
-    if config_entry:
-        try:
-            data = json.loads(config_entry.valor)
-            if not isinstance(data, dict):
-                data = {}
-            data.setdefault('columnas', DEFAULT_COLUMNAS)
-            data.setdefault('permisos_mover', DEFAULT_PERMISOS_MOVER)
-            data.setdefault('movimiento_notificaciones', DEFAULT_MOVIMIENTO_NOTIFICACIONES)
-            # Normalizar roles legacy de diseñador (disennador/diseñador) a 'disenador'
-            permisos = data.get('permisos_mover')
-            if isinstance(permisos, dict):
-                if 'disenador' not in permisos:
-                    for variante in ('disennador', 'diseñador'):
-                        if variante in permisos:
-                            permisos['disenador'] = permisos[variante]
-                            break
-                permisos.pop('disennador', None)
-                permisos.pop('diseñador', None)
-                permisos.setdefault('manager', list(DEFAULT_PERMISOS_MOVER['manager']))
-                data['permisos_mover'] = permisos
-            notif = data.get('movimiento_notificaciones')
-            if isinstance(notif, dict):
-                for clave, roles in list(notif.items()):
-                    if isinstance(roles, list):
-                        normalizados = []
-                        for r in roles:
-                            rn = 'disenador' if r in ('disennador', 'diseñador') else r
-                            if rn not in normalizados:
-                                normalizados.append(rn)
-                        notif[clave] = normalizados
-            # Compatibilidad: si quedó un `rutas` de versiones viejas, lo ignoramos
-            data.pop('rutas', None)
-            return data
-        except Exception as e:
-            print(f"❌ Error al cargar configuración: {e}")
+def _default_workflow_config():
     return {
-        'columnas': DEFAULT_COLUMNAS,
-        'permisos_mover': DEFAULT_PERMISOS_MOVER,
-        'movimiento_notificaciones': DEFAULT_MOVIMIENTO_NOTIFICACIONES,
+        'columnas': copy.deepcopy(DEFAULT_COLUMNAS),
+        'permisos_mover': copy.deepcopy(DEFAULT_PERMISOS_MOVER),
+        'movimiento_notificaciones': copy.deepcopy(DEFAULT_MOVIMIENTO_NOTIFICACIONES),
     }
+
+
+def get_workflow_config():
+    data = get_json_setting('workflow_config', None)
+    if not isinstance(data, dict):
+        data = {}
+    data.setdefault('columnas', copy.deepcopy(DEFAULT_COLUMNAS))
+    data.setdefault('permisos_mover', copy.deepcopy(DEFAULT_PERMISOS_MOVER))
+    data.setdefault('movimiento_notificaciones', copy.deepcopy(DEFAULT_MOVIMIENTO_NOTIFICACIONES))
+    # Normalizar roles legacy de diseñador (disennador/diseñador) a 'disenador'
+    permisos = data.get('permisos_mover')
+    if isinstance(permisos, dict):
+        if 'disenador' not in permisos:
+            for variante in ('disennador', 'diseñador'):
+                if variante in permisos:
+                    permisos['disenador'] = permisos[variante]
+                    break
+        permisos.pop('disennador', None)
+        permisos.pop('diseñador', None)
+        permisos.setdefault('manager', list(DEFAULT_PERMISOS_MOVER['manager']))
+        data['permisos_mover'] = permisos
+    notif = data.get('movimiento_notificaciones')
+    if isinstance(notif, dict):
+        for clave, roles in list(notif.items()):
+            if isinstance(roles, list):
+                normalizados = []
+                for r in roles:
+                    rn = 'disenador' if r in ('disennador', 'diseñador') else r
+                    if rn not in normalizados:
+                        normalizados.append(rn)
+                notif[clave] = normalizados
+    # Compatibilidad: si quedó un `rutas` de versiones viejas, lo ignoramos
+    data.pop('rutas', None)
+    return data
 
 
 def save_workflow_config(config):
     # Limpieza: nunca guardamos `rutas` en el config (hardcodeada ahora)
     if isinstance(config, dict):
+        config = dict(config)
         config.pop('rutas', None)
-    config_entry = Configuracion.query.filter_by(clave='workflow_config').first()
-    if config_entry:
-        config_entry.valor = json.dumps(config)
-    else:
-        config_entry = Configuracion(clave='workflow_config', valor=json.dumps(config))
-        db.session.add(config_entry)
-    db.session.commit()
-
+    set_setting('workflow_config', config)
 
 def get_columnas():
     return get_workflow_config().get('columnas', DEFAULT_COLUMNAS)
@@ -363,6 +336,7 @@ def board():
     columnas_permitidas = obtener_permisos_mover(current_user.role) if puede_editar_workflow else []
     puede_eliminar = user_has_perm('ordenes', 'edit')
     puede_editar_orden = user_has_perm('ordenes', 'edit')
+    puede_ver_cliente = user_has_perm('clientes', 'view')
 
     total_activas    = sum(1 for o in orders_dict if o['column'] != 'entregados')
     total_entregadas = sum(1 for o in orders_dict if o['column'] == 'entregados')
@@ -384,6 +358,7 @@ def board():
         puede_eliminar=puede_eliminar,
         puede_editar_orden=puede_editar_orden,
         puede_editar_workflow=puede_editar_workflow,
+        puede_ver_cliente=puede_ver_cliente,
         total_activas=total_activas,
         total_entregadas=total_entregadas,
         pendientes=pendientes,
