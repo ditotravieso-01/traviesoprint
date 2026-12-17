@@ -14,11 +14,12 @@
             {% endif %}
         </div>
 
-        <div class="cfg-roles-list" role="list">
+        <ul class="cfg-roles-list">
             {% for rol in roles %}
+            <li>
             <a href="{{ url_for('configuracion.index', tab='roles', rol=rol.id) }}"
                class="cfg-role-item {% if selected_role and rol.id == selected_role.id %}active{% endif %}"
-               role="listitem">
+               {% if selected_role and rol.id == selected_role.id %}aria-current="true"{% endif %}>
                 <span class="cfg-role-avatar">{{ rol.etiqueta[:1]|upper }}</span>
                 <span class="cfg-role-info">
                     <span class="cfg-role-name">{{ rol.etiqueta }}</span>
@@ -35,8 +36,9 @@
                     <span class="cfg-role-users">{{ usuarios_por_rol[rol.nombre] }} usuario(s)</span>
                 </span>
             </a>
+            </li>
             {% endfor %}
-        </div>
+        </ul>
     </aside>
 
     <!-- Permisos del rol seleccionado -->
@@ -111,6 +113,7 @@
 
             <div class="cfg-perms-table-wrap">
                 <table class="cfg-perms-table">
+                    <caption class="cfg-sr-only">Permisos por módulo del rol {{ selected_role.etiqueta }}</caption>
                     <thead>
                         <tr>
                             <th scope="col">Módulo</th>

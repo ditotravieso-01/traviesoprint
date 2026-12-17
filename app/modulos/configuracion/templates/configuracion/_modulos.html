@@ -8,6 +8,20 @@
             <p>Activa o desactiva cada módulo de la instalación y abre los paneles de ajustes que ya están disponibles. Un módulo desactivado deja de mostrarse en el menú y sus rutas quedan bloqueadas hasta volver a activarlo; no se elimina ningún dato. Configuración permanece siempre activa.</p>
         </div>
     </div>
+    <div class="cfg-modules-overview" aria-label="Resumen de módulos">
+        <div class="cfg-modules-stat">
+            <span class="cfg-modules-stat-label">Activos</span>
+            <strong class="cfg-modules-stat-value">{{ modulos_activos }} / {{ modulos_total }}</strong>
+        </div>
+        <div class="cfg-modules-stat{% if modulos_inactivos %} cfg-modules-stat-warn{% endif %}">
+            <span class="cfg-modules-stat-label">Desactivados</span>
+            <strong class="cfg-modules-stat-value">{{ modulos_inactivos }}</strong>
+        </div>
+        <div class="cfg-modules-stat">
+            <span class="cfg-modules-stat-label">Con ajustes propios</span>
+            <strong class="cfg-modules-stat-value">{{ modulos_con_ajustes }}</strong>
+        </div>
+    </div>
 </section>
 
 <div class="cfg-modules-grid">
@@ -30,7 +44,7 @@
                         <span class="cfg-tag cfg-tag-off">Desactivado</span>
                     {% endif %}
                     {% if ajuste %}
-                        <span class="cfg-tag cfg-tag-custom">Ajustes disponibles</span>
+                        <span class="cfg-tag cfg-tag-info">Ajustes disponibles</span>
                     {% else %}
                         <span class="cfg-tag">Sin ajustes propios</span>
                     {% endif %}

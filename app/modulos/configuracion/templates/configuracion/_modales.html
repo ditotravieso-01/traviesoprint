@@ -1,11 +1,11 @@
 
 {% if tab == 'roles' %}
-<dialog class="cfg-modal cfg-modal-help" id="modalAyudaPermisos" aria-labelledby="modalAyudaPermisosTitle">
+<dialog class="cfg-modal cfg-modal-help" id="modalAyudaPermisos" aria-labelledby="modalAyudaPermisosTitle" aria-describedby="modalAyudaPermisosDesc">
     <div class="cfg-modal-form">
         <div class="cfg-modal-head">
             <div>
                 <h3 id="modalAyudaPermisosTitle">Cómo funcionan los roles y permisos</h3>
-                <p>Guía rápida para interpretar la matriz de permisos por módulo.</p>
+                <p id="modalAyudaPermisosDesc">Guía rápida para interpretar la matriz de permisos por módulo.</p>
             </div>
             <button type="button" class="cfg-modal-close" data-close-dialog aria-label="Cerrar">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -44,12 +44,12 @@
 {% set crear_state = role_state if role_state and role_state.modal == 'crear' else None %}
 {% set crear_vals = crear_state.valores if crear_state else {} %}
 {% set crear_errs = crear_state.errores if crear_state else {} %}
-<dialog class="cfg-modal" id="modalCrearRol" aria-labelledby="modalCrearRolTitle" {% if crear_state %}data-auto-open{% endif %}>
+<dialog class="cfg-modal" id="modalCrearRol" aria-labelledby="modalCrearRolTitle" aria-describedby="modalCrearRolDesc" {% if crear_state %}data-auto-open{% endif %}>
     <form method="POST" action="{{ url_for('configuracion.crear_rol') }}" class="cfg-modal-form">
         <div class="cfg-modal-head">
             <div>
                 <h3 id="modalCrearRolTitle">Nuevo rol</h3>
-                <p>Define el nombre interno y la etiqueta visible del rol.</p>
+                <p id="modalCrearRolDesc">Define el nombre interno y la etiqueta visible del rol.</p>
             </div>
             <button type="button" class="cfg-modal-close" data-close-dialog aria-label="Cerrar">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -117,13 +117,13 @@
 {% set editar_state = role_state if role_state and role_state.modal == 'editar' and role_state.rol_id == selected_role.id else None %}
 {% set editar_vals = editar_state.valores if editar_state else {} %}
 {% set editar_errs = editar_state.errores if editar_state else {} %}
-<dialog class="cfg-modal" id="modalEditarRol" aria-labelledby="modalEditarRolTitle" {% if editar_state %}data-auto-open{% endif %}>
+<dialog class="cfg-modal" id="modalEditarRol" aria-labelledby="modalEditarRolTitle" aria-describedby="modalEditarRolDesc" {% if editar_state %}data-auto-open{% endif %}>
     <form method="POST" action="{{ url_for('configuracion.editar_rol', rol_id=selected_role.id) }}" class="cfg-modal-form" id="editarRolForm"
           data-action-template="{{ url_for('configuracion.editar_rol', rol_id=0) }}">
         <div class="cfg-modal-head">
             <div>
                 <h3 id="modalEditarRolTitle">Editar rol</h3>
-                <p>Ajusta la etiqueta, descripción o el nombre interno del rol.</p>
+                <p id="modalEditarRolDesc">Ajusta la etiqueta, descripción o el nombre interno del rol.</p>
             </div>
             <button type="button" class="cfg-modal-close" data-close-dialog aria-label="Cerrar">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>

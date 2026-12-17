@@ -1,7 +1,12 @@
 {% extends "base.html" %}
 
 {% block title %}Configuración · {{ empresa_nombre }}{% endblock %}
-{% block page_title %}Configuración{% endblock %}
+{% block page_title %}
+<div class="cfg-page-title">
+    <span class="page-main-title">Configuración</span>
+    <span class="page-subtitle">Hub general · Identidad, apariencia, roles y módulos</span>
+</div>
+{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/configuracion/configuracion.css') }}">
@@ -19,28 +24,35 @@
 
     <nav class="cfg-tabs" aria-label="Secciones de configuración">
         <a href="{{ url_for('configuracion.index', tab='general') }}"
-           class="cfg-tab {% if tab == 'general' %}active{% endif %}">
+           class="cfg-tab {% if tab == 'general' %}active{% endif %}"
+           {% if tab == 'general' %}aria-current="page"{% endif %}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
             General
         </a>
         <a href="{{ url_for('configuracion.index', tab='apariencia') }}"
-           class="cfg-tab {% if tab == 'apariencia' %}active{% endif %}">
+           class="cfg-tab {% if tab == 'apariencia' %}active{% endif %}"
+           {% if tab == 'apariencia' %}aria-current="page"{% endif %}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="14" r="2.5"/><circle cx="8.5" cy="7.5" r="2.5"/><circle cx="6.5" cy="15.5" r="2.5"/><path d="M12 2a10 10 0 1 0 0 20c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a5 5 0 0 0 5-5c0-5-4.5-9-10-9z"/></svg>
             Apariencia
         </a>
         <a href="{{ url_for('configuracion.index', tab='roles') }}"
-           class="cfg-tab {% if tab == 'roles' %}active{% endif %}">
+           class="cfg-tab {% if tab == 'roles' %}active{% endif %}"
+           {% if tab == 'roles' %}aria-current="page"{% endif %}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             Roles y permisos
+            <span class="cfg-tab-badge">{{ roles_count }}</span>
         </a>
         <a href="{{ url_for('configuracion.index', tab='modulos') }}"
-           class="cfg-tab {% if tab == 'modulos' %}active{% endif %}">
+           class="cfg-tab {% if tab == 'modulos' %}active{% endif %}"
+           {% if tab == 'modulos' %}aria-current="page"{% endif %}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
             Módulos
+            <span class="cfg-tab-badge{% if modulos_inactivos %} cfg-tab-badge-warn{% endif %}">{{ modulos_activos }}/{{ modulos_total }}</span>
         </a>
         {% if es_admin %}
         <a href="{{ url_for('configuracion.index', tab='actualizaciones') }}"
-           class="cfg-tab {% if tab == 'actualizaciones' %}active{% endif %}">
+           class="cfg-tab {% if tab == 'actualizaciones' %}active{% endif %}"
+           {% if tab == 'actualizaciones' %}aria-current="page"{% endif %}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"/><path d="M20.49 15a9 9 0 0 1-14.85 3.36L1 14"/></svg>
             Actualizaciones
         </a>

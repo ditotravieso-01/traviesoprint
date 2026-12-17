@@ -66,7 +66,11 @@
             <strong>Apariencia</strong>
             <span>Logo, favicon, fondo de login y colores de la interfaz.</span>
         </span>
-        <span class="cfg-hub-arrow">›</span>
+        <span class="cfg-hub-swatches" aria-hidden="true">
+            <span class="cfg-hub-swatch" style="background: {{ color_primario }}"></span>
+            <span class="cfg-hub-swatch" style="background: {{ color_secundario }}"></span>
+        </span>
+        <span class="cfg-hub-arrow" aria-hidden="true">›</span>
     </a>
 
     <a href="{{ url_for('configuracion.index', tab='roles') }}" class="cfg-card cfg-hub-card">
@@ -77,7 +81,7 @@
             <strong>Roles y permisos</strong>
             <span>{{ roles_count }} rol(es) configurado(s). Define quién puede ver y editar cada módulo.</span>
         </span>
-        <span class="cfg-hub-arrow">›</span>
+        <span class="cfg-hub-arrow" aria-hidden="true">›</span>
     </a>
 
     <a href="{{ url_for('configuracion.index', tab='modulos') }}" class="cfg-card cfg-hub-card">
@@ -86,8 +90,21 @@
         </span>
         <span class="cfg-hub-text">
             <strong>Módulos</strong>
-            <span>{{ ajustes_modulos|length }} módulo(s) con ajustes disponibles y acceso directo a sus paneles.</span>
+            <span>{{ modulos_activos }} de {{ modulos_total }} activos · {{ modulos_con_ajustes }} con ajustes y acceso directo a sus paneles.</span>
         </span>
-        <span class="cfg-hub-arrow">›</span>
+        <span class="cfg-hub-arrow" aria-hidden="true">›</span>
     </a>
+
+    {% if es_admin %}
+    <a href="{{ url_for('configuracion.index', tab='actualizaciones') }}" class="cfg-card cfg-hub-card">
+        <span class="cfg-hub-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"/><path d="M20.49 15a9 9 0 0 1-14.85 3.36L1 14"/></svg>
+        </span>
+        <span class="cfg-hub-text">
+            <strong>Actualizaciones</strong>
+            <span>Comprueba novedades y elige entre el canal estable o beta.</span>
+        </span>
+        <span class="cfg-hub-arrow" aria-hidden="true">›</span>
+    </a>
+    {% endif %}
 </div>

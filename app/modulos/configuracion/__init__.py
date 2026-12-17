@@ -91,11 +91,19 @@ def index():
         tab = 'general'
     selected_id = request.args.get('rol', type=int)
 
+    modulos_visibles = [m for m in MODULOS if m['id'] != 'configuracion']
+    modulos_estado = get_module_states()
+    modulos_activos = sum(1 for m in modulos_visibles if modulos_estado.get(m['id'], True))
+
     ctx = {
         **branding,
         'modulos': MODULOS,
-        'modulos_estado': get_module_states(),
+        'modulos_estado': modulos_estado,
         'modulos_no_desactivables': MODULOS_NO_DESACTIVABLES,
+        'modulos_total': len(modulos_visibles),
+        'modulos_activos': modulos_activos,
+        'modulos_inactivos': len(modulos_visibles) - modulos_activos,
+        'modulos_con_ajustes': sum(1 for m in modulos_visibles if m['id'] in AJUSTES_MODULOS),
         'ajustes_modulos': AJUSTES_MODULOS,
         'roles_count': Rol.query.count(),
         'permisos_acciones': PERMISOS,

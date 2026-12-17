@@ -28,6 +28,7 @@
                             <p>PNG, JPG o WEBP. Máx. 5 MB. Se ajusta a 1200 px como máximo.</p>
                             <input type="file" class="cfg-file {% if errores.get('logo') %}cfg-input-error{% endif %}" id="logo" name="logo" accept="image/png,image/jpeg,image/webp" data-file-preview="logo"
                                    {% if errores.get('logo') %}aria-invalid="true" aria-describedby="err_logo"{% endif %}>
+                            <span class="cfg-file-selected" data-file-name="logo" aria-live="polite"></span>
                             {% if errores.get('logo') %}
                             <p class="cfg-field-error" id="err_logo">{{ errores.logo }}</p>
                             {% endif %}
@@ -45,6 +46,7 @@
                             <p>ICO, PNG o JPG. Máx. 2 MB. Se guarda como PNG cuadrado de 64×64.</p>
                             <input type="file" class="cfg-file {% if errores.get('favicon') %}cfg-input-error{% endif %}" id="favicon" name="favicon" accept=".ico,.png,.jpg,.jpeg" data-file-preview="favicon"
                                    {% if errores.get('favicon') %}aria-invalid="true" aria-describedby="err_favicon"{% endif %}>
+                            <span class="cfg-file-selected" data-file-name="favicon" aria-live="polite"></span>
                             {% if errores.get('favicon') %}
                             <p class="cfg-field-error" id="err_favicon">{{ errores.favicon }}</p>
                             {% endif %}
@@ -62,6 +64,7 @@
                             <p>JPG, PNG o WEBP. Máx. 8 MB. Se ajusta a 1920 px como máximo.</p>
                             <input type="file" class="cfg-file {% if errores.get('login_bg') %}cfg-input-error{% endif %}" id="login_bg" name="login_bg" accept="image/png,image/jpeg,image/webp" data-file-preview="login_bg"
                                    {% if errores.get('login_bg') %}aria-invalid="true" aria-describedby="err_login_bg"{% endif %}>
+                            <span class="cfg-file-selected" data-file-name="login_bg" aria-live="polite"></span>
                             {% if errores.get('login_bg') %}
                             <p class="cfg-field-error" id="err_login_bg">{{ errores.login_bg }}</p>
                             {% endif %}

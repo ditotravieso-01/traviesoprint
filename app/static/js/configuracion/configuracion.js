@@ -106,8 +106,12 @@
     root.querySelectorAll('[data-file-preview]').forEach(function (input) {
         input.addEventListener('change', function () {
             var file = this.files && this.files[0];
-            if (!file || !file.type.startsWith('image/')) return;
             var kind = this.getAttribute('data-file-preview');
+            var statusEl = root.querySelector('[data-file-name="' + kind + '"]');
+            if (statusEl) {
+                statusEl.textContent = file ? 'Seleccionado: ' + file.name : '';
+            }
+            if (!file || !file.type.startsWith('image/')) return;
             var reader = new FileReader();
             reader.onload = function (ev) {
                 var dataUrl = ev.target.result;
@@ -138,6 +142,10 @@
         } else {
             dialog.setAttribute('open', '');
         }
+        var focusEl = dialog.querySelector(
+            'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])'
+        );
+        if (focusEl) focusEl.focus();
     }
 
     function closeDialog(dialog) {
