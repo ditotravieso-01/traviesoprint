@@ -86,3 +86,34 @@ def test_todos_productos_conserva_tamano_de_pagina(app, admin_client):
     html = admin_client.get('/inventario/todos?per_page=10').get_data(as_text=True)
     enlaces = re.findall(r'href="(/inventario/todos\?[^"]*page=2[^"]*)"', html)
     assert enlaces and 'per_page=10' in enlaces[0]
+
+
+def _chart_data(html):
+    import json
+    m = re.search(r'const chartData = (\{.*?\});\n', html, re.S)
+    assert m, 'no se encontró chartData en la página'
+    return json.loads(m.group(1))
+
+
+def test_graficos_usan_todos_los_movimientos_filtrados(admin_client, muchos_movimientos):
+    datos = _chart_data(admin_client.get('/inventario/movimientos').get_data(as_text=True))
+    totales = dict(zip(datos['pie_labels'], datos['pie_values']))
+    assert totales == {'entrada': 30.0, 'consumo': 15.0}      # los 45, no solo los 20 de la página
+    assert datos['top_labels'] == ['Vinilo prueba'] and datos['top_values'] == [45.0]
+    assert sum(sum(ds['data']) for ds in datos['datasets']) == 45.0
+    assert len(datos['fechas']) == 2                           # 45 horas desde el 1 de enero -> 2 días
+
+
+def test_graficos_respetan_los_filtros(admin_client, muchos_movimientos):
+    datos = _chart_data(admin_client.get('/inventario/movimientos?tipo=consumo&page=1').get_data(as_text=True))
+    assert dict(zip(datos['pie_labels'], datos['pie_values'])) == {'consumo': 15.0}
+    datos = _chart_data(admin_client.get(
+        '/inventario/movimientos?fecha_inicio=2026-01-02&fecha_fin=2026-01-02').get_data(as_text=True))
+    assert datos['fechas'] == ['2026-01-02']
+    assert sum(datos['pie_values']) == 21.0                    # horas 24 a 44 del 2 de enero
+
+
+def test_graficos_iguales_en_todas_las_paginas(admin_client, muchos_movimientos):
+    p1 = _chart_data(admin_client.get('/inventario/movimientos?page=1').get_data(as_text=True))
+    p3 = _chart_data(admin_client.get('/inventario/movimientos?page=3').get_data(as_text=True))
+    assert p1 == p3

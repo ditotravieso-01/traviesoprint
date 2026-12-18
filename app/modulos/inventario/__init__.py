@@ -1609,6 +1609,10 @@ def movimientos():
         if order_num:
             query = query.filter(Order.order_num.ilike(f'%{order_num}%'))
 
+    # Consulta con todos los filtros aplicados, sin orden ni paginación: la usan
+    # los gráficos para resumir todos los movimientos filtrados.
+    query_filtrada = query
+
     if sort == 'fecha':
         sort_col = Movimiento.fecha
     elif sort == 'producto':
@@ -1654,7 +1658,7 @@ def movimientos():
     total_pages = paginated.pages
     _calcular_m2(movimientos)
 
-    chart_data = generar_datos_graficos_movimientos(movimientos)
+    chart_data = generar_datos_graficos_movimientos(query_filtrada)
 
     productos = Producto.query.order_by(Producto.nombre).all()
     categorias = Categoria.query.order_by(Categoria.nombre).all()
@@ -1723,7 +1727,19 @@ def exportar_movimientos_excel(movimientos):
                      download_name=f'movimientos_{datetime.now().strftime("%Y%m%d")}.xlsx',
                      mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
 
-def generar_datos_graficos_movimientos(movimientos):
+def generar_datos_graficos_movimientos(query_filtrada):
+    """Datos de los 3 gráficos de la pantalla de movimientos.
+
+    Recibe la consulta de movimientos con los filtros de la pantalla ya
+    aplicados (sin orden ni paginación) y resume TODOS los que la cumplen,
+    no solo los de la página visible. Las sumas se hacen en la BD con GROUP BY,
+    así que no carga los movimientos en memoria.
+
+    Devuelve un dict con:
+      - fechas / datasets: evolución diaria de la cantidad por tipo (línea).
+      - pie_labels / pie_values: cantidad total por tipo (distribución).
+      - top_labels / top_values: los 10 productos con más cantidad movida.
+    """
     TIPOS_ORDEN = ['entrada', 'consumo', 'reserva', 'merma', 'sobrante', 'correccion_baja', 'correccion_alta']
     colores = {
         'entrada':          '#10b981',
@@ -1734,15 +1750,20 @@ def generar_datos_graficos_movimientos(movimientos):
         'correccion_baja':  '#92400e',
         'correccion_alta':  '#3730a3',
     }
+    suma = func.sum(Movimiento.cantidad)
+
+    # Evolución diaria: solo los tipos conocidos, una serie por tipo.
+    dia = func.date(Movimiento.fecha)
     dict_diario = defaultdict(lambda: {t: 0 for t in TIPOS_ORDEN})
-    for m in movimientos:
-        fecha_key = m.fecha.strftime('%Y-%m-%d')
-        if m.tipo in dict_diario[fecha_key]:
-            dict_diario[fecha_key][m.tipo] += m.cantidad
+    filas_dia = query_filtrada.with_entities(dia, Movimiento.tipo, suma).group_by(dia, Movimiento.tipo).all()
+    for fecha, tipo_mov, total in filas_dia:
+        fecha_key = str(fecha)[:10]  # SQLite devuelve 'YYYY-MM-DD'; otros motores, date
+        if tipo_mov in TIPOS_ORDEN:
+            dict_diario[fecha_key][tipo_mov] += total or 0
     fechas_ordenadas = sorted(dict_diario.keys())
     datasets = []
     for t in TIPOS_ORDEN:
-        data = [dict_diario[fecha].get(t, 0) for fecha in fechas_ordenadas]
+        data = [round(dict_diario[fecha].get(t, 0), 2) for fecha in fechas_ordenadas]
         if any(data):
             datasets.append({
                 'label': t.replace('_', ' ').title(),
@@ -1752,19 +1773,23 @@ def generar_datos_graficos_movimientos(movimientos):
                 'fill': False,
                 'tension': 0.3
             })
-    dict_tipos = defaultdict(float)
-    for m in movimientos:
-        dict_tipos[m.tipo] += m.cantidad
-    pie_labels = list(dict_tipos.keys())
-    pie_values = [round(v, 2) for v in dict_tipos.values()]
 
-    dict_productos = defaultdict(float)
-    for m in movimientos:
-        if m.producto:
-            dict_productos[m.producto.nombre] += m.cantidad
-    top_productos = sorted(dict_productos.items(), key=lambda x: x[1], reverse=True)[:10]
-    top_labels = [p[0] for p in top_productos]
-    top_values = [round(p[1], 2) for p in top_productos]
+    # Distribución por tipo (todos los tipos, en el orden habitual).
+    totales_tipo = dict(query_filtrada.with_entities(Movimiento.tipo, suma).group_by(Movimiento.tipo).all())
+    orden_tipos = [t for t in TIPOS_ORDEN if t in totales_tipo] + \
+                  sorted(t for t in totales_tipo if t not in TIPOS_ORDEN)
+    pie_labels = orden_tipos
+    pie_values = [round(totales_tipo[t] or 0, 2) for t in orden_tipos]
+
+    # Top 10 productos por cantidad movida (la consulta ya une con productos).
+    filas_top = (query_filtrada
+                 .with_entities(Producto.nombre, suma)
+                 .group_by(Producto.id, Producto.nombre)
+                 .order_by(suma.desc(), Producto.nombre)
+                 .limit(10)
+                 .all())
+    top_labels = [nombre for nombre, _total in filas_top]
+    top_values = [round(total or 0, 2) for _nombre, total in filas_top]
 
     return {
         'fechas': fechas_ordenadas,
