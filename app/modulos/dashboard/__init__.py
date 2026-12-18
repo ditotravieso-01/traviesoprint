@@ -182,7 +182,7 @@ def get_dashboard_data():
                                         'columna': o.column,
                                         'dias': (ahora - fecha_dt).days
                                     })
-                            except:
+                            except (ValueError, TypeError):
                                 pass
     for item in stock_critico_items[:2]:
         if item['stock'] == 0:

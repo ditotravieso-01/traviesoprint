@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import logging
+
 from app.models import Permiso, Rol, User, db
 from app.permissions import MODULOS, MODULOS_POR_ID, PERMISOS_IDS, permiso_valido
 from .settings import get_json_setting, set_setting
+
+logger = logging.getLogger(__name__)
 
 
 class RoleServiceError(Exception):
@@ -101,6 +105,7 @@ def _commit_o_error(mensaje: str):
         db.session.commit()
     except Exception:
         db.session.rollback()
+        logger.exception('Error al guardar roles o permisos')
         raise RoleServiceError(mensaje, categoria='danger')
 
 
@@ -155,6 +160,7 @@ def crear_rol(
                         db.session.add(Permiso(rol=rol.nombre, modulo=p.modulo, permiso=p.permiso))
     except Exception:
         db.session.rollback()
+        logger.exception('Error al guardar roles o permisos')
         raise RoleServiceError('No se pudo crear el rol.', categoria='danger')
 
     _commit_o_error('No se pudo crear el rol.')
@@ -202,6 +208,7 @@ def actualizar_rol(rol: Rol, etiqueta: str, descripcion: str, nuevo_nombre: str 
         rol.descripcion = descripcion or None
     except Exception:
         db.session.rollback()
+        logger.exception('Error al guardar roles o permisos')
         raise RoleServiceError('No se pudo actualizar el rol.', categoria='danger')
 
     _commit_o_error('No se pudo actualizar el rol.')
@@ -242,6 +249,7 @@ def guardar_permisos_rol(rol: Rol, permisos_raw, usuario_actual) -> set[tuple[st
         Permiso.reemplazar_permisos(rol.nombre, seleccionados)
     except Exception:
         db.session.rollback()
+        logger.exception('Error al guardar roles o permisos')
         raise RoleServiceError('No se pudieron guardar los permisos.', categoria='danger')
 
     _commit_o_error('No se pudieron guardar los permisos.')
@@ -272,6 +280,7 @@ def eliminar_rol(rol: Rol) -> str:
         db.session.delete(rol)
     except Exception:
         db.session.rollback()
+        logger.exception('Error al guardar roles o permisos')
         raise RoleServiceError('No se pudo eliminar el rol.', categoria='danger')
 
     _commit_o_error('No se pudo eliminar el rol.')

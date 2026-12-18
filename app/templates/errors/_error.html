@@ -1,0 +1,23 @@
+{# Plantilla común de las páginas de error. Cada error define icono, título, mensaje y acciones. #}
+{% extends "base.html" %}
+
+{% block title %}{% block error_titulo %}{% endblock %} · {{ empresa_nombre }}{% endblock %}
+{% block page_title %}{{ self.error_titulo() }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/errors/errors.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="error-page">
+    <div class="error-card">
+        <div class="error-code">{% block error_codigo %}{% endblock %}</div>
+        <h2 class="error-title">{{ self.error_titulo() }}</h2>
+        <p class="error-message">{% block error_mensaje %}{% endblock %}</p>
+        <div class="error-actions">
+            <a class="error-btn error-btn-primary" href="{{ url_for('home.index') }}">Volver al inicio</a>
+            <a class="error-btn" href="javascript:history.back()">Volver atrás</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

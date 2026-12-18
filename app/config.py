@@ -15,6 +15,12 @@ class Config:
 
     DEBUG = os.environ.get('FLASK_DEBUG', 'False').lower() in ('true', '1', 't', 'yes')
 
+    # ===== Logs (ver app/logging_setup.py) =====
+    # Carpeta del archivo traviesoprint.log; vacío = <proyecto>/logs.
+    LOG_FOLDER = os.environ.get('LOG_FOLDER') or None
+    # Vacío = INFO en producción y DEBUG en modo debug.
+    LOG_LEVEL = os.environ.get('LOG_LEVEL', '')
+
     # ===== Cookies de sesión =====
     # SESSION_COOKIE_SECURE=True en el .env cuando se sirva por HTTPS.
     SESSION_COOKIE_HTTPONLY = True

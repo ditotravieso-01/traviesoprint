@@ -6,6 +6,11 @@ Se registran en create_app() con app.cli.add_command(...).
 Uso:
     flask sync-odoo          # Sincroniza clientes desde Odoo
     flask sync-odoo-orders   # Sincroniza ventas confirmadas (sale.order) -> Order
+    flask crear-empleado U   # Marca el usuario U como empleado
+
+Convención: los mensajes para quien ejecuta el comando salen con click.echo;
+los errores con click.ClickException (texto por stderr y código de salida 1,
+para que un script sepa que falló). Lo importante queda además en el log.
 """
 import click
 from flask.cli import with_appcontext
@@ -190,3 +195,20 @@ def sync_odoo_orders_command():
         f"Sync OK: {resultado['nuevas']} nuevas, "
         f"{resultado['enlazadas']} enlazadas, {resultado['errores']} errores"
     )
+
+# ==================================================================
+# COMANDO: crear-empleado
+# ==================================================================
+@click.command('crear-empleado')
+@click.argument('username')
+@with_appcontext
+def crear_empleado_command(username):
+    """Marca el usuario USERNAME como empleado (debe existir y tener rol válido)."""
+    from flask import current_app
+    from app.modulos.empleados import create_empleado
+    try:
+        create_empleado(username)
+    except ValueError as e:
+        raise click.ClickException(str(e))
+    current_app.logger.info('Empleado %s creado desde la consola', username)
+    click.echo(f'Empleado {username} creado correctamente.')

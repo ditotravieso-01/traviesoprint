@@ -292,7 +292,8 @@ def guardar_archivo_favorito(client_id, archivo, user):
             contenido = buf.getvalue()
             mime = 'image/jpeg'
         except Exception:
-            pass  # si falla la compresión, guardamos el original
+            # Si falla la compresión, se guarda el original (no es un error para el usuario).
+            current_app.logger.warning('No se pudo comprimir la imagen del favorito; se guarda el original', exc_info=True)
 
     size = len(contenido)
     hash_val = hashlib.sha256(contenido).hexdigest()
@@ -340,8 +341,8 @@ def borrar_archivo_favorito(fav):
         try:
             if os.path.exists(ruta_abs):
                 os.remove(ruta_abs)
-        except Exception:
-            pass
+        except OSError:
+            current_app.logger.warning('No se pudo borrar el archivo de favorito %s', ruta_abs, exc_info=True)
         return
     # Es un blob: verificar si otros favoritos lo usan
     otras = EtiquetaFavorita.query.filter(
@@ -355,8 +356,8 @@ def borrar_archivo_favorito(fav):
     try:
         if os.path.exists(ruta_abs):
             os.remove(ruta_abs)
-    except Exception:
-        pass
+    except OSError:
+        current_app.logger.warning('No se pudo borrar el archivo de favorito %s', ruta_abs, exc_info=True)
 
 
 # ==========================================
@@ -1341,6 +1342,7 @@ def importar_clientes():
             return redirect(url_for('clientes.listar_clientes'))
         except Exception as e:
             db.session.rollback()
+            current_app.logger.exception('Error al importar clientes')
             flash(f'Error al importar: {str(e)}', 'danger')
             return redirect(url_for('clientes.importar_clientes'))
     return render_template('importar_clientes.html')
@@ -1402,6 +1404,7 @@ def detectar_medidas_favorito():
     try:
         ancho_cm, alto_cm = _extraer_dimensiones_archivo(archivo)
     except Exception as e:
+        current_app.logger.warning('No se pudieron leer las dimensiones del archivo', exc_info=True)
         return jsonify({'ok': False, 'error': f'Error al leer el archivo: {e}'})
 
     nombre_sugerido = os.path.splitext(archivo.filename)[0][:150].strip()

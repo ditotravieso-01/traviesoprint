@@ -503,24 +503,25 @@ def asignar_area():
 
 
 # ============================================================
-#  FUNCIÓN PARA CREAR EMPLEADOS (desde consola)
+#  CREAR EMPLEADO DESDE CONSOLA  (flask crear-empleado <usuario>, ver app/cli.py)
 # ============================================================
 def create_empleado(username):
+    """Marca un usuario existente como empleado.
+
+    Devuelve el Empleado creado. Lanza ValueError con un mensaje claro si el
+    usuario no existe, no tiene un rol válido o ya es empleado.
+    """
     user = User.query.filter_by(username=username).first()
     if not user:
-        print(f'Usuario {username} no encontrado.')
-        return
+        raise ValueError(f'Usuario {username} no encontrado.')
     if not Rol.get_by_nombre(user.role):
-        print(f'El usuario {username} debe tener un rol válido.')
-        return
-    empleado = Empleado.query.filter_by(user_id=user.id).first()
-    if empleado:
-        print(f'El usuario {username} ya es un empleado.')
-        return
+        raise ValueError(f'El usuario {username} debe tener un rol válido.')
+    if Empleado.query.filter_by(user_id=user.id).first():
+        raise ValueError(f'El usuario {username} ya es un empleado.')
     empleado = Empleado(user_id=user.id)
     db.session.add(empleado)
     db.session.commit()
-    print(f'✅ Empleado {username} creado correctamente.')
+    return empleado
 
 # ============================================================
 #  ADMINISTRACIÓN DE EMPLEADOS (solo admin)

@@ -1,0 +1,59 @@
+/* Páginas de error 404 / 403 / 500 (app/templates/errors/). */
+.error-page {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 60vh;
+    padding: 24px;
+}
+.error-card {
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+    padding: 48px 40px;
+    max-width: 520px;
+    width: 100%;
+    text-align: center;
+}
+.error-code {
+    font-size: 64px;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--color-primary);
+    letter-spacing: -2px;
+    margin-bottom: 16px;
+}
+.error-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--color-text);
+    margin-bottom: 12px;
+}
+.error-message {
+    font-size: 15px;
+    line-height: 1.6;
+    color: #6b6b70;
+    margin-bottom: 28px;
+}
+.error-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+.error-btn {
+    display: inline-block;
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--color-text);
+    background: #f0eeeb;
+    transition: opacity 0.15s ease;
+}
+.error-btn:hover { opacity: 0.85; }
+.error-btn-primary {
+    background: var(--color-primary);
+    color: #fff;
+}

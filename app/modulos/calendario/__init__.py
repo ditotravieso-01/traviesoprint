@@ -37,7 +37,8 @@ def get_eventos():
     try:
         start = datetime.fromisoformat(start_str.replace('Z', '+00:00'))
         end = datetime.fromisoformat(end_str.replace('Z', '+00:00'))
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, AttributeError):
+        # Sin ?start=&end= o con fechas mal formadas: lista vacía, no error 500.
         return jsonify([])
     
     eventos = Evento.get_eventos_rango(start, end, current_user)

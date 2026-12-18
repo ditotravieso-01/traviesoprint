@@ -83,6 +83,10 @@ def create_app(config_overrides=None):
     if config_overrides:
         app.config.update(config_overrides)
 
+    # Logs a archivo y a journald (ver app/logging_setup.py).
+    from .logging_setup import configurar_logs
+    configurar_logs(app)
+
     if not app.config.get('SECRET_KEY'):
         if app.config.get('DEBUG'):
             app.config['SECRET_KEY'] = 'dev-secret-key-solo-para-debug'
@@ -136,10 +140,61 @@ def create_app(config_overrides=None):
             400,
         )
 
+    # ===== Páginas de error (404, 403, 500) =====
+    # Las peticiones AJAX/JSON reciben JSON; el resto, una página que extiende base.html.
+    def _peticion_acepta_json():
+        return (
+            request.is_json
+            or request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+            or request.headers.get('X-CSRFToken') is not None
+            or request.accept_mimetypes['application/json'] > request.accept_mimetypes['text/html']
+        )
+
+    def _pagina_error(codigo, mensaje_json):
+        if _peticion_acepta_json():
+            return jsonify({'ok': False, 'success': False, 'error': mensaje_json}), codigo
+        from flask import render_template
+        try:
+            return render_template(f'errors/{codigo}.html'), codigo
+        except Exception:  # noqa: BLE001 - si falla la propia plantilla (p. ej. BD caída)
+            app.logger.exception('No se pudo mostrar la página de error %s', codigo)
+            return (
+                '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">'
+                f'<title>Error {codigo}</title></head>'
+                '<body style="font-family:sans-serif;max-width:560px;margin:80px auto;padding:0 20px">'
+                f'<h1>Error {codigo}</h1><p>{escape(mensaje_json)}</p>'
+                '<p><a href="/">Volver al inicio</a></p></body></html>',
+                codigo,
+            )
+
+    @app.errorhandler(404)
+    def handle_404(e):
+        # Archivos estáticos que faltan (favicon, imágenes): respuesta simple,
+        # sin renderizar base.html ni consultar la BD.
+        if request.path.startswith('/static/'):
+            return 'No encontrado', 404
+        return _pagina_error(404, 'No encontrado.')
+
+    @app.errorhandler(403)
+    def handle_403(e):
+        app.logger.warning('Acceso denegado (403)')
+        return _pagina_error(403, 'No tienes permiso para realizar esta acción.')
+
+    @app.errorhandler(500)
+    def handle_500(e):
+        # Flask ya ha registrado la excepción con su traceback en el log.
+        # Se deshace la transacción a medias para no dejar la sesión rota.
+        try:
+            db.session.rollback()
+        except Exception:  # noqa: BLE001
+            app.logger.exception('Fallo al hacer rollback tras un error 500')
+        return _pagina_error(500, 'Ha ocurrido un error interno. Inténtalo de nuevo.')
+
     # Registrar comandos CLI personalizados
-    from app.cli import sync_odoo_command, sync_odoo_orders_command
+    from app.cli import sync_odoo_command, sync_odoo_orders_command, crear_empleado_command
     app.cli.add_command(sync_odoo_command)
     app.cli.add_command(sync_odoo_orders_command)
+    app.cli.add_command(crear_empleado_command)
 
     # ===== INTEGRAR FLASK-MIGRATE =====
     from flask_migrate import Migrate
@@ -147,6 +202,8 @@ def create_app(config_overrides=None):
 
     # Importar modelos
     from . import models
+
+    import click
 
     @app.cli.command('init-db')
     def init_db():
@@ -156,27 +213,13 @@ def create_app(config_overrides=None):
             from .models import init_configuracion, Configuracion, Permiso, Rol
             if not Configuracion.query.first():
                 init_configuracion()
-                print('Configuración inicial creada.')
+                click.echo('Configuración inicial creada.')
             if not Rol.query.first() or not Permiso.query.first():
                 Permiso.init_default_permissions()
-                print('Roles y permisos por defecto creados.')
+                click.echo('Roles y permisos por defecto creados.')
             from flask_migrate import stamp
             stamp()
-            print('Base de datos inicializada correctamente.')
-
-#    with app.app_context():
-#        db.create_all()
-        # Inicializar configuración si está vacía
-#        from .models import init_configuracion, Configuracion
-#        if not Configuracion.query.first():
-#            init_configuracion()
-#            print('Configuración inicial creada.')
-
-        # Inicializar permisos por defecto si no existen
-#        from .models import Permiso
-#        if not Permiso.query.first():
-            #Permiso.init_default_permissions()
-#            print('Permisos por defecto creados.')
+            click.echo('Base de datos inicializada correctamente.')
 
         # Crear usuario admin solo si ya está instalado
         from .modulos.configuracion.settings import get_setting
@@ -186,7 +229,7 @@ def create_app(config_overrides=None):
             admin = models.User.query.filter_by(username='admin').first()
             if not admin:
                 AuthService.create_local_admin('admin', 'admin')
-                print('Usuario admin creado por defecto (admin/admin)')
+                click.echo('Usuario admin creado por defecto (admin/admin)')
 
     # Registrar blueprints
     from app.modulos.dashboard import dashboard_bp

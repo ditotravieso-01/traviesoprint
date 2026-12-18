@@ -877,7 +877,7 @@ def create_order():
                 ancho_util_override = None
                 if i < len(ancho_util_override_list) and ancho_util_override_list[i].strip():
                     try: ancho_util_override = float(ancho_util_override_list[i].strip())
-                    except: pass
+                    except (ValueError, TypeError): pass
                 if not producto:
                     flash(f'Línea {i+1}: Debes seleccionar un producto del inventario.', 'danger')
                     db.session.rollback()
@@ -932,7 +932,7 @@ def create_order():
                 ancho_util_cartel = None
                 if i < len(ancho_util_cartel_list) and ancho_util_cartel_list[i].strip():
                     try: ancho_util_cartel = float(ancho_util_cartel_list[i].strip())
-                    except: pass
+                    except (ValueError, TypeError): pass
                 precio_impresion = float(precio_impresion_cartel_list[i].replace(',', '.')) if i < len(precio_impresion_cartel_list) and precio_impresion_cartel_list[i] else 10.0
                 precio_merma = float(precio_merma_cartel_list[i].replace(',', '.')) if i < len(precio_merma_cartel_list) and precio_merma_cartel_list[i] else 5.0
                 tipo_mat = tipo_material_cartel_list[i] if i < len(tipo_material_cartel_list) and tipo_material_cartel_list[i] else 'Vinilo'
@@ -1091,11 +1091,11 @@ def edit_order(order_id):
                 ancho_util_override = None
                 if override_etiq_idx < len(ancho_util_override_edit) and ancho_util_override_edit[override_etiq_idx].strip():
                     try: ancho_util_override = float(ancho_util_override_edit[override_etiq_idx].strip())
-                    except: pass
+                    except (ValueError, TypeError): pass
                 precio_editado = None
                 if override_etiq_idx < len(precio_etiqueta_edit_list) and precio_etiqueta_edit_list[override_etiq_idx]:
                     try: precio_editado = float(precio_etiqueta_edit_list[override_etiq_idx].replace(',', '.'))
-                    except: pass
+                    except (ValueError, TypeError): pass
                 ancho_nuevo = request.form.get(f'ancho_etiqueta_edit_{archivo_id}', type=float, default=params.get('ancho', 10))
                 alto_nuevo = request.form.get(f'alto_etiqueta_edit_{archivo_id}', type=float, default=params.get('alto', 10))
                 mesa_nuevo = '1' in request.form.getlist(f'mesa_etiqueta_edit_{archivo_id}')
@@ -1158,15 +1158,15 @@ def edit_order(order_id):
                 ancho_util_override = None
                 if override_cartel_idx < len(ancho_util_override_cartel_edit) and ancho_util_override_cartel_edit[override_cartel_idx].strip():
                     try: ancho_util_override = float(ancho_util_override_cartel_edit[override_cartel_idx].strip())
-                    except: pass
+                    except (ValueError, TypeError): pass
                 p_imp = None
                 p_mer = None
                 if override_cartel_idx < len(precio_impresion_cartel_edit_list) and precio_impresion_cartel_edit_list[override_cartel_idx]:
                     try: p_imp = float(precio_impresion_cartel_edit_list[override_cartel_idx].replace(',', '.'))
-                    except: pass
+                    except (ValueError, TypeError): pass
                 if override_cartel_idx < len(precio_merma_cartel_edit_list) and precio_merma_cartel_edit_list[override_cartel_idx]:
                     try: p_mer = float(precio_merma_cartel_edit_list[override_cartel_idx].replace(',', '.'))
-                    except: pass
+                    except (ValueError, TypeError): pass
                 override_cartel_idx += 1
                 producto_anterior = archivo.producto
                 producto_anterior_id = archivo.producto_id
@@ -1277,7 +1277,7 @@ def edit_order(order_id):
                 ancho_util_override = None
                 if i < len(ancho_util_override_list) and ancho_util_override_list[i].strip():
                     try: ancho_util_override = float(ancho_util_override_list[i].strip())
-                    except: pass
+                    except (ValueError, TypeError): pass
                 if not producto:
                     flash(f'Línea {i+1}: Debes seleccionar un producto del inventario.', 'danger')
                     db.session.rollback()
@@ -1331,7 +1331,7 @@ def edit_order(order_id):
                 ancho_util_cartel = None
                 if i < len(ancho_util_cartel_list) and ancho_util_cartel_list[i].strip():
                     try: ancho_util_cartel = float(ancho_util_cartel_list[i].strip())
-                    except: pass
+                    except (ValueError, TypeError): pass
                 precio_impresion = float(precio_impresion_cartel_list[i].replace(',', '.')) if i < len(precio_impresion_cartel_list) and precio_impresion_cartel_list[i] else 10.0
                 precio_merma = float(precio_merma_cartel_list[i].replace(',', '.')) if i < len(precio_merma_cartel_list) and precio_merma_cartel_list[i] else 5.0
                 tipo_mat = tipo_material_cartel_list[i] if i < len(tipo_material_cartel_list) and tipo_material_cartel_list[i] else 'Vinilo'
@@ -1590,6 +1590,7 @@ def calcular_cartel_ajax():
             'tipo_material': tipo_material,
         }})
     except Exception as e:
+        current_app.logger.warning('Error en el cálculo de cartel de la orden', exc_info=True)
         return jsonify({'error': str(e)})
 
 @ordenes_bp.route('/marcar-entrada/<int:order_id>', methods=['POST'])

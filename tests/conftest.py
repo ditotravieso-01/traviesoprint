@@ -30,6 +30,7 @@ def app(tmp_path):
         'LDAP_ENABLED': False,
         'ODOO_ENABLED': False,
         'SERVER_NAME': 'localhost',
+        'LOG_FOLDER': str(tmp_path / 'logs'),
     })
     # create_app fija UPLOAD_FOLDER dentro de app/static: en pruebas, carpeta temporal.
     app.config['UPLOAD_FOLDER'] = str(uploads)

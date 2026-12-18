@@ -497,6 +497,27 @@ rm -f "${SOCKET_FILE}"
 log_ok "Servicio systemd configurado."
 
 # ============================================================
+# 13b. Rotación de logs (logrotate)
+# ============================================================
+# La app escribe en ${APP_DIR}/logs/traviesoprint.log con WatchedFileHandler:
+# logrotate mueve el archivo y cada worker de Gunicorn abre uno nuevo solo.
+log_info "Configurando rotación de logs..."
+cat > "/etc/logrotate.d/${APP_NAME}" <<LOGROTATE
+${APP_DIR}/logs/*.log {
+    su ${APP_USER} www-data
+    daily
+    rotate 14
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0640 ${APP_USER} www-data
+}
+LOGROTATE
+chmod 644 "/etc/logrotate.d/${APP_NAME}"
+log_ok "Logs en ${APP_DIR}/logs (rotación diaria, se guardan 14 días)."
+
+# ============================================================
 # 14. Certificado SSL autofirmado
 # ============================================================
 if [ "${ENABLE_HTTPS}" = true ]; then

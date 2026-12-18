@@ -12,12 +12,15 @@ Lee del núcleo de ajustes (tabla configuracion):
 Nunca escribe en Odoo. Solo lee y escribe en la DB local.
 No lanza excepción al caller salvo error de programación.
 """
+import logging
 from datetime import datetime, timezone
 
 from app import db
 from app.models import Order, Client, User
 from app.services.odoo_service import OdooService
 from app.modulos.configuracion.settings import get_setting, set_setting
+
+logger = logging.getLogger(__name__)
 
 
 CLAVE_ENABLED = 'odoo_orders_sync_enabled'
@@ -116,6 +119,7 @@ def run_sync(force=False):
         service = OdooService()
         ventas = service.get_ventas_confirmadas(desde=since, limit=BATCH_SIZE)
     except Exception as e:
+        logger.exception('Error al leer las ventas de Odoo')
         resultado['ok'] = False
         resultado['motivo'] = f'odoo_error: {e}'
         return resultado
@@ -245,6 +249,7 @@ def run_sync(force=False):
                     )
 
         except Exception as e:
+            logger.exception('Error al importar la venta de Odoo %s', venta.get('id'))
             resultado['errores'] += 1
             resultado['detalle']['errores'].append(f"odoo_id={venta.get('id')} . {e}")
 
@@ -266,6 +271,7 @@ def run_sync(force=False):
         resultado['since_nuevo'] = nuevo_since.isoformat(timespec='seconds')
     except Exception as e:
         db.session.rollback()
+        logger.exception('Error al guardar la sincronización de órdenes de Odoo')
         resultado['ok'] = False
         resultado['motivo'] = f'commit_error: {e}'
         return resultado

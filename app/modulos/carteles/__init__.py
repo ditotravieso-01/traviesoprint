@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, jsonify, session
+from flask import Blueprint, render_template, request, jsonify, session, current_app
 from flask_login import login_required, current_user
 from app import db
 from app.decorators import permission_required, user_has_perm
@@ -265,6 +265,7 @@ def index():
                                   sim['areaM2'], sim['costoTotal'], cantidad)
 
         except Exception as e:
+            current_app.logger.warning('Error en el cálculo de carteles', exc_info=True)
             error = str(e)
             ancho = request.form.get('ancho', '')
             alto = request.form.get('alto', '')
@@ -338,6 +339,7 @@ def calcular_ajax():
         })
 
     except Exception as e:
+        current_app.logger.warning('Error en el cálculo de carteles (AJAX)', exc_info=True)
         return jsonify({'error': str(e)})
 
 

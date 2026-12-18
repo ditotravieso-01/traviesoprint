@@ -1,4 +1,4 @@
-from flask import Blueprint, request, render_template, jsonify
+from flask import Blueprint, request, render_template, jsonify, current_app
 from flask_login import login_required
 from app.decorators import permission_required
 import math
@@ -240,6 +240,7 @@ def calcular_datos(ancho_cm, alto_cm, precio_m2, mesa_activo, girar_activo, auto
         }
 
     except Exception as e:
+        current_app.logger.warning('Error en el cálculo de etiquetas', exc_info=True)
         error = str(e)
 
     return {
@@ -366,4 +367,5 @@ def calcular_ajax():
             'simData': data['simData']
         })
     except Exception as e:
+        current_app.logger.warning('Error en el cálculo de etiquetas (AJAX)', exc_info=True)
         return jsonify({'error': str(e)})

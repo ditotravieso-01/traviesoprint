@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, jsonify, flash, redirect, url_for
+from flask import Blueprint, render_template, request, jsonify, flash, redirect, url_for, current_app
 from flask_login import login_required, current_user
 from app.models import Order, User, Client, Rol
 from app import db
@@ -17,7 +17,6 @@ from app.modulos.configuracion.settings import (
 )
 import copy
 import json
-import traceback
 
 workflow_bp = Blueprint('workflow', __name__, url_prefix='/workflow', template_folder='templates')
 
@@ -527,7 +526,7 @@ def mover_ajax(order_id):
 
     except Exception as e:
         db.session.rollback()
-        print(f"❌ Error en mover_ajax: {traceback.format_exc()}")
+        current_app.logger.exception('Error al mover la orden %s en el workflow', order_id)
         return jsonify({'error': f'Error interno: {str(e)}. Ver logs del servidor.'}), 500
 
 

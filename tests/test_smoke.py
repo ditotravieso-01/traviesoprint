@@ -4,6 +4,8 @@ Se generan a partir de las rutas registradas, así que una pantalla nueva queda
 cubierta sola. Se excluyen las que no son páginas (logout, sincronización con
 Odoo, asistente de instalación ya completado).
 """
+import tempfile
+
 import pytest
 
 from app import create_app
@@ -23,17 +25,14 @@ REDIRIGEN = {
     '/empleados/',             # admin sin empleado asociado -> panel económico
     '/empleados/panel/empleado',
 }
-# Fallos conocidos y documentados: se corrigen en la fase 1.3.
-FALLOS_CONOCIDOS = {
-    '/inventario/tipos': 'plantilla tipos.html borrada en 93239ef (código muerto)',
-    '/inventario/tipo/crear': 'plantilla form_tipo.html borrada en 93239ef (código muerto)',
-    '/calendario/eventos': 'sin ?start=&end= da AttributeError (None.replace) en vez de []',
-}
+# Fallos conocidos y documentados (marcar con xfail estricto si aparece alguno).
+FALLOS_CONOCIDOS = {}
 
 
 def _rutas_get():
     app = create_app({'TESTING': True, 'SECRET_KEY': 'x',
-                      'SQLALCHEMY_DATABASE_URI': 'sqlite://'})
+                      'SQLALCHEMY_DATABASE_URI': 'sqlite://',
+                      'LOG_FOLDER': tempfile.mkdtemp(prefix='tp-logs-')})
     rutas = set()
     for regla in app.url_map.iter_rules():
         if 'GET' not in regla.methods or regla.arguments:

@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, send_file
+from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, send_file, current_app
 from flask_login import login_required, current_user
 from app.models import Producto, Movimiento, Order, OrdenProducto, Categoria, Area, Ubicacion, TipoProducto, Unidad, GrupoAtributos, Atributo, Client, Proveedor, User, ArchivoAdjunto, Permiso
 from app import db
@@ -306,6 +306,7 @@ def index():
             ConteoSemanal.fecha >= inicio_mes
         ).all()
     except Exception:
+        current_app.logger.exception('No se pudieron leer los conteos del mes')
         conteos_mes = []
 
     merma_bruta_conteos_m2 = 0.0
@@ -712,71 +713,6 @@ def eliminar_ubicacion(ubicacion_id):
     return redirect(url_for('inventario.listar_ubicaciones'))
 
 # ==========================================
-# TIPOS (LEGACY)
-# ==========================================
-@inventario_bp.route('/tipos')
-@login_required
-@admin_required
-def listar_tipos():
-    tipos = TipoProducto.query.order_by(TipoProducto.nombre).all()
-    return render_template('tipos.html', tipos=tipos)
-
-@inventario_bp.route('/tipo/crear', methods=['GET', 'POST'])
-@login_required
-@admin_required
-def crear_tipo():
-    if request.method == 'POST':
-        nombre = request.form.get('nombre', '').strip()
-        descripcion = request.form.get('descripcion', '').strip()
-        if not nombre:
-            flash('El nombre es obligatorio.', 'danger')
-            return render_template('form_tipo.html')
-        if TipoProducto.query.filter_by(nombre=nombre).first():
-            flash('Ya existe un tipo con ese nombre.', 'danger')
-            return render_template('form_tipo.html')
-        tipo = TipoProducto(nombre=nombre, descripcion=descripcion)
-        db.session.add(tipo)
-        db.session.commit()
-        flash(f'Tipo "{nombre}" creado correctamente.', 'success')
-        return redirect(url_for('inventario.listar_tipos'))
-    return render_template('form_tipo.html')
-
-@inventario_bp.route('/tipo/editar/<int:tipo_id>', methods=['GET', 'POST'])
-@login_required
-@admin_required
-def editar_tipo(tipo_id):
-    tipo = TipoProducto.query.get_or_404(tipo_id)
-    if request.method == 'POST':
-        nombre = request.form.get('nombre', '').strip()
-        descripcion = request.form.get('descripcion', '').strip()
-        if not nombre:
-            flash('El nombre es obligatorio.', 'danger')
-            return render_template('form_tipo.html', tipo=tipo)
-        existente = TipoProducto.query.filter(TipoProducto.nombre == nombre, TipoProducto.id != tipo.id).first()
-        if existente:
-            flash('Ya existe otro tipo con ese nombre.', 'danger')
-            return render_template('form_tipo.html', tipo=tipo)
-        tipo.nombre = nombre
-        tipo.descripcion = descripcion
-        db.session.commit()
-        flash('Tipo actualizado.', 'success')
-        return redirect(url_for('inventario.listar_tipos'))
-    return render_template('form_tipo.html', tipo=tipo)
-
-@inventario_bp.route('/tipo/eliminar/<int:tipo_id>', methods=['POST'])
-@login_required
-@admin_required
-def eliminar_tipo(tipo_id):
-    tipo = TipoProducto.query.get_or_404(tipo_id)
-    if Producto.query.filter_by(tipo_producto_id=tipo.id).first():
-        flash('No se puede eliminar un tipo con productos asociados.', 'danger')
-        return redirect(url_for('inventario.listar_tipos'))
-    db.session.delete(tipo)
-    db.session.commit()
-    flash('Tipo eliminado.', 'success')
-    return redirect(url_for('inventario.listar_tipos'))
-
-# ==========================================
 # UNIDADES
 # ==========================================
 @inventario_bp.route('/unidades')
@@ -933,7 +869,7 @@ def crear_producto():
                         if attr.tipo == 'numero':
                             try:
                                 val = float(val)
-                            except:
+                            except (ValueError, TypeError):
                                 val = 0
                         elif attr.tipo == 'booleano':
                             val = val == '1' or val == 'on' or val == 'true'
@@ -981,7 +917,7 @@ def crear_producto():
         if fecha_vencimiento:
             try:
                 producto.fecha_vencimiento = datetime.strptime(fecha_vencimiento, '%Y-%m-%d').date()
-            except:
+            except (ValueError, TypeError):
                 pass
 
         db.session.add(producto)
@@ -1058,7 +994,7 @@ def editar_producto(producto_id):
                         if attr.tipo == 'numero':
                             try:
                                 val = float(val)
-                            except:
+                            except (ValueError, TypeError):
                                 val = 0
                         elif attr.tipo == 'booleano':
                             val = val == '1' or val == 'on' or val == 'true'
@@ -1069,7 +1005,7 @@ def editar_producto(producto_id):
         if fecha_vencimiento:
             try:
                 producto.fecha_vencimiento = datetime.strptime(fecha_vencimiento, '%Y-%m-%d').date()
-            except:
+            except (ValueError, TypeError):
                 producto.fecha_vencimiento = None
         else:
             producto.fecha_vencimiento = None
@@ -1350,7 +1286,7 @@ def merma():
         try:
             fecha_inicio = datetime.strptime(fecha_inicio_str, '%Y-%m-%d')
             fecha_fin = datetime.strptime(fecha_fin_str, '%Y-%m-%d') + timedelta(days=1) - timedelta(seconds=1)
-        except:
+        except (ValueError, TypeError):
             fecha_inicio = hoy.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
             fecha_fin = fin_de_hoy
     else:
@@ -1393,7 +1329,7 @@ def merma():
             for a in archivos:
                 try:
                     params = json.loads(a.parametros_etiqueta) if a.parametros_etiqueta else {}
-                except:
+                except (ValueError, TypeError):
                     continue
                 if 'merma_operativa_m2' not in params and 'merma_estimada_m2' not in params:
                     continue
@@ -1421,7 +1357,7 @@ def merma():
             for a in archivos:
                 try:
                     params = json.loads(a.parametros_etiqueta) if a.parametros_etiqueta else {}
-                except:
+                except (ValueError, TypeError):
                     continue
                 if 'merma_operativa_m2' not in params and 'merma_estimada_m2' not in params:
                     continue
@@ -1448,7 +1384,7 @@ def merma():
             for a in archivos:
                 try:
                     params = json.loads(a.parametros_etiqueta) if a.parametros_etiqueta else {}
-                except:
+                except (ValueError, TypeError):
                     continue
                 if 'merma_operativa_m2' not in params and 'merma_estimada_m2' not in params:
                     continue
@@ -1657,13 +1593,13 @@ def movimientos():
         try:
             fecha_inicio = datetime.strptime(fecha_inicio_str, '%Y-%m-%d')
             query = query.filter(Movimiento.fecha >= fecha_inicio)
-        except:
+        except (ValueError, TypeError):
             pass
     if fecha_fin_str:
         try:
             fecha_fin = datetime.strptime(fecha_fin_str, '%Y-%m-%d') + timedelta(days=1) - timedelta(seconds=1)
             query = query.filter(Movimiento.fecha <= fecha_fin)
-        except:
+        except (ValueError, TypeError):
             pass
 
     if cliente_id or order_num:
@@ -2044,37 +1980,37 @@ def importar_productos():
                     if col_map.get('costo') is not None and row[col_map['costo']]:
                         try:
                             producto.costo = float(str(row[col_map['costo']]).replace(',', ''))
-                        except:
+                        except (ValueError, TypeError):
                             pass
                     if col_map.get('inversion_total') is not None and row[col_map['inversion_total']]:
                         try:
                             producto.inversion_total = float(str(row[col_map['inversion_total']]).replace(',', ''))
-                        except:
+                        except (ValueError, TypeError):
                             pass
                     if col_map.get('stock') is not None and row[col_map['stock']]:
                         try:
                             producto.stock = float(str(row[col_map['stock']]).replace(',', ''))
-                        except:
+                        except (ValueError, TypeError):
                             pass
                     if col_map.get('stock_metros') is not None and row[col_map['stock_metros']]:
                         try:
                             producto.stock_metros = float(str(row[col_map['stock_metros']]).replace(',', ''))
-                        except:
+                        except (ValueError, TypeError):
                             pass
                     if col_map.get('stock_minimo') is not None and row[col_map['stock_minimo']]:
                         try:
                             producto.stock_minimo = float(str(row[col_map['stock_minimo']]).replace(',', ''))
-                        except:
+                        except (ValueError, TypeError):
                             pass
                     if col_map.get('stock_comprometido') is not None and row[col_map['stock_comprometido']]:
                         try:
                             producto.stock_comprometido = float(str(row[col_map['stock_comprometido']]).replace(',', ''))
-                        except:
+                        except (ValueError, TypeError):
                             pass
                     if col_map.get('stock_comprometido_metros') is not None and row[col_map['stock_comprometido_metros']]:
                         try:
                             producto.stock_comprometido_metros = float(str(row[col_map['stock_comprometido_metros']]).replace(',', ''))
-                        except:
+                        except (ValueError, TypeError):
                             pass
                     if col_map.get('fecha_vencimiento') is not None and row[col_map['fecha_vencimiento']]:
                         try:
@@ -2085,22 +2021,22 @@ def importar_productos():
                                 producto.fecha_vencimiento = date(1899, 12, 30) + timedelta(days=int(val))
                             else:
                                 producto.fecha_vencimiento = datetime.strptime(str(val), '%Y-%m-%d').date()
-                        except:
+                        except (ValueError, TypeError, OverflowError):
                             pass
                     if col_map.get('ancho_rollo') is not None and row[col_map['ancho_rollo']]:
                         try:
                             producto.ancho_rollo = float(str(row[col_map['ancho_rollo']]).replace(',', ''))
-                        except:
+                        except (ValueError, TypeError):
                             pass
                     if col_map.get('largo_rollo') is not None and row[col_map['largo_rollo']]:
                         try:
                             producto.largo_rollo = float(str(row[col_map['largo_rollo']]).replace(',', ''))
-                        except:
+                        except (ValueError, TypeError):
                             pass
                     if col_map.get('gap_panno_cm') is not None and row[col_map['gap_panno_cm']]:
                         try:
                             producto.gap_panno_cm = float(str(row[col_map['gap_panno_cm']]).replace(',', ''))
-                        except:
+                        except (ValueError, TypeError):
                             pass
                     if col_map.get('es_material_impresion') is not None and row[col_map['es_material_impresion']]:
                         val = str(row[col_map['es_material_impresion']]).strip().lower()
@@ -2145,7 +2081,7 @@ def importar_productos():
                                 producto.atributos_extra = json.loads(attr_val)
                             elif isinstance(attr_val, dict):
                                 producto.atributos_extra = attr_val
-                        except:
+                        except (ValueError, TypeError):
                             pass
 
                     producto.updated_at = datetime.now()
@@ -2157,37 +2093,37 @@ def importar_productos():
                     if col_map.get('costo') is not None and row[col_map['costo']]:
                         try:
                             nuevo.costo = float(str(row[col_map['costo']]).replace(',', ''))
-                        except:
+                        except (ValueError, TypeError):
                             pass
                     if col_map.get('inversion_total') is not None and row[col_map['inversion_total']]:
                         try:
                             nuevo.inversion_total = float(str(row[col_map['inversion_total']]).replace(',', ''))
-                        except:
+                        except (ValueError, TypeError):
                             pass
                     if col_map.get('stock') is not None and row[col_map['stock']]:
                         try:
                             nuevo.stock = float(str(row[col_map['stock']]).replace(',', ''))
-                        except:
+                        except (ValueError, TypeError):
                             pass
                     if col_map.get('stock_metros') is not None and row[col_map['stock_metros']]:
                         try:
                             nuevo.stock_metros = float(str(row[col_map['stock_metros']]).replace(',', ''))
-                        except:
+                        except (ValueError, TypeError):
                             pass
                     if col_map.get('stock_minimo') is not None and row[col_map['stock_minimo']]:
                         try:
                             nuevo.stock_minimo = float(str(row[col_map['stock_minimo']]).replace(',', ''))
-                        except:
+                        except (ValueError, TypeError):
                             pass
                     if col_map.get('stock_comprometido') is not None and row[col_map['stock_comprometido']]:
                         try:
                             nuevo.stock_comprometido = float(str(row[col_map['stock_comprometido']]).replace(',', ''))
-                        except:
+                        except (ValueError, TypeError):
                             pass
                     if col_map.get('stock_comprometido_metros') is not None and row[col_map['stock_comprometido_metros']]:
                         try:
                             nuevo.stock_comprometido_metros = float(str(row[col_map['stock_comprometido_metros']]).replace(',', ''))
-                        except:
+                        except (ValueError, TypeError):
                             pass
                     if col_map.get('fecha_vencimiento') is not None and row[col_map['fecha_vencimiento']]:
                         try:
@@ -2198,22 +2134,22 @@ def importar_productos():
                                 nuevo.fecha_vencimiento = date(1899, 12, 30) + timedelta(days=int(val))
                             else:
                                 nuevo.fecha_vencimiento = datetime.strptime(str(val), '%Y-%m-%d').date()
-                        except:
+                        except (ValueError, TypeError, OverflowError):
                             pass
                     if col_map.get('ancho_rollo') is not None and row[col_map['ancho_rollo']]:
                         try:
                             nuevo.ancho_rollo = float(str(row[col_map['ancho_rollo']]).replace(',', ''))
-                        except:
+                        except (ValueError, TypeError):
                             pass
                     if col_map.get('largo_rollo') is not None and row[col_map['largo_rollo']]:
                         try:
                             nuevo.largo_rollo = float(str(row[col_map['largo_rollo']]).replace(',', ''))
-                        except:
+                        except (ValueError, TypeError):
                             pass
                     if col_map.get('gap_panno_cm') is not None and row[col_map['gap_panno_cm']]:
                         try:
                             nuevo.gap_panno_cm = float(str(row[col_map['gap_panno_cm']]).replace(',', ''))
-                        except:
+                        except (ValueError, TypeError):
                             pass
                     if col_map.get('es_material_impresion') is not None and row[col_map['es_material_impresion']]:
                         val = str(row[col_map['es_material_impresion']]).strip().lower()
@@ -2254,7 +2190,7 @@ def importar_productos():
                                 nuevo.atributos_extra = json.loads(attr_val)
                             elif isinstance(attr_val, dict):
                                 nuevo.atributos_extra = attr_val
-                        except:
+                        except (ValueError, TypeError):
                             pass
 
                     db.session.add(nuevo)
@@ -2265,6 +2201,7 @@ def importar_productos():
             return redirect(url_for('inventario.index'))
         except Exception as e:
             db.session.rollback()
+            current_app.logger.exception('Error al importar productos')
             flash(f'Error al importar: {str(e)}', 'danger')
             return redirect(url_for('inventario.importar_productos'))
 
@@ -2876,7 +2813,7 @@ def editar_conteo(conteo_id):
         if nueva_fecha_str:
             try:
                 conteo.fecha = datetime.strptime(nueva_fecha_str, '%Y-%m-%d')
-            except:
+            except (ValueError, TypeError):
                 pass
 
         if producto and abs(diferencia_unidades) > 0.001:
