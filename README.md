@@ -127,6 +127,30 @@ sudo chmod 600 /etc/ssl/private/traviesoprint.key
 sudo chmod 644 /etc/ssl/certs/traviesoprint.crt
 sudo systemctl reload nginx
 
+Seguridad y funcionamiento sin internet
+
+TraviesoPrint funciona al 100 % en una red local **sin conexión a internet**. Todas las librerías (Font Awesome, Chart.js, SortableJS, d3, dagre, FullCalendar, pdf.js, pdfmake) y las fuentes (Inter, Montserrat, Playfair Display) se sirven desde `app/static/vendor/` y `app/static/fonts/`. El PDF de órdenes (WeasyPrint) usa también las fuentes locales. El origen, la versión y la licencia de cada librería están en `app/static/vendor/README.md`. Solo la integración con Odoo necesita red.
+
+Medidas de seguridad incluidas:
+
+    Protección CSRF en todos los formularios y peticiones AJAX (Flask-WTF). Un POST sin token devuelve 400.
+    Límite de intentos de login por IP (Flask-Limiter, en memoria). Al superarlo devuelve 429.
+    Redirección tras el login limitada a rutas internas.
+    Cookies de sesión HttpOnly y SameSite=Lax. Con HTTPS, además Secure.
+    Sin SECRET_KEY la app no arranca, salvo con FLASK_DEBUG=True.
+    El .env queda con permisos 600 (install.sh y deploy.sh).
+    Filtro LDAP escapado y contraseñas locales con hash.
+
+Variables relevantes del `.env`:
+
+| Variable | Valor recomendado | Nota |
+|---|---|---|
+| `SECRET_KEY` | aleatoria (`openssl rand -hex 32`) | Obligatoria en producción |
+| `FLASK_DEBUG` | `False` | Nunca `True` en producción |
+| `SESSION_COOKIE_SECURE` | `True` si se usa HTTPS | Con `True`, acceder por `http://` impide iniciar sesión |
+
+Tras cambiar el `.env`: `sudo systemctl restart traviesoprint`.
+
 Comandos de administración
 Servicio y Logs
 bash

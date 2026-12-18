@@ -324,6 +324,8 @@ if [ -f "${ENV_FILE}" ]; then
 else
     log_info "Generando .env..."
     SECRET_KEY=$(openssl rand -hex 32)
+    # Con HTTPS, las cookies de sesión solo viajan cifradas.
+    COOKIE_SECURE=$( [ "${ENABLE_HTTPS}" = true ] && echo True || echo False )
 
     # OJO: DATABASE_URL con CUATRO slashes (sqlite:////ruta/absoluta)
     sudo -u "${APP_USER}" bash -c "cat > '${ENV_FILE}' <<EOF
@@ -335,6 +337,7 @@ DATABASE_URL=sqlite:///${APP_DIR}/instance/traviesoprint.db
 FLASK_APP=app:create_app
 FLASK_DEBUG=False
 FLASK_ENV=production
+SESSION_COOKIE_SECURE=${COOKIE_SECURE}
 
 # Rutas
 UPLOAD_FOLDER=${APP_DIR}/app/static/uploads
