@@ -46,7 +46,7 @@ class Categoria(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     nombre = db.Column(db.String(100), nullable=False, unique=True)
     descripcion = db.Column(db.String(200))
-    parent_id = db.Column(db.Integer, db.ForeignKey('categorias.id'), nullable=True)
+    parent_id = db.Column(db.Integer, db.ForeignKey('categorias.id'), nullable=True, index=True)
     es_material_impresion = db.Column(db.Boolean, default=False, nullable=False)
     es_consumible = db.Column(db.Boolean, default=False, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.now)
@@ -186,8 +186,8 @@ class Order(db.Model):
     __tablename__ = 'orders'
     id = db.Column(db.Integer, primary_key=True)
     order_num = db.Column(db.String(50), unique=True, nullable=True)
-    date = db.Column(db.Date, nullable=False)
-    client_id = db.Column(db.Integer, db.ForeignKey('clients.id'), nullable=False)
+    date = db.Column(db.Date, nullable=False, index=True)
+    client_id = db.Column(db.Integer, db.ForeignKey('clients.id'), nullable=False, index=True)
     client = db.relationship('Client', backref='orders', lazy=True)
     fecha_entregado = db.Column(db.DateTime, nullable=True)
     solicitado = db.Column(db.String(100))
@@ -196,11 +196,11 @@ class Order(db.Model):
     priority = db.Column(db.String(20), default='normal')
     servicios = db.Column(db.Text, default='[]')
     descripcion = db.Column(db.Text)
-    column = db.Column(db.String(30), default='pendiente')
+    column = db.Column(db.String(30), default='pendiente', index=True)
     entrada_ok = db.Column(db.Boolean, default=False)
     history = db.Column(db.Text, default='[]')
-    created_by_id = db.Column(db.Integer, db.ForeignKey('users.id'))
-    created_at = db.Column(db.DateTime, default=datetime.now)
+    created_by_id = db.Column(db.Integer, db.ForeignKey('users.id'), index=True)
+    created_at = db.Column(db.DateTime, default=datetime.now, index=True)
     updated_at = db.Column(db.DateTime, default=datetime.now, onupdate=datetime.now)
     created_by = db.relationship('User', foreign_keys=[created_by_id])
     archivos = db.relationship('ArchivoAdjunto', backref='orden', lazy=True, cascade='all, delete-orphan')
@@ -310,7 +310,7 @@ class Order(db.Model):
 class ArchivoAdjunto(db.Model):
     __tablename__ = 'archivo_adjunto'
     id = db.Column(db.Integer, primary_key=True)
-    orden_id = db.Column(db.Integer, db.ForeignKey('orders.id'), nullable=False)
+    orden_id = db.Column(db.Integer, db.ForeignKey('orders.id'), nullable=False, index=True)
     nombre_original = db.Column(db.String(255), nullable=False)
     nombre_visible = db.Column(db.String(255), nullable=False)
     material = db.Column(db.String(100), nullable=True)
@@ -318,7 +318,7 @@ class ArchivoAdjunto(db.Model):
     cantidad = db.Column(db.Float, nullable=True)
     unidad = db.Column(db.String(20), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.now)
-    producto_id = db.Column(db.Integer, db.ForeignKey('productos.id'), nullable=True)
+    producto_id = db.Column(db.Integer, db.ForeignKey('productos.id'), nullable=True, index=True)
     parametros_etiqueta = db.Column(db.Text, nullable=True)
     # ---- NUEVO: tipo de impresión ----
     impresion_tipo = db.Column(db.String(20), default='normal', nullable=False)
@@ -367,9 +367,10 @@ class Notificacion(db.Model):
     tipo = db.Column(db.String(50), nullable=False)
     leida = db.Column(db.Boolean, default=False)
     enlace = db.Column(db.String(200), nullable=True)
-    fecha_creacion = db.Column(db.DateTime, default=datetime.now)
+    fecha_creacion = db.Column(db.DateTime, default=datetime.now, index=True)
     usuario = db.relationship('User', foreign_keys=[usuario_id])
     orden = db.relationship('Order', foreign_keys=[order_id])
+    __table_args__ = (db.Index('ix_notificaciones_usuario_leida', 'usuario_id', 'leida'),)
 
     def __repr__(self):
         return f'<Notificacion {self.id} - {self.usuario_id}>'
@@ -381,7 +382,7 @@ class Client(db.Model):
     __tablename__ = 'clients'
     id = db.Column(db.Integer, primary_key=True)
     referencia = db.Column(db.String(50), unique=True, nullable=False)
-    nombre = db.Column(db.String(150), nullable=False)
+    nombre = db.Column(db.String(150), nullable=False, index=True)
     telefono = db.Column(db.String(50))
     email = db.Column(db.String(120))
     direccion = db.Column(db.Text)
@@ -402,7 +403,7 @@ class Client(db.Model):
     ultimo_pedido = db.Column(db.Date)
     observaciones_internas = db.Column(db.Text)
     created_by_id = db.Column(db.Integer, db.ForeignKey('users.id'))
-    created_at = db.Column(db.DateTime, default=datetime.now)
+    created_at = db.Column(db.DateTime, default=datetime.now, index=True)
     updated_at = db.Column(db.DateTime, default=datetime.now, onupdate=datetime.now)
     created_by = db.relationship('User', foreign_keys=[created_by_id])
     # ID del partner en Odoo. Nullable porque puede haber clientes creados
@@ -460,7 +461,7 @@ class Producto(db.Model):
     es_consumible = db.Column(db.Boolean, default=False, nullable=False)
     atributos_extra = db.Column(db.JSON, nullable=True, default={})
 
-    categoria_id = db.Column(db.Integer, db.ForeignKey('categorias.id'), nullable=True)
+    categoria_id = db.Column(db.Integer, db.ForeignKey('categorias.id'), nullable=True, index=True)
     area_id = db.Column(db.Integer, db.ForeignKey('areas.id'), nullable=True)
     ubicacion_id = db.Column(db.Integer, db.ForeignKey('ubicaciones.id'), nullable=True)
     tipo_producto_id = db.Column(db.Integer, db.ForeignKey('tipos_producto.id'), nullable=True)
@@ -518,16 +519,16 @@ class Producto(db.Model):
 class Movimiento(db.Model):
     __tablename__ = 'movimientos'
     id = db.Column(db.Integer, primary_key=True)
-    producto_id = db.Column(db.Integer, db.ForeignKey('productos.id'), nullable=False)
+    producto_id = db.Column(db.Integer, db.ForeignKey('productos.id'), nullable=False, index=True)
     tipo = db.Column(db.String(30), nullable=False)
     cantidad = db.Column(db.Float, nullable=False)
     cantidad_metros = db.Column(db.Float, nullable=True)
     costo_unitario = db.Column(db.Float, nullable=True)
     costo_total = db.Column(db.Float, nullable=True)
     comentario = db.Column(db.String(200), nullable=True)
-    fecha = db.Column(db.DateTime, default=datetime.utcnow)
-    usuario_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
-    orden_id = db.Column(db.Integer, db.ForeignKey('orders.id'), nullable=True)
+    fecha = db.Column(db.DateTime, default=datetime.utcnow, index=True)
+    usuario_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True, index=True)
+    orden_id = db.Column(db.Integer, db.ForeignKey('orders.id'), nullable=True, index=True)
     proveedor_id = db.Column(db.Integer, db.ForeignKey('proveedores.id'), nullable=True)
     tipo_ajuste = db.Column(db.String(20), nullable=True)  # 'conteo' o 'correccion'
 
@@ -543,8 +544,8 @@ class Movimiento(db.Model):
 class OrdenProducto(db.Model):
     __tablename__ = 'orden_producto'
     id = db.Column(db.Integer, primary_key=True)
-    orden_id = db.Column(db.Integer, db.ForeignKey('orders.id'), nullable=False)
-    producto_id = db.Column(db.Integer, db.ForeignKey('productos.id'), nullable=False)
+    orden_id = db.Column(db.Integer, db.ForeignKey('orders.id'), nullable=False, index=True)
+    producto_id = db.Column(db.Integer, db.ForeignKey('productos.id'), nullable=False, index=True)
     cantidad_estimada = db.Column(db.Float, nullable=False, default=0.0)
     cantidad_real = db.Column(db.Float, nullable=True)
     orden = db.relationship('Order', backref='productos_asignados')
@@ -601,8 +602,8 @@ class Empleado(db.Model):
 class Asistencia(db.Model):
     __tablename__ = 'asistencias'
     id = db.Column(db.Integer, primary_key=True)
-    empleado_id = db.Column(db.Integer, db.ForeignKey('empleados.id'), nullable=False)
-    timestamp = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    empleado_id = db.Column(db.Integer, db.ForeignKey('empleados.id'), nullable=False, index=True)
+    timestamp = db.Column(db.DateTime, nullable=False, default=datetime.now, index=True)
     tipo = db.Column(db.String(10), nullable=False)
     comentario = db.Column(db.String(200), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.now)
@@ -880,7 +881,7 @@ class Evento(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     titulo = db.Column(db.String(200), nullable=False)
     descripcion = db.Column(db.Text, nullable=True)
-    fecha_inicio = db.Column(db.DateTime, nullable=False)
+    fecha_inicio = db.Column(db.DateTime, nullable=False, index=True)
     fecha_fin = db.Column(db.DateTime, nullable=True)
     tipo = db.Column(db.String(30), nullable=False, default='personalizado')
     color = db.Column(db.String(20), nullable=True)
