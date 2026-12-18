@@ -57,12 +57,27 @@ fi
 log "Actualizando desde ${APP_DIR}"
 cd "${APP_DIR}"
 
-# Backup rápido de la BD
+# Backup de la BD. No se usa cp: con WAL los últimos cambios pueden estar aún
+# en traviesoprint.db-wal y una copia del .db a secas saldría incompleta.
+# La API backup() de sqlite3 (Python del venv, sin instalar nada) copia una
+# instantánea coherente aunque la aplicación esté escribiendo en ese momento.
+# Va escrita aquí y no en un script aparte porque se ejecuta antes del git pull.
 DB="${APP_DIR}/instance/traviesoprint.db"
 if [ -f "${DB}" ]; then
     BACKUP="${APP_DIR}/instance/backups/traviesoprint_$(date +%Y%m%d_%H%M%S).db"
-    mkdir -p "$(dirname "${BACKUP}")"
-    cp "${DB}" "${BACKUP}"
+    as_app mkdir -p "$(dirname "${BACKUP}")"
+    as_app "${VENV}/bin/python" -I -c '
+import sqlite3, sys
+origen = sqlite3.connect(sys.argv[1], timeout=30)
+destino = sqlite3.connect(sys.argv[2])
+with destino:
+    origen.backup(destino)
+estado = destino.execute("PRAGMA integrity_check").fetchone()[0]
+destino.close()
+origen.close()
+if estado != "ok":
+    sys.exit("La copia no supera integrity_check: " + estado)
+' "${DB}" "${BACKUP}"
     ok "Backup BD: ${BACKUP}"
 fi
 

@@ -16,8 +16,12 @@
 
 
 import os
+import sqlite3
 from dotenv import load_dotenv
 load_dotenv()
+
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
 
 from flask import Flask, redirect, url_for, request, session, flash, jsonify
 from markupsafe import escape
@@ -37,6 +41,33 @@ csrf = CSRFProtect()
 # Límite de intentos (login). En memoria, sin Redis: cada worker de Gunicorn
 # lleva su propio contador, así que el límite real es N x workers.
 limiter = Limiter(key_func=get_remote_address, storage_uri='memory://', strategy='fixed-window')
+
+# ===== SQLite preparado para varios usuarios (Gunicorn con varios workers) =====
+# Se aplica a cada conexión nueva, solo si el motor es SQLite (con otro motor no hace nada).
+#  - journal_mode=WAL: lectores y escritor no se bloquean entre sí. Es persistente
+#    en el archivo; crea traviesoprint.db-wal y traviesoprint.db-shm junto a la BD.
+#  - busy_timeout: si otro proceso está escribiendo, espera hasta 10 s en lugar
+#    de fallar al momento con "database is locked".
+#  - synchronous=NORMAL: seguro con WAL (no corrompe) y bastante más rápido que FULL.
+# foreign_keys queda DESACTIVADO a propósito: hay borrados (órdenes, usuarios) que
+# dejan filas hijas (notificaciones, movimientos) y con la comprobación activa
+# empezarían a fallar. Se activará cuando esos borrados estén resueltos.
+SQLITE_BUSY_TIMEOUT_MS = 10000
+
+
+@event.listens_for(Engine, 'connect')
+def _configurar_sqlite(dbapi_connection, connection_record):
+    if not isinstance(dbapi_connection, sqlite3.Connection):
+        return
+    cursor = dbapi_connection.cursor()
+    try:
+        cursor.execute(f'PRAGMA busy_timeout={SQLITE_BUSY_TIMEOUT_MS}')
+        cursor.execute('PRAGMA journal_mode=WAL')
+        cursor.execute('PRAGMA synchronous=NORMAL')
+    finally:
+        cursor.close()
+
+
 login_manager.login_view = 'auth.login'
 login_manager.login_message = 'Por favor, inicia sesión para acceder.'
 login_manager.login_message_category = 'warning'

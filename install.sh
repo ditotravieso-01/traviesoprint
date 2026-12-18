@@ -392,6 +392,8 @@ else
     if [ -f "${DB_FILE}" ]; then
         BACKUP="${APP_DIR}/instance/backups/traviesoprint_preinstall_$(date +%Y%m%d_%H%M%S).db"
         mv "${DB_FILE}" "${BACKUP}"
+        # Con WAL la BD tiene archivos acompañantes; sin el .db no sirven.
+        rm -f "${DB_FILE}-wal" "${DB_FILE}-shm"
         log_warn "BD previa sin tablas movida a: ${BACKUP}"
     fi
 
