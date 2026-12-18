@@ -510,8 +510,8 @@
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         const ctx = document.getElementById('stockChart').getContext('2d');
-        const fechas = {{ fechas_json|safe }};
-        const valores = {{ valores_json|safe }};
+        const fechas = {{ fechas_json|tojson }};
+        const valores = {{ valores_json|tojson }};
         const fontFamily = "'Inter', sans-serif";
 
         new Chart(ctx, {

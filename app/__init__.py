@@ -24,6 +24,9 @@ from markupsafe import escape
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, current_user
 from flask_wtf.csrf import CSRFProtect, CSRFError
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
+from werkzeug.middleware.proxy_fix import ProxyFix
 from .config import Config
 
 db = SQLAlchemy()
@@ -31,6 +34,9 @@ login_manager = LoginManager()
 # Protección CSRF global: todo POST/PUT/PATCH/DELETE necesita el token
 # (campo csrf_token en formularios o cabecera X-CSRFToken en fetch/XHR).
 csrf = CSRFProtect()
+# Límite de intentos (login). En memoria, sin Redis: cada worker de Gunicorn
+# lleva su propio contador, así que el límite real es N x workers.
+limiter = Limiter(key_func=get_remote_address, storage_uri='memory://', strategy='fixed-window')
 login_manager.login_view = 'auth.login'
 login_manager.login_message = 'Por favor, inicia sesión para acceder.'
 login_manager.login_message_category = 'warning'
@@ -56,6 +62,19 @@ def create_app():
     db.init_app(app)
     login_manager.init_app(app)
     csrf.init_app(app)
+    limiter.init_app(app)
+
+    # La app va detrás de nginx (socket unix): la IP real del cliente llega en
+    # X-Forwarded-For. Se confía solo en el último proxy (x_for=1).
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
+
+    @app.errorhandler(429)
+    def handle_rate_limit(e):
+        if request.endpoint == 'auth.login':
+            from flask import render_template
+            flash('Demasiados intentos fallidos. Espera un minuto antes de volver a intentarlo.', 'danger')
+            return render_template('login.html'), 429
+        return jsonify({'ok': False, 'error': 'Demasiadas peticiones. Inténtalo más tarde.'}), 429
 
     @app.errorhandler(CSRFError)
     def handle_csrf_error(e):

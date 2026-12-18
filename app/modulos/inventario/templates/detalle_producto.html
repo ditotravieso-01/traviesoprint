@@ -1309,10 +1309,10 @@
         initAllCustomSelects();
 
         // Chart
-        const fechas = {{ fechas_json|safe }};
+        const fechas = {{ fechas_json|tojson }};
         
-        const saldos = {{ saldos_json|safe }};
-        const saldosMetros = {{ saldos_metros_json|safe if saldos_metros_json else '[]' }};
+        const saldos = {{ saldos_json|tojson }};
+        const saldosMetros = {{ saldos_metros_json|tojson if saldos_metros_json else '[]' }};
 
         const ctx = document.getElementById('stockChart').getContext('2d');
         const color = saldos[saldos.length-1] >= 0 ? '#10b981' : '#dc2626';

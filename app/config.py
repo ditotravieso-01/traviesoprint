@@ -29,6 +29,10 @@ class Config:
     # que se quedan abiertas horas y con el límite por defecto (1 h) fallarían.
     WTF_CSRF_TIME_LIMIT = None
 
+    # ===== Límite de intentos de login (Flask-Limiter) =====
+    # Solo cuentan los intentos fallidos, por IP. Sintaxis de `limits`, p. ej. '5 per minute'.
+    LOGIN_RATE_LIMIT = os.environ.get('LOGIN_RATE_LIMIT', '5 per minute')
+
     VERSION = 'v1.0 - TraviesoPrint'
 
     # ===== LDAP / Active Directory =====

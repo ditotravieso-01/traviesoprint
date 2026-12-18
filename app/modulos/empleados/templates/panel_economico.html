@@ -619,10 +619,10 @@
         if (chartInitialized) return;
         chartInitialized = true;
 
-        const labelsEco = {{ labels|safe }};
-        const valuesEco = {{ values|safe }};
-        const evolLabels = {{ evolucion_labels|safe }};
-        const evolValues = {{ evolucion_values|safe }};
+        const labelsEco = {{ labels|tojson }};
+        const valuesEco = {{ values|tojson }};
+        const evolLabels = {{ evolucion_labels|tojson }};
+        const evolValues = {{ evolucion_values|tojson }};
 
         // Restaurar tipo de gráfico
         document.getElementById('chartTypeSelector').value = currentChartType;
@@ -733,10 +733,10 @@
         currentChartType = type;
         localStorage.setItem('chartType', type);
 
-        const labelsEco = {{ labels|safe }};
-        const valuesEco = {{ values|safe }};
-        const evolLabels = {{ evolucion_labels|safe }};
-        const evolValues = {{ evolucion_values|safe }};
+        const labelsEco = {{ labels|tojson }};
+        const valuesEco = {{ values|tojson }};
+        const evolLabels = {{ evolucion_labels|tojson }};
+        const evolValues = {{ evolucion_values|tojson }};
 
         if (chartHoras) {
             chartHoras.destroy();

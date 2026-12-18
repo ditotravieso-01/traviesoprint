@@ -453,7 +453,7 @@
     //  GRÁFICO HISTORIAL
     // ================================================================
     const ctxHistorial = document.getElementById('historialChart').getContext('2d');
-    const historialData = {{ historial_7d|safe }};
+    const historialData = {{ historial_7d|tojson }};
     if (historialData && historialData.length) {
         new Chart(ctxHistorial, {
             type: 'bar',

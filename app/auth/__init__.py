@@ -1,10 +1,10 @@
 from urllib.parse import urlparse
-from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app
 from flask_login import login_user, logout_user, login_required, current_user
 from app.services.auth_service import AuthService
 from app.models import User, Empleado, Rol
 from app.decorators import permission_required, user_has_perm
-from app import db
+from app import db, limiter
 
 auth_bp = Blueprint('auth', __name__, url_prefix='/auth', template_folder='templates')
 
@@ -36,6 +36,12 @@ def _next_seguro(next_page):
 # LOGIN / LOGOUT
 # ==========================================
 @auth_bp.route('/login', methods=['GET', 'POST'])
+@limiter.limit(
+    lambda: current_app.config.get('LOGIN_RATE_LIMIT', '5 per minute'),
+    methods=['POST'],
+    # Solo cuenta los intentos fallidos: un login correcto responde con redirección.
+    deduct_when=lambda response: response.status_code != 302,
+)
 def login():
     if current_user.is_authenticated:
         return redirect(url_for('home.index'))

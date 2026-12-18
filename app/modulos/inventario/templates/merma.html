@@ -1398,10 +1398,10 @@
     // ============================================================
     // DATOS INYECTADOS
     // ============================================================
-    const labels = {{ labels | safe }};
-    const mermaValues = {{ merma_values | safe }};
-    const pieLabels = {{ pie_labels | safe }};
-    const pieValues = {{ pie_values | safe }};
+    const labels = {{ labels|tojson }};
+    const mermaValues = {{ merma_values|tojson }};
+    const pieLabels = {{ pie_labels|tojson }};
+    const pieValues = {{ pie_values|tojson }};
     let chartMerma = null, chartDistribucion = null;
 
     function isMobile() { return window.innerWidth < 768; }

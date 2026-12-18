@@ -1236,7 +1236,7 @@
     // ============================================================
     // CHARTS
     // ============================================================
-    const chartData = {{ chart_data | safe }};
+    const chartData = {{ chart_data|tojson }};
     let chartEvolucion, chartDistribucion, chartTop;
 
     const TIPO_COLORS = {

@@ -346,8 +346,8 @@ def index():
                            merma_operativa_ordenes_m2=round(merma_operativa_ordenes_m2, 2),
                            merma_bruta_conteos_m2=round(merma_bruta_conteos_m2, 2),
                            merma_imprevista_conteos_m2=round(merma_imprevista_conteos_m2, 2),
-                           fechas_json=json.dumps(fechas),
-                           valores_json=json.dumps(valores))
+                           fechas_json=fechas,
+                           valores_json=valores)
 
 # ==========================================
 # TODOS LOS PRODUCTOS
@@ -1212,9 +1212,9 @@ def detalle_producto(producto_id):
                            movimientos=movimientos_recientes,
                            proveedores=proveedores,
                            merma_estimada=merma_estimada,
-                           fechas_json=json.dumps(fechas),
-                           saldos_json=json.dumps(saldos),
-                           saldos_metros_json=json.dumps(saldos_metros))
+                           fechas_json=fechas,
+                           saldos_json=saldos,
+                           saldos_metros_json=saldos_metros)
 
 # ==========================================
 # COMPRAR
@@ -1599,10 +1599,10 @@ def merma():
                            tipo_merma=tipo_merma,
                            sort=sort,
                            order=order,
-                           labels=json.dumps(labels),
-                           merma_values=json.dumps(merma_values),
-                           pie_labels=json.dumps(pie_labels),
-                           pie_values=json.dumps(pie_values))
+                           labels=labels,
+                           merma_values=merma_values,
+                           pie_labels=pie_labels,
+                           pie_values=pie_values)
 
 # ==========================================
 # MOVIMIENTOS
@@ -1734,7 +1734,7 @@ def movimientos():
                            tipo_seleccionado=tipo,
                            fecha_inicio=fecha_inicio_str or fecha_inicio_defecto,
                            fecha_fin=fecha_fin_str or fecha_fin_defecto,
-                           chart_data=json.dumps(chart_data),
+                           chart_data=chart_data,
                            sort=sort,
                            order=order,
                            total_movimientos=total_movimientos,
