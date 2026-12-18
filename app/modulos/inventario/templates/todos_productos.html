@@ -1150,21 +1150,21 @@
         {% if total_pages > 1 %}
         <div class="card" style="padding: 8px 14px;">
             <div class="pagination">
-                <a href="{{ url_for('inventario.todos_productos', page=1, categoria=categoria_seleccionada, search=search, sort=sort, order=order, view=view) }}" class="btn {% if page == 1 %}disabled{% endif %}">«</a>
-                <a href="{{ url_for('inventario.todos_productos', page=page-1 if page>1 else 1, categoria=categoria_seleccionada, search=search, sort=sort, order=order, view=view) }}" class="btn {% if page == 1 %}disabled{% endif %}">‹</a>
+                <a href="{{ url_for('inventario.todos_productos', page=1, categoria=categoria_seleccionada, search=search, sort=sort, order=order, view=view, per_page=per_page) }}" class="btn {% if page == 1 %}disabled{% endif %}">«</a>
+                <a href="{{ url_for('inventario.todos_productos', page=page-1 if page>1 else 1, categoria=categoria_seleccionada, search=search, sort=sort, order=order, view=view, per_page=per_page) }}" class="btn {% if page == 1 %}disabled{% endif %}">‹</a>
                 {% for p in range(1, total_pages + 1) %}
                     {% if p == page %}
                         <span class="btn active">{{ p }}</span>
                     {% elif p <= 3 or p > total_pages - 3 or (p >= page - 2 and p <= page + 2) %}
-                        <a href="{{ url_for('inventario.todos_productos', page=p, categoria=categoria_seleccionada, search=search, sort=sort, order=order, view=view) }}" class="btn">{{ p }}</a>
+                        <a href="{{ url_for('inventario.todos_productos', page=p, categoria=categoria_seleccionada, search=search, sort=sort, order=order, view=view, per_page=per_page) }}" class="btn">{{ p }}</a>
                     {% elif p == 4 and page > 5 %}
                         <span class="info">…</span>
                     {% elif p == total_pages - 3 and page < total_pages - 4 %}
                         <span class="info">…</span>
                     {% endif %}
                 {% endfor %}
-                <a href="{{ url_for('inventario.todos_productos', page=page+1 if page<total_pages else total_pages, categoria=categoria_seleccionada, search=search, sort=sort, order=order, view=view) }}" class="btn {% if page == total_pages %}disabled{% endif %}">›</a>
-                <a href="{{ url_for('inventario.todos_productos', page=total_pages, categoria=categoria_seleccionada, search=search, sort=sort, order=order, view=view) }}" class="btn {% if page == total_pages %}disabled{% endif %}">»</a>
+                <a href="{{ url_for('inventario.todos_productos', page=page+1 if page<total_pages else total_pages, categoria=categoria_seleccionada, search=search, sort=sort, order=order, view=view, per_page=per_page) }}" class="btn {% if page == total_pages %}disabled{% endif %}">›</a>
+                <a href="{{ url_for('inventario.todos_productos', page=total_pages, categoria=categoria_seleccionada, search=search, sort=sort, order=order, view=view, per_page=per_page) }}" class="btn {% if page == total_pages %}disabled{% endif %}">»</a>
                 <span class="info">Página {{ page }} de {{ total_pages }}</span>
             </div>
         </div>

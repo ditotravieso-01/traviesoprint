@@ -663,6 +663,34 @@
         .view-toggle .view-btn { font-size: 11.5px; padding: 5px 10px; }
         .unit-toggle .unit-btn { font-size: 11px; padding: 5px 9px; }
     }
+
+    /* ============================================================
+       PAGINACIÓN (mismo estilo que el listado de productos)
+       ============================================================ */
+    .pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px solid #f0ece8;
+    }
+    .pagination .btn {
+        padding: 4px 12px;
+        font-size: 12px;
+        border-radius: 30px;
+        border: 1px solid #d2d2d7;
+        background: transparent;
+        color: #1c1c1e;
+        cursor: pointer;
+        text-decoration: none;
+    }
+    .pagination .btn:hover { border-color: #8e8e93; background: #f5f5f5; }
+    .pagination .btn.active { background: #1c1c1e; color: white; border-color: #1c1c1e; }
+    .pagination .btn.disabled { opacity: 0.3; pointer-events: none; }
+    .pagination .info { font-family: 'Inter', sans-serif; font-size: 12.5px; color: #8e8e93; padding: 0 8px; }
 </style>
 {% endblock %}
 
@@ -969,6 +997,31 @@
                 </tbody>
             </table>
         </div>
+
+        {% if total_pages > 1 %}
+        {# Los enlaces conservan los filtros y el orden actuales (request.args), sin page ni export. #}
+        {% set args_pag = request.args.to_dict() %}
+        {% set _ = args_pag.pop('page', None) %}
+        {% set _ = args_pag.pop('export', None) %}
+        <div class="pagination">
+            <a href="{{ url_for('inventario.movimientos', page=1, **args_pag) }}" class="btn {% if page == 1 %}disabled{% endif %}">«</a>
+            <a href="{{ url_for('inventario.movimientos', page=page-1 if page>1 else 1, **args_pag) }}" class="btn {% if page == 1 %}disabled{% endif %}">‹</a>
+            {% for p in range(1, total_pages + 1) %}
+                {% if p == page %}
+                    <span class="btn active">{{ p }}</span>
+                {% elif p <= 3 or p > total_pages - 3 or (p >= page - 2 and p <= page + 2) %}
+                    <a href="{{ url_for('inventario.movimientos', page=p, **args_pag) }}" class="btn">{{ p }}</a>
+                {% elif p == 4 and page > 5 %}
+                    <span class="info">…</span>
+                {% elif p == total_pages - 3 and page < total_pages - 4 %}
+                    <span class="info">…</span>
+                {% endif %}
+            {% endfor %}
+            <a href="{{ url_for('inventario.movimientos', page=page+1 if page<total_pages else total_pages, **args_pag) }}" class="btn {% if page == total_pages %}disabled{% endif %}">›</a>
+            <a href="{{ url_for('inventario.movimientos', page=total_pages, **args_pag) }}" class="btn {% if page == total_pages %}disabled{% endif %}">»</a>
+            <span class="info">Página {{ page }} de {{ total_pages }}</span>
+        </div>
+        {% endif %}
 
         <div style="margin-top:12px; font-family:'Inter',sans-serif; font-size:12.5px; color:#8e8e93; text-align:right;">
             Mostrando <span class="num-mont">{{ movimientos|length }}</span> movimiento{{ 's' if movimientos|length != 1 else '' }}

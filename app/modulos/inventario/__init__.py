@@ -1634,19 +1634,25 @@ def movimientos():
         joinedload(Movimiento.orden).joinedload(Order.client)
     )
 
+    def _calcular_m2(lista):
+        for m in lista:
+            if m.producto and m.producto.es_material_impresion and m.producto.ancho_rollo and m.producto.ancho_rollo > 0:
+                m.cantidad_metros_m2 = (m.cantidad_metros or 0) * m.producto.ancho_rollo
+            else:
+                m.cantidad_metros_m2 = None
+
+    if export:
+        # La exportación incluye todos los movimientos que cumplen los filtros,
+        # no solo los de la página que se está viendo.
+        todos = query.all()
+        _calcular_m2(todos)
+        return exportar_movimientos_excel(todos)
+
     paginated = query.paginate(page=page, per_page=per_page, error_out=False)
     movimientos = paginated.items
     total_movimientos = paginated.total
     total_pages = paginated.pages
-
-    for m in movimientos:
-        if m.producto and m.producto.es_material_impresion and m.producto.ancho_rollo and m.producto.ancho_rollo > 0:
-            m.cantidad_metros_m2 = (m.cantidad_metros or 0) * m.producto.ancho_rollo
-        else:
-            m.cantidad_metros_m2 = None
-
-    if export:
-        return exportar_movimientos_excel(movimientos)
+    _calcular_m2(movimientos)
 
     chart_data = generar_datos_graficos_movimientos(movimientos)
 
