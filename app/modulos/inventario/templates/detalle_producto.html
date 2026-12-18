@@ -795,6 +795,7 @@
                 Administrador
             </span>
             <form method="POST" action="{{ url_for('inventario.borrar_historial', producto_id=producto.id) }}" style="display:inline;" onsubmit="return confirm('¿Eliminar todo el historial de movimientos?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="btn btn-sm btn-danger">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="3 6 5 6 21 6"></polyline>
@@ -804,6 +805,7 @@
                 </button>
             </form>
             <form method="POST" action="{{ url_for('inventario.resetear_comprometido', producto_id=producto.id) }}" style="display:inline;" onsubmit="return confirm('¿Resetear stock comprometido a 0?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="btn btn-sm btn-admin">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="1 4 1 10 7 10"></polyline>
@@ -955,6 +957,7 @@
         </div>
         <div class="modal-body">
             <form method="POST" action="{{ url_for('inventario.comprar') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="producto_id" value="{{ producto.id }}" />
                 <div class="form-group">
                     <label>Cantidad (unidades)</label>
@@ -1021,6 +1024,7 @@
                 </div>
             </div>
             <form method="POST" action="{{ url_for('inventario.ajustar') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="producto_id" value="{{ producto.id }}" />
                 <input type="hidden" name="tipo_ajuste" value="correccion" />
 

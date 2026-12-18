@@ -2,6 +2,8 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script src="{{ url_for('static', filename='js/csrf.js') }}"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}{{ empresa_nombre }}{% endblock %}</title>
     <!-- Fuentes locales (app/static/fonts) — Inter única · Montserrat solo valores técnicos · Playfair solo PDF -->
@@ -698,7 +700,7 @@
                         <span>Cerrar sesión</span>
                     </a>
                     <form id="logout-form" action="{{ url_for('auth.logout') }}" method="POST" style="display:none;">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     </form>
                 {% else %}
                     <a href="{{ url_for('auth.login') }}" class="nav-item nav-link">

@@ -1,6 +1,7 @@
 {% set valor_nombre = valores_form.get('empresa_nombre', empresa_nombre) %}
 {% set valor_subtitulo = valores_form.get('empresa_subtitulo', empresa_subtitulo) %}
 <form method="POST" action="{{ url_for('configuracion.guardar_configuracion') }}" class="cfg-general-form" id="generalForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="origen" value="general">
     <fieldset class="cfg-fieldset" {% if not puede_editar %}disabled{% endif %}>
         <section class="cfg-card">

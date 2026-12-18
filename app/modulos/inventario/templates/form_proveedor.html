@@ -160,6 +160,7 @@
                 {{ 'Editar proveedor' if proveedor else 'Nuevo proveedor' }}
             </h4>
             <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="inv-form-group">
                     <label>Nombre *</label>
                     <input type="text" name="nombre" value="{{ proveedor.nombre if proveedor else '' }}" required placeholder="Ej. Suministros XYZ">

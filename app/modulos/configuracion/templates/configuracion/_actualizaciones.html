@@ -114,6 +114,7 @@
 
                 <form method="POST" action="{{ url_for('configuracion.aplicar_actualizacion') }}"
                       data-confirm="¿Seguro que quieres actualizar ahora a {{ actualizaciones.etiqueta_canal }}? El servicio se reiniciará al terminar.">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="cfg-btn cfg-btn-primary">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                         {% if actualizaciones.cambio_de_rama %}Cambiar a {{ actualizaciones.etiqueta_canal }}{% else %}Actualizar a {{ actualizaciones.etiqueta_canal }}{% endif %}
@@ -138,6 +139,7 @@
 
 <!-- Canal de actualizaciones -->
 <form method="POST" action="{{ url_for('configuracion.guardar_canal_actualizacion') }}" class="cfg-updates-channel">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <section class="cfg-card">
         <div class="cfg-card-head">
             <div class="cfg-card-icon">

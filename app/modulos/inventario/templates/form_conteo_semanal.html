@@ -406,6 +406,7 @@
             <form method="POST"
                   id="formConteo"
                   action="{{ url_for('inventario.editar_conteo', conteo_id=conteo.id) if conteo else url_for('inventario.nuevo_conteo') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                 <!-- Producto -->
                 <div class="fcs-form-group">

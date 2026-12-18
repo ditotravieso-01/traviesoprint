@@ -24,6 +24,11 @@ class Config:
     REMEMBER_COOKIE_SAMESITE = 'Lax'
     REMEMBER_COOKIE_SECURE = SESSION_COOKIE_SECURE
 
+    # ===== CSRF (Flask-WTF) =====
+    # El token vale mientras dure la sesión: hay pantallas (workflow, dashboard)
+    # que se quedan abiertas horas y con el límite por defecto (1 h) fallarían.
+    WTF_CSRF_TIME_LIMIT = None
+
     VERSION = 'v1.0 - TraviesoPrint'
 
     # ===== LDAP / Active Directory =====

@@ -54,6 +54,7 @@
 </div>
 
 <form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="btn-group">
         <a href="{{ url_for('setup.paso2') }}" class="btn btn-outline">
             <i class="fas fa-arrow-left"></i> Atrás

@@ -324,6 +324,7 @@
 
             <!-- FORM -->
             <form method="POST" enctype="multipart/form-data" id="importForm" novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="inv-drop-zone" id="dropZone">
                     <input type="file" name="archivo" id="archivoInput" accept=".xlsx,.xls">
                     <div class="inv-drop-icon">

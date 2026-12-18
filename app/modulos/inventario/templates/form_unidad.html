@@ -195,6 +195,7 @@
                 {{ 'Editar unidad' if unidad else 'Nueva unidad' }}
             </h4>
             <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="inv-form-group">
                     <label>Nombre *</label>
                     <input type="text" name="nombre" value="{{ unidad.nombre if unidad else '' }}" required placeholder="Ej. Kilogramo, Litro, Unidad, Metro...">

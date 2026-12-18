@@ -328,6 +328,7 @@
                 {{ 'Editar categoría' if categoria else 'Nueva categoría' }}
             </h4>
             <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="inv-form-group">
                     <label>Nombre *</label>
                     <input type="text" name="nombre" value="{{ categoria.nombre if categoria else '' }}" required placeholder="Ej. Rollos, Tintas, Mobiliario...">

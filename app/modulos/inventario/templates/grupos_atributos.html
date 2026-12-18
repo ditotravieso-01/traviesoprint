@@ -415,6 +415,7 @@
                                     </svg>
                                 </a>
                                 <form method="POST" action="{{ url_for('inventario.eliminar_grupo', grupo_id=g.id) }}" style="display:inline;" onsubmit="return confirm('¿Eliminar este grupo?\n\nSe eliminarán también todos sus atributos.');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <button type="submit" class="inv-icon-btn danger" title="Eliminar grupo">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                             <polyline points="3 6 5 6 21 6"></polyline>

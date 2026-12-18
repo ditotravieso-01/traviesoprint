@@ -108,6 +108,7 @@
     {% endwith %}
 
     <form method="POST" action="{{ url_for('auth.update_profile') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <!-- Campo: Nombre de usuario -->
         <div class="form-group">
             <label for="username">Nombre de usuario</label>

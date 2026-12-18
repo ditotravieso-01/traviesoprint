@@ -1,6 +1,7 @@
 {% set color_primario_raw = valores_form.get('color_primario', color_primario) %}
 {% set color_secundario_raw = valores_form.get('color_secundario', color_secundario) %}
 <form method="POST" enctype="multipart/form-data" class="cfg-form-layout" id="aparienciaForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="origen" value="apariencia">
     <fieldset class="cfg-fieldset" {% if not puede_editar %}disabled{% endif %}>
         <div class="cfg-form-main">

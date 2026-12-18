@@ -1411,6 +1411,7 @@
     </div>
 
     <form method="POST" action="{{ url_for('ordenes.create_order') if not edit else url_for('ordenes.edit_order', order_id=order.id) }}" enctype="multipart/form-data" id="orderForm" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <!-- SECCIÓN 1: DATOS GENERALES -->
         <div class="form-section">

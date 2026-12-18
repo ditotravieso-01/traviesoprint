@@ -114,11 +114,13 @@
                                 <form method="POST" action="{{ url_for('empleados.admin_empleado_desmarcar', empleado_id=e.id) }}"
                                       onsubmit="return confirm('¿Desmarcar a {{ e.user.username }} como empleado? El histórico se conserva.');"
                                       style="display:inline;">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <button type="submit" class="btn-mini warn">Desmarcar</button>
                                 </form>
                             {% else %}
                                 <form method="POST" action="{{ url_for('empleados.admin_empleado_reactivar', empleado_id=e.id) }}"
                                       style="display:inline;">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <button type="submit" class="btn-mini ok">Reactivar</button>
                                 </form>
                             {% endif %}
@@ -126,6 +128,7 @@
                                 <form method="POST" action="{{ url_for('empleados.admin_empleado_eliminar', empleado_id=e.id) }}"
                                       onsubmit="return confirm('¿Eliminar definitivamente el registro de empleado de {{ e.user.username }}? El usuario seguirá existiendo.');"
                                       style="display:inline;">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <button type="submit" class="btn-mini danger">Eliminar</button>
                                 </form>
                             {% endif %}
@@ -134,6 +137,7 @@
                             <summary>Editar tarifas / datos</summary>
                             <form method="POST" action="{{ url_for('empleados.admin_empleado_tarifas', empleado_id=e.id) }}"
                                   class="tarifa-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <div>
                                     <label>Tarifa normal ($/h)</label>
                                     <input type="number" step="0.01" name="tarifa_normal" value="{{ e.tarifa_normal or 1.00 }}">

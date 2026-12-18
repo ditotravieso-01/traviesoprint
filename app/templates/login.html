@@ -2,6 +2,8 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script src="{{ url_for('static', filename='js/csrf.js') }}"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ empresa_nombre | default('TraviesoPrint') }} - Iniciar sesión</title>
     <link rel="icon" href="{{ url_for('static', filename=favicon_url if favicon_url else 'img/favicon_default.ico') }}">
@@ -277,6 +279,7 @@
                 </div>
 
                 <form method="POST" action="{{ url_for('auth.login') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="form-group">
                         <label for="username">Usuario</label>
                         <input type="text" id="username" name="username" placeholder="Ingresa tu usuario" required autofocus autocomplete="username">

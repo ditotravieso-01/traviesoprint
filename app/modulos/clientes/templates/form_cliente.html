@@ -789,6 +789,7 @@
          FORMULARIO DEL CLIENTE
          ============================================================ -->
     <form method="POST" id="clienteForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <!-- ===== DATOS PERSONALES ===== -->
         <div class="cli-form-card">
@@ -999,6 +1000,7 @@
                           data-confirm-ok="Sí, eliminar"
                           data-confirm-variant="warning"
                           style="display:inline;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="cli-form-btn cli-form-btn-sm cli-form-btn-danger" title="Eliminar">
                             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                                 <polyline points="3 6 5 6 21 6"></polyline>
@@ -1067,6 +1069,7 @@
                       data-confirm-ok="Sí, eliminar cliente"
                       data-confirm-variant="danger"
                       style="display:inline;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="cli-form-btn cli-form-btn-danger">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                             <polyline points="3 6 5 6 21 6"></polyline>
@@ -1102,6 +1105,7 @@
 
         <form method="POST" action="{{ url_for('clientes.crear_favorito', cliente_id=cliente.id) }}"
               enctype="multipart/form-data" id="favForm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="fav_id" id="favId" value="">
 
             <div class="cli-form-group" style="margin-bottom: 14px;">

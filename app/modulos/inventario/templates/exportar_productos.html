@@ -382,6 +382,7 @@
             </p>
 
             <form method="POST" action="{{ url_for('inventario.exportar_productos') }}" id="exportForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <!-- Categoría -->
                 <div class="inv-form-group">
                     <label>Categoría a exportar</label>

@@ -1607,6 +1607,7 @@
                                         data-confirm-message="¿Eliminar permanentemente la orden {{ order.order_num|e }}?&#10;&#10;Esta acción no se puede deshacer."
                                         data-confirm-ok="Sí, eliminar"
                                         style="display:inline;">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         <button type="submit" class="btn btn-danger btn-sm" title="Eliminar">
                                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                                 <polyline points="3 6 5 6 21 6"></polyline>
@@ -1779,6 +1780,7 @@
                             data-confirm-message="¿Eliminar permanentemente la orden {{ order.order_num|e }}?&#10;&#10;Esta acción no se puede deshacer."
                             data-confirm-ok="Sí, eliminar"
                             style="display:inline;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-danger" title="Eliminar orden">
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <polyline points="3 6 5 6 21 6"></polyline>
@@ -1817,6 +1819,7 @@
                 Marcar entrada al sistema
             </h2>
             <form method="POST" id="formEntrada">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="form-group">
                     <label>Número de orden de Odoo *</label>
                     <input type="text" id="odoo_order_num" name="odoo_order_num" placeholder="Ej. S03055" required>

@@ -1347,6 +1347,7 @@
                               data-confirm-message="¿Eliminar el cliente &quot;{{ c.nombre }}&quot; permanentemente?&#10;&#10;Esta acción no se puede deshacer."
                               data-confirm-ok="Sí, eliminar"
                               style="display:inline; flex:1;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-danger" style="width:100%; justify-content:center;">
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <polyline points="3 6 5 6 21 6"></polyline>
@@ -1435,6 +1436,7 @@
                                           data-confirm-message="¿Eliminar el cliente &quot;{{ c.nombre }}&quot; permanentemente?&#10;&#10;Esta acción no se puede deshacer."
                                           data-confirm-ok="Sí, eliminar"
                                           style="display:inline;">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         <button type="submit" class="btn btn-danger btn-sm" title="Eliminar">
                                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                                 <polyline points="3 6 5 6 21 6"></polyline>

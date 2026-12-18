@@ -432,6 +432,7 @@
                                     </svg>
                                 </a>
                                 <form method="POST" action="{{ url_for('inventario.eliminar_categoria', categoria_id=cat.id) }}" style="display:inline;" onsubmit="return confirm('¿Eliminar esta categoría?\n\nLas subcategorías quedarán huérfanas bajo el padre de esta.');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <button type="submit" class="inv-icon-btn danger" title="Eliminar categoría">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                             <polyline points="3 6 5 6 21 6"></polyline>

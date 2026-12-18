@@ -279,6 +279,7 @@
                 {{ 'Editar atributo' if atributo else 'Nuevo atributo' }} · {{ grupo.nombre }}
             </h4>
             <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="inv-form-group">
                     <label>Nombre (clave) *</label>
                     <input type="text" name="nombre" value="{{ atributo.nombre if atributo else '' }}" required placeholder="Ej. ancho, color, serie">

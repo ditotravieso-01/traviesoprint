@@ -81,6 +81,7 @@
                 {% if puede_editar and not selected_role.es_sistema %}
                 <form method="POST" action="{{ url_for('configuracion.eliminar_rol', rol_id=selected_role.id) }}"
                       data-confirm="¿Eliminar el rol «{{ selected_role.etiqueta }}»? También se eliminarán sus permisos asignados.">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="cfg-btn cfg-btn-danger cfg-btn-sm" {% if usuarios_por_rol[selected_role.nombre] > 0 %}disabled title="Tiene usuarios asignados"{% endif %}>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                         Eliminar
@@ -98,6 +99,7 @@
         {% endif %}
 
         <form method="POST" action="{{ url_for('configuracion.guardar_permisos_rol', rol_id=selected_role.id) }}" id="permisosForm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="cfg-perms-toolbar">
                 <div class="cfg-perms-summary">
                     <span class="cfg-perms-count"><strong data-perms-count>{{ selected_perms|length }}</strong> permisos activos</span>

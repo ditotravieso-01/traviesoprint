@@ -20,12 +20,17 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from flask import Flask, redirect, url_for, request, session, flash, jsonify
+from markupsafe import escape
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, current_user
+from flask_wtf.csrf import CSRFProtect, CSRFError
 from .config import Config
 
 db = SQLAlchemy()
 login_manager = LoginManager()
+# Protección CSRF global: todo POST/PUT/PATCH/DELETE necesita el token
+# (campo csrf_token en formularios o cabecera X-CSRFToken en fetch/XHR).
+csrf = CSRFProtect()
 login_manager.login_view = 'auth.login'
 login_manager.login_message = 'Por favor, inicia sesión para acceder.'
 login_manager.login_message_category = 'warning'
@@ -50,6 +55,29 @@ def create_app():
 
     db.init_app(app)
     login_manager.init_app(app)
+    csrf.init_app(app)
+
+    @app.errorhandler(CSRFError)
+    def handle_csrf_error(e):
+        mensaje = ('La sesión de seguridad del formulario ha caducado o no es válida. '
+                   'Recarga la página e inténtalo de nuevo.')
+        acepta_json = (
+            request.is_json
+            or request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+            or request.headers.get('X-CSRFToken') is not None
+            or request.accept_mimetypes['application/json'] > request.accept_mimetypes['text/html']
+        )
+        if acepta_json:
+            return jsonify({'ok': False, 'success': False, 'error': mensaje}), 400
+        volver = request.referrer or url_for('home.index')
+        return (
+            '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">'
+            '<title>Solicitud no válida</title></head>'
+            '<body style="font-family:sans-serif;max-width:560px;margin:80px auto;padding:0 20px">'
+            f'<h1>Solicitud no válida</h1><p>{mensaje}</p>'
+            f'<p><a href="{escape(volver)}">Volver</a></p></body></html>',
+            400,
+        )
 
     # Registrar comandos CLI personalizados
     from app.cli import sync_odoo_command, sync_odoo_orders_command

@@ -483,6 +483,7 @@
             </h4>
 
             <form method="POST" id="productoForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <!-- Nombre + Categoría -->
                 <div class="inv-form-grid-2">
                     <div class="inv-form-group">

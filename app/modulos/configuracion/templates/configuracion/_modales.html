@@ -46,6 +46,7 @@
 {% set crear_errs = crear_state.errores if crear_state else {} %}
 <dialog class="cfg-modal" id="modalCrearRol" aria-labelledby="modalCrearRolTitle" aria-describedby="modalCrearRolDesc" {% if crear_state %}data-auto-open{% endif %}>
     <form method="POST" action="{{ url_for('configuracion.crear_rol') }}" class="cfg-modal-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="cfg-modal-head">
             <div>
                 <h3 id="modalCrearRolTitle">Nuevo rol</h3>
@@ -120,6 +121,7 @@
 <dialog class="cfg-modal" id="modalEditarRol" aria-labelledby="modalEditarRolTitle" aria-describedby="modalEditarRolDesc" {% if editar_state %}data-auto-open{% endif %}>
     <form method="POST" action="{{ url_for('configuracion.editar_rol', rol_id=selected_role.id) }}" class="cfg-modal-form" id="editarRolForm"
           data-action-template="{{ url_for('configuracion.editar_rol', rol_id=0) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="cfg-modal-head">
             <div>
                 <h3 id="modalEditarRolTitle">Editar rol</h3>
