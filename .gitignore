@@ -57,3 +57,6 @@ app/static/uploads/favoritos/_blobs/*
 # Órdenes: ignorar todo menos el .gitkeep
 app/static/uploads/ordenes/*
 !app/static/uploads/ordenes/.gitkeep
+
+# Pruebas automáticas
+.pytest_cache/

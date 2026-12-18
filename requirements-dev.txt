@@ -1,0 +1,4 @@
+# Dependencias solo para desarrollo y pruebas (no se instalan en producción).
+# Instalar con: venv/bin/pip install -r requirements-dev.txt
+-r requirements.txt
+pytest==9.2.0

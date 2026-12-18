@@ -72,9 +72,16 @@ login_manager.login_view = 'auth.login'
 login_manager.login_message = 'Por favor, inicia sesión para acceder.'
 login_manager.login_message_category = 'warning'
 
-def create_app():
+def create_app(config_overrides=None):
+    """Crea la aplicación.
+
+    `config_overrides` (dict opcional) se aplica encima de Config; lo usan las
+    pruebas automáticas (BD temporal, CSRF desactivado). En producción no se pasa.
+    """
     app = Flask(__name__)
     app.config.from_object(Config)
+    if config_overrides:
+        app.config.update(config_overrides)
 
     if not app.config.get('SECRET_KEY'):
         if app.config.get('DEBUG'):
