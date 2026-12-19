@@ -60,6 +60,10 @@ def _normalizar_tipo_proyecto(valor):
     return TIPO_PROYECTO_DEFAULT
 
 
+# Columnas en las que el material de la orden ya debe estar descontado del stock.
+COLUMNAS_CON_CONSUMO = ('impreso-corte', 'produccion', 'listo', 'entregados')
+
+
 def _ruta_para_tipo(tipo_proyecto):
     """Devuelve la lista de columnas para un tipo de proyecto."""
     return RUTAS_POR_TIPO.get(
@@ -426,17 +430,18 @@ def mover_ajax(order_id):
 
         columna_anterior = order.column
         
-        # Detectar si es movimiento hacia atrás
-        ruta = _ruta_para_tipo(tipo_proyecto)
-        es_hacia_atras = False
-        if nueva_columna in ruta and columna_anterior in ruta:
-            es_hacia_atras = ruta.index(nueva_columna) < ruta.index(columna_anterior)
-        
-        # ¿El material ya fue consumido? (columnas donde ya pasó el consumo)
-        ya_consumido = columna_anterior in ['impreso-corte', 'produccion', 'listo', 'entregados']
-        
-        # Si estaba consumido y se mueve atrás → REponer
-        if ya_consumido and es_hacia_atras:
+        # ===== Stock según la columna de destino =====
+        # - Destino con consumo: se descuenta lo que falte (lo ya descontado se salta).
+        # - Destino anterior a la impresión: se devuelve lo descontado.
+        # Al depender solo del destino, da igual retroceder, saltar columnas o
+        # haber añadido líneas después de imprimir.
+        if nueva_columna in COLUMNAS_CON_CONSUMO:
+            from app.modulos.ordenes import consumir_materiales
+            success, msg = consumir_materiales(order.id)
+            if not success:
+                db.session.rollback()
+                return jsonify({'error': f'Error al consumir materiales: {msg}'}), 400
+        elif any((item.cantidad_real or 0) > 0 for item in order.productos_asignados):
             success, msg = reponer_materiales(order.id)
             if not success:
                 return jsonify({'error': f'Error al reponer materiales: {msg}'}), 400
@@ -445,14 +450,7 @@ def mover_ajax(order_id):
                 'usuario': current_user.username,
                 'fecha': datetime.now().isoformat()
             })
-        
-        # Si avanza a impreso-corte y NO estaba consumido → Consumir
-        if nueva_columna == 'impreso-corte' and not ya_consumido and order.entrada_ok:
-            from app.modulos.ordenes import consumir_materiales
-            success, msg = consumir_materiales(order.id)
-            if not success:
-                return jsonify({'error': f'Error al consumir materiales: {msg}'}), 400
-        
+
         # ===== Auto-marcar líneas como listas al llegar a listo/entregados =====
         if nueva_columna in ('listo', 'entregados'):
             from app.models import ArchivoAdjunto

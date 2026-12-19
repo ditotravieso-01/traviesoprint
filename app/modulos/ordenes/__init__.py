@@ -418,11 +418,18 @@ def guardar_archivo(orden_id, archivo):
 # CONSUMIR MATERIALES  ← FIX: rama hoja
 # ============================================================
 def consumir_materiales(orden_id):
+    """Descuenta del stock los materiales de la orden que aún no se han consumido.
+
+    Las líneas con `cantidad_real` > 0 ya se descontaron y se saltan, así que
+    se puede llamar varias veces sin descontar dos veces. Hace commit solo si
+    hay stock para todas; si falla devuelve (False, motivo) sin guardar nada.
+    """
     order = Order.query.get(orden_id)
     if not order: return False, "Orden no encontrada"
     op_items = OrdenProducto.query.filter_by(orden_id=orden_id).all()
     if not op_items: return True, "No hay materiales asociados a esta orden"
     for item in op_items:
+        if (item.cantidad_real or 0) > 0: continue  # ya descontado
         producto = Producto.query.get(item.producto_id)
         if not producto: continue
         producto.stock = producto.stock or 0.0
@@ -775,6 +782,55 @@ def _liberar_reserva(producto, cantidad_metros):
         producto.stock_comprometido = max(0, (producto.stock_comprometido or 0) - unidades_a_liberar)
 
 # ============================================================
+# RETIRAR EL MATERIAL DE UNA LÍNEA (al editarla o eliminarla)
+# ============================================================
+def _item_de_linea(order, archivo):
+    """Material (OrdenProducto) que corresponde a una línea de la orden.
+
+    No hay enlace directo entre ambos: si la orden tiene varias líneas del mismo
+    producto, se elige la de consumo más parecido al guardado en la línea.
+    """
+    items = (OrdenProducto.query
+             .filter_by(orden_id=order.id, producto_id=archivo.producto_id)
+             .order_by(OrdenProducto.id).all())
+    if not items: return None
+    params = archivo.get_parametros_etiqueta() or {}
+    consumo = params.get('hojas_necesarias') or params.get('consumo_lineal')
+    if not consumo: return items[0]
+    return min(items, key=lambda op: (round(abs((op.cantidad_estimada or 0) - float(consumo)), 3), op.id))
+
+def _retirar_material_de_linea(order, archivo):
+    """Quita el material de una línea que se edita o elimina.
+
+    - Si solo estaba reservado, libera la reserva.
+    - Si ya se había consumido, lo devuelve al stock (movimiento 'reposicion').
+      La reserva no se toca: se liberó al consumir.
+    """
+    if not archivo.producto_id or not archivo.cantidad: return
+    producto = Producto.query.get(archivo.producto_id)
+    if not producto: return
+    op = _item_de_linea(order, archivo)
+    if not op:
+        _liberar_reserva(producto, archivo.cantidad)
+        return
+    unidades = op.cantidad_real or 0
+    if unidades > 0:
+        es_rollo = (getattr(producto, 'formato', None) != 'hoja'
+                    and producto.largo_rollo and producto.largo_rollo > 0)
+        metros = (op.cantidad_estimada or 0.0) if es_rollo else 0.0
+        producto.stock = (producto.stock or 0.0) + unidades
+        producto.stock_metros = (producto.stock_metros or 0.0) + metros
+        db.session.add(Movimiento(
+            producto_id=producto.id, tipo='reposicion',
+            cantidad=unidades, cantidad_metros=metros,
+            comentario=f'Reposición por línea editada o eliminada en orden {order.order_num or "sin número"}',
+            orden_id=order.id, usuario_id=current_user.id
+        ))
+    else:
+        _liberar_reserva(producto, op.cantidad_estimada)
+    db.session.delete(op)
+
+# ============================================================
 # ACTUALIZAR FAV_ID
 # ============================================================
 def _actualizar_fav_id_en_archivo(archivo, fav_id):
@@ -1051,14 +1107,7 @@ def edit_order(order_id):
         for archivo_id in ids_a_eliminar:
             archivo = ArchivoAdjunto.query.get(int(archivo_id))
             if archivo and archivo.orden_id == order.id:
-                if archivo.producto_id and archivo.cantidad:
-                    op = OrdenProducto.query.filter_by(orden_id=order.id, producto_id=archivo.producto_id).first()
-                    producto = Producto.query.get(archivo.producto_id)
-                    if op:
-                        _liberar_reserva(producto, op.cantidad_estimada)
-                        db.session.delete(op)
-                    elif producto:
-                        _liberar_reserva(producto, archivo.cantidad)
+                _retirar_material_de_linea(order, archivo)
                 db.session.delete(archivo)
         override_etiq_idx = 0
         override_cartel_idx = 0
@@ -1103,7 +1152,6 @@ def edit_order(order_id):
                 auto_girar_nuevo = '1' in request.form.getlist(f'auto_girar_etiqueta_edit_{archivo_id}')
                 centrar_nuevo = '1' in request.form.getlist(f'centrar_etiqueta_edit_{archivo_id}')
                 override_etiq_idx += 1
-                producto_anterior = archivo.producto
                 producto_anterior_id = archivo.producto_id
                 precio_anterior = params.get('precio', 10.0) if params else 10.0
                 cambio_significativo = (
@@ -1118,13 +1166,7 @@ def edit_order(order_id):
                     centrar_nuevo != params.get('centrar', True)
                 )
                 if cambio_significativo:
-                    if producto_anterior and archivo.cantidad:
-                        op_anterior = OrdenProducto.query.filter_by(orden_id=order.id, producto_id=producto_anterior_id).first()
-                        if op_anterior:
-                            _liberar_reserva(producto_anterior, op_anterior.cantidad_estimada)
-                            db.session.delete(op_anterior)
-                        else:
-                            _liberar_reserva(producto_anterior, archivo.cantidad)
+                    _retirar_material_de_linea(order, archivo)
                     if not producto_nuevo:
                         db.session.delete(archivo)
                         continue
@@ -1168,7 +1210,6 @@ def edit_order(order_id):
                     try: p_mer = float(precio_merma_cartel_edit_list[override_cartel_idx].replace(',', '.'))
                     except (ValueError, TypeError): pass
                 override_cartel_idx += 1
-                producto_anterior = archivo.producto
                 producto_anterior_id = archivo.producto_id
                 precio_imp_ant = params.get('precio_impresion_m2', 10.0) if params else 10.0
                 precio_mer_ant = params.get('precio_merma_m2', 5.0) if params else 5.0
@@ -1179,13 +1220,7 @@ def edit_order(order_id):
                     (p_mer is not None and p_mer != precio_mer_ant)
                 )
                 if cambio_significativo:
-                    if producto_anterior and archivo.cantidad:
-                        op_anterior = OrdenProducto.query.filter_by(orden_id=order.id, producto_id=producto_anterior_id).first()
-                        if op_anterior:
-                            _liberar_reserva(producto_anterior, op_anterior.cantidad_estimada)
-                            db.session.delete(op_anterior)
-                        else:
-                            _liberar_reserva(producto_anterior, archivo.cantidad)
+                    _retirar_material_de_linea(order, archivo)
                     if not producto_nuevo:
                         db.session.delete(archivo)
                         continue
@@ -1386,6 +1421,13 @@ def edit_order(order_id):
             notificar_usuarios(usuarios_ids, mensaje, 'orden_editada', order.id, enlace)
         order.set_usuarios_notificados(usuarios_ids)
         db.session.commit()
+        # Si la orden ya pasó por impresión, lo añadido o cambiado se descuenta ahora.
+        from app.modulos.workflow import COLUMNAS_CON_CONSUMO
+        if order.entrada_ok and order.column in COLUMNAS_CON_CONSUMO:
+            ok, motivo = consumir_materiales(order.id)
+            if not ok:
+                db.session.rollback()
+                flash(f'La orden se guardó, pero el material nuevo no se descontó: {motivo}.', 'warning')
         flash('Orden actualizada correctamente.', 'success')
         return redirect(url_for('ordenes.edit_order', order_id=order.id))
     form_data = {
