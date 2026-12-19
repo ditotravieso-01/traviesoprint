@@ -58,3 +58,26 @@ def test_pagina_responde(app, admin_client, ruta):
         assert '/auth/login' not in r.headers['Location']
     else:
         assert r.status_code == 200, f'{ruta} -> {r.status_code} {r.headers.get("Location", "")}'
+
+
+# ------------------------------------------------------------------
+# Archivos estáticos: al sacar el CSS y el JS de las plantillas a static/
+# (etapa 2), cada página debe seguir encontrando todo lo que enlaza.
+# ------------------------------------------------------------------
+import os
+import re
+
+_STATIC_RE = re.compile(r'(?:href|src)="(/static/[^"?#]+)')
+
+
+@pytest.mark.parametrize('ruta', [r for r in _rutas_get() if r not in REDIRIGEN and r not in FALLOS_CONOCIDOS])
+def test_pagina_encuentra_sus_archivos_estaticos(app, admin_client, ruta):
+    r = admin_client.get(ruta)
+    if not r.mimetype == 'text/html':
+        return  # descargas (Excel, PDF...): no son páginas
+    html = r.get_data(as_text=True)
+    carpeta = os.path.join(app.root_path, 'static')
+    faltan = sorted({u for u in _STATIC_RE.findall(html)
+                     if not u.startswith('/static/uploads/')
+                     and not os.path.isfile(os.path.join(carpeta, u[len('/static/'):]))})
+    assert not faltan, f'{ruta} enlaza archivos que no existen: {faltan}'
