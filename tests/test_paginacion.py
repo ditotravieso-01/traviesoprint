@@ -90,8 +90,8 @@ def test_todos_productos_conserva_tamano_de_pagina(app, admin_client):
 
 def _chart_data(html):
     import json
-    m = re.search(r'const chartData = (\{.*?\});\n', html, re.S)
-    assert m, 'no se encontró chartData en la página'
+    m = re.search(r'<script type="application/json" id="datos-movimientos">(.*?)</script>', html, re.S)
+    assert m, 'no se encontraron los datos de los gráficos en la página'
     return json.loads(m.group(1))
 
 
