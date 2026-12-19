@@ -799,12 +799,24 @@ def _item_de_linea(order, archivo):
     if not consumo: return items[0]
     return min(items, key=lambda op: (round(abs((op.cantidad_estimada or 0) - float(consumo)), 3), op.id))
 
+def _devolver_consumo(op, producto):
+    """Devuelve al stock lo que un material ya había consumido. Devuelve (unidades, metros).
+
+    La reserva no se toca: se liberó al consumir.
+    """
+    unidades = op.cantidad_real or 0.0
+    es_rollo = (getattr(producto, 'formato', None) != 'hoja'
+                and producto.largo_rollo and producto.largo_rollo > 0)
+    metros = (op.cantidad_estimada or 0.0) if es_rollo else 0.0
+    producto.stock = (producto.stock or 0.0) + unidades
+    producto.stock_metros = (producto.stock_metros or 0.0) + metros
+    return unidades, metros
+
 def _retirar_material_de_linea(order, archivo):
     """Quita el material de una línea que se edita o elimina.
 
     - Si solo estaba reservado, libera la reserva.
     - Si ya se había consumido, lo devuelve al stock (movimiento 'reposicion').
-      La reserva no se toca: se liberó al consumir.
     """
     if not archivo.producto_id or not archivo.cantidad: return
     producto = Producto.query.get(archivo.producto_id)
@@ -813,13 +825,8 @@ def _retirar_material_de_linea(order, archivo):
     if not op:
         _liberar_reserva(producto, archivo.cantidad)
         return
-    unidades = op.cantidad_real or 0
-    if unidades > 0:
-        es_rollo = (getattr(producto, 'formato', None) != 'hoja'
-                    and producto.largo_rollo and producto.largo_rollo > 0)
-        metros = (op.cantidad_estimada or 0.0) if es_rollo else 0.0
-        producto.stock = (producto.stock or 0.0) + unidades
-        producto.stock_metros = (producto.stock_metros or 0.0) + metros
+    if (op.cantidad_real or 0) > 0:
+        unidades, metros = _devolver_consumo(op, producto)
         db.session.add(Movimiento(
             producto_id=producto.id, tipo='reposicion',
             cantidad=unidades, cantidad_metros=metros,
@@ -1664,24 +1671,35 @@ def marcar_entrada(order_id):
     flash(f'Orden {odoo_order_num} marcada como entrada al sistema.', 'success')
     return redirect(url_for('ordenes.list_orders'))
 
+def eliminar_orden_y_material(order):
+    """Elimina la orden con sus líneas, movimientos y archivos, y deja el stock como si no existiera.
+
+    Lo ya consumido vuelve al stock y lo que solo estaba reservado se libera.
+    La usan la lista de órdenes y el tablero.
+    """
+    for op in OrdenProducto.query.filter_by(orden_id=order.id).all():
+        producto = Producto.query.get(op.producto_id)
+        if producto:
+            if (op.cantidad_real or 0) > 0:
+                _devolver_consumo(op, producto)
+            else:
+                _liberar_reserva(producto, op.cantidad_estimada)
+        db.session.delete(op)
+    Movimiento.query.filter_by(orden_id=order.id).delete()
+    upload_folder = current_app.config.get('UPLOAD_FOLDER', 'app/static/uploads')
+    rutas = [os.path.join(upload_folder, a.ruta) for a in order.archivos if a.ruta]
+    db.session.delete(order)  # las líneas se borran en cascada
+    db.session.commit()
+    # Los archivos, al final: si falla la BD no se pierden.
+    for ruta in rutas:
+        if os.path.exists(ruta): os.remove(ruta)
+
 @ordenes_bp.route('/eliminar/<int:order_id>', methods=['POST'])
 @login_required
 @permission_required('ordenes', 'edit')
 def delete_order(order_id):
     order = Order.query.get_or_404(order_id)
-    for op in OrdenProducto.query.filter_by(orden_id=order.id).all():
-        producto = Producto.query.get(op.producto_id)
-        if producto: _liberar_reserva(producto, op.cantidad_estimada)
-        db.session.delete(op)
-    Movimiento.query.filter_by(orden_id=order.id).delete()
-    for archivo in order.archivos:
-        if archivo.ruta:
-            upload_folder = current_app.config.get('UPLOAD_FOLDER', 'app/static/uploads')
-            ruta_absoluta = os.path.join(upload_folder, archivo.ruta)
-            if os.path.exists(ruta_absoluta): os.remove(ruta_absoluta)
-        db.session.delete(archivo)
-    db.session.delete(order)
-    db.session.commit()
+    eliminar_orden_y_material(order)
     flash('Orden eliminada permanentemente.', 'success')
     return redirect(url_for('ordenes.list_orders'))
 

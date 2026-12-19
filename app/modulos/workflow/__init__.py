@@ -591,8 +591,8 @@ def cambiar_tipo_proyecto(order_id):
 @permission_required_json('ordenes', 'edit')
 def eliminar_orden(order_id):
     order = Order.query.get_or_404(order_id)
-    db.session.delete(order)
-    db.session.commit()
+    from app.modulos.ordenes import eliminar_orden_y_material
+    eliminar_orden_y_material(order)
     return jsonify({'success': True})
 
 

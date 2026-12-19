@@ -144,3 +144,26 @@ def test_editar_antes_de_imprimir_solo_cambia_la_reserva(app, admin_client, orde
         segunda = db.session.query(ArchivoAdjunto).order_by(ArchivoAdjunto.id.desc()).first().id
     _editar(admin_client, orden, cliente, **{'eliminar_archivos[]': [str(segunda)]})
     _comprobar(app, producto_rollo, orden, False)
+
+
+@pytest.mark.parametrize('ruta', ['/ordenes/eliminar/{}', '/workflow/eliminar/{}'])
+@pytest.mark.parametrize('columna', [None, 'impreso-corte', 'entregados'])
+def test_eliminar_orden_deja_el_stock_como_antes(app, admin_client, orden, producto_rollo, ruta, columna):
+    """Desde la lista o el tablero: vuelve lo consumido y no se toca la reserva de otras órdenes."""
+    with app.app_context():
+        p = db.session.get(Producto, producto_rollo)
+        p.stock_comprometido_metros += 10          # reserva de otra orden
+        p.stock_comprometido += 0.2
+        db.session.commit()
+    if columna:
+        _mover(admin_client, orden, columna)
+    assert admin_client.post(ruta.format(orden)).status_code in (200, 302)
+    with app.app_context():
+        assert db.session.get(Order, orden) is None
+        for modelo in (OrdenProducto, ArchivoAdjunto, Movimiento):
+            assert db.session.query(modelo).filter_by(orden_id=orden).count() == 0
+        p = db.session.get(Producto, producto_rollo)
+        assert p.stock_metros == pytest.approx(100)
+        assert p.stock == pytest.approx(2)
+        assert p.stock_comprometido_metros == pytest.approx(10)
+        assert p.stock_comprometido == pytest.approx(0.2)
