@@ -552,3 +552,14 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 });
+
+// ============================================================
+// EVENTOS DE LOS CONTROLES (antes onclick/onchange en la plantilla)
+// ============================================================
+document.querySelectorAll('#unitToggle .unit-btn').forEach(b =>
+    b.addEventListener('click', () => cambiarUnidadMovimientos(b.dataset.unit)));
+document.querySelectorAll('.view-toggle .view-btn').forEach(b =>
+    b.addEventListener('click', () => cambiarVistaMovimientos(b.dataset.view)));
+document.getElementById('tipoEvolucion')?.addEventListener('change', () => cambiarTipoEvolucion());
+document.getElementById('tipoDistribucion')?.addEventListener('change', () => cambiarTipoDistribucion());
+document.getElementById('tipoTop')?.addEventListener('change', () => cambiarTipoTop());

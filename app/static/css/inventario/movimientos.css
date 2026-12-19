@@ -684,3 +684,26 @@
 .pagination .btn.active { background: #1c1c1e; color: white; border-color: #1c1c1e; }
 .pagination .btn.disabled { opacity: 0.3; pointer-events: none; }
 .pagination .info { font-family: 'Inter', sans-serif; font-size: 12.5px; color: #8e8e93; padding: 0 8px; }
+
+/* ============================================================
+   PIEZAS DE LA PLANTILLA (antes eran style="..." en el HTML)
+   Mismos valores; el prefijo .inventario-wrap les da prioridad
+   suficiente para seguir ganando a las reglas generales.
+   ============================================================ */
+.mov-titulo-pagina { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.inventario-wrap .mov-cabecera {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 12px; margin-bottom: 16px;
+}
+.inventario-wrap .mov-descripcion { color: #8e8e93; margin: 0; font-size: 13.5px; }
+.inventario-wrap .mov-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+.filters-bar .filter-group.mov-filtro-boton { justify-content: flex-end; }
+.inventario-wrap .mov-grafico-lienzo { position: relative; height: calc(100% - 40px); width: 100%; }
+.inventario-wrap .chart-container.mov-grafico-top { margin-bottom: 20px; }
+.inventario-wrap .mov-cliente { color: #555; font-size: 12.5px; display: inline-block; margin-left: 4px; }
+.inventario-wrap .mov-sin-cliente { color: #8e8e93; font-size: 12px; display: inline-block; margin-left: 4px; }
+.movimientos-table-wrap td.mov-vacio { text-align: center; color: #8e8e93; padding: 20px; }
+.inventario-wrap .mov-contador {
+    margin-top: 12px; font-family: 'Inter', sans-serif; font-size: 12.5px;
+    color: #8e8e93; text-align: right;
+}
