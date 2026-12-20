@@ -1,3 +1,5 @@
+{# Inventario · lista de ubicaciones del almacén
+   Estilos y funcionamiento en static/: css/inventario/ubicaciones.css #}
 {% extends "base.html" %}
 
 {% block title %}Ubicaciones · Inventario{% endblock %}
@@ -5,120 +7,7 @@
 {% block page_title %}📍 Ubicaciones{% endblock %}
 
 {% block extra_css %}
-<style>
-    .btn {
-        padding: 8px 18px;
-        border-radius: 30px;
-        border: none;
-        font-weight: 600;
-        font-size: 13px;
-        cursor: pointer;
-        transition: all 0.2s;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        background: #1c1c1e;
-        color: white;
-        font-family: 'Inter', sans-serif;
-        text-decoration: none;
-    }
-    .btn:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-    }
-    .btn-outline {
-        background: transparent;
-        border: 1px solid #d2d2d7;
-        color: #1c1c1e;
-    }
-    .btn-outline:hover {
-        border-color: #8e8e93;
-        background: #f5f5f5;
-        transform: none;
-        box-shadow: none;
-    }
-    .btn-warning {
-        background: #f59e0b;
-        color: white;
-    }
-    .btn-warning:hover {
-        background: #d97706;
-    }
-    .btn-danger {
-        background: #dc2626;
-        color: white;
-    }
-    .btn-danger:hover {
-        background: #b91c1c;
-    }
-    .btn-sm {
-        padding: 4px 12px;
-        font-size: 12px;
-    }
-    .btn-success {
-        background: #10b981;
-        color: white;
-    }
-    .btn-success:hover {
-        background: #059669;
-    }
-    .card {
-        background: rgba(255, 255, 255, 0.7);
-        backdrop-filter: blur(10px);
-        border-radius: 16px;
-        padding: 18px 20px;
-        border: 1px solid rgba(0, 0, 0, 0.04);
-        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.02);
-        margin-bottom: 16px;
-    }
-    .table-wrap {
-        overflow-x: auto;
-    }
-    table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 14px;
-        font-family: 'Inter', sans-serif;
-    }
-    th {
-        text-align: left;
-        padding: 8px 10px;
-        font-weight: 600;
-        color: #8e8e93;
-        border-bottom: 1px solid rgba(0, 0, 0, 0.04);
-        font-size: 12px;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
-    td {
-        padding: 8px 10px;
-        border-bottom: 1px solid rgba(0, 0, 0, 0.02);
-    }
-    .badge-info {
-        background: #e0e7ff;
-        color: #3b82f6;
-        padding: 2px 10px;
-        border-radius: 30px;
-        font-size: 12px;
-        font-weight: 600;
-        display: inline-block;
-    }
-    .empty-state {
-        text-align: center;
-        padding: 40px 20px;
-        color: #8e8e93;
-    }
-    .empty-state .empty-icon {
-        font-size: 48px;
-        opacity: 0.3;
-        margin-bottom: 12px;
-    }
-    .empty-state h4 {
-        font-family: 'Playfair Display', serif;
-        color: #1c1c1e;
-        margin-bottom: 4px;
-    }
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/inventario/ubicaciones.css') }}">
 {% endblock %}
 
 {% block content %}
