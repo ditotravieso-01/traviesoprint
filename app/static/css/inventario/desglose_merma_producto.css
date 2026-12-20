@@ -1,0 +1,424 @@
+/* ============================================================
+   INVENTARIO · DESGLOSE MERMA PRODUCTO
+   Estilos de: desglose de la merma de un producto (por orden y por línea, siempre expandido)
+   Plantilla: modulos/inventario/templates/desglose_merma_producto.html
+   ============================================================ */
+/* ============================================================
+   HOMOGENEIDAD TIPOGRÁFICA GLOBAL (Parte 22)
+   ============================================================ */
+.page-main-title {
+    font-family: 'Inter', sans-serif !important;
+    font-size: 28px; font-weight: 700;
+    letter-spacing: -0.5px; color: #1c1c1e; line-height: 1.2;
+}
+.page-subtitle {
+    font-family: 'Inter', sans-serif !important;
+    font-size: 14px; font-weight: 400;
+    color: #8e8e93; letter-spacing: 0.5px;
+}
+.num-mont {
+    font-family: 'Montserrat', sans-serif !important;
+    font-weight: 700; letter-spacing: -0.2px;
+}
+
+/* ============================================================
+   LAYOUT DEFENSIVO — anula cualquier flex/grid heredado
+   ============================================================ */
+.dmp-wrap,
+.dmp-wrap * {
+    box-sizing: border-box;
+}
+.dmp-wrap {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0;
+    margin: 0;
+    font-family: 'Inter', sans-serif;
+}
+.dmp-wrap > * {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    float: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+}
+
+/* ============================================================
+   BOTONES
+   ============================================================ */
+.btn {
+    font-family: 'Inter', sans-serif;
+    padding: 8px 18px;
+    border-radius: 30px;
+    border: none;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #1c1c1e;
+    color: white;
+    text-decoration: none;
+    line-height: 1;
+    white-space: nowrap;
+}
+.btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+.btn svg { flex-shrink: 0; }
+.btn-outline {
+    background: transparent;
+    border: 1.5px solid #d2d2d7;
+    color: #1c1c1e;
+}
+.btn-outline:hover { border-color: #8e8e93; background: #f5f5f5; transform: none; box-shadow: none; }
+
+/* ============================================================
+   HEADER CON ACCIONES
+   ============================================================ */
+.dmp-header {
+    display: flex !important;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+.dmp-header-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+.dmp-header-title {
+    font-family: 'Inter', sans-serif !important;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    color: #1c1c1e;
+    margin: 0;
+}
+.dmp-header-desc {
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    color: #8e8e93;
+    margin: 0;
+}
+.dmp-header-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-left: auto;
+}
+
+/* ============================================================
+   TOTALES GRID
+   ============================================================ */
+.dmp-totales-grid {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 14px;
+    margin-bottom: 24px;
+}
+.dmp-total-card {
+    background: white;
+    border-radius: 14px;
+    padding: 16px 18px;
+    border-top: 4px solid #a8854f;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.02);
+    transition: all 0.2s;
+    min-width: 0;
+}
+.dmp-total-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.04); }
+.dmp-total-card .dmp-total-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    color: #6b6b7a;
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+}
+.dmp-total-card .dmp-total-value {
+    font-family: 'Montserrat', sans-serif !important;
+    font-size: 24px;
+    font-weight: 700;
+    color: #1c1c1e;
+    letter-spacing: -0.4px;
+    line-height: 1.15;
+    margin-top: 4px;
+}
+.dmp-total-card.merma { border-top-color: #dc2626; }
+.dmp-total-card.merma .dmp-total-value { color: #dc2626; }
+
+/* ============================================================
+   LÍNEA CARD
+   ============================================================ */
+.dmp-linea-card {
+    background: white;
+    border-radius: 16px;
+    border: 1px solid #f0ece8;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.02);
+    margin-bottom: 20px;
+    overflow: hidden;
+    transition: box-shadow 0.2s;
+}
+.dmp-linea-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.05); }
+
+.dmp-linea-header {
+    background: linear-gradient(135deg, #fafaf9 0%, #f5f2ef 100%);
+    padding: 16px 22px;
+    border-bottom: 1px solid #f0ece8;
+    display: flex !important;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.dmp-linea-header-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+.dmp-linea-title {
+    font-family: 'Inter', sans-serif !important;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    color: #1c1c1e;
+    line-height: 1.25;
+    margin: 0;
+}
+.dmp-linea-meta {
+    font-family: 'Inter', sans-serif;
+    font-size: 12.5px;
+    color: #6b6b7a;
+    font-weight: 500;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.dmp-linea-meta .dmp-meta-sep {
+    color: #d2d2d7;
+    font-weight: 400;
+}
+.dmp-linea-meta .dmp-orden-link {
+    color: #3b82f6;
+    text-decoration: none;
+    font-family: 'Montserrat', sans-serif !important;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+}
+.dmp-linea-meta .dmp-orden-link:hover { text-decoration: underline; }
+
+.dmp-linea-badges {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+    flex-shrink: 0;
+}
+.dmp-chip {
+    font-family: 'Inter', sans-serif;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 30px;
+    background: #f0ece8;
+    color: #4a4a4a;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    letter-spacing: 0.2px;
+}
+.dmp-chip.blue { background: #dbeafe; color: #1e40af; }
+.dmp-chip.orange { background: #fef3c7; color: #78350f; }
+.dmp-chip.red { background: #fde8e5; color: #991b1b; }
+.dmp-chip.green { background: #d1fae5; color: #065f46; }
+.dmp-chip .num-mont { font-size: 12px; }
+
+/* ============================================================
+   LÍNEA BODY
+   ============================================================ */
+.dmp-linea-body {
+    padding: 18px 22px 22px;
+}
+
+/* Resumen grid de la línea */
+.dmp-linea-resumen {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding-bottom: 18px;
+    border-bottom: 1px dashed #e8e0da;
+}
+.dmp-resumen-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+.dmp-resumen-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 10.5px;
+    color: #6b6b7a;
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+}
+.dmp-resumen-value {
+    font-family: 'Montserrat', sans-serif !important;
+    font-size: 15px;
+    font-weight: 700;
+    color: #1c1c1e;
+    letter-spacing: -0.2px;
+    line-height: 1.2;
+}
+.dmp-resumen-value.merma { color: #dc2626; }
+.dmp-resumen-value.verde { color: #10b981; }
+
+/* ============================================================
+   SUB-TABLA DE PAÑOS
+   ============================================================ */
+.dmp-paños-section-title {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    color: #6b6b7a;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.dmp-paños-section-title svg { color: #a8854f; flex-shrink: 0; }
+
+.dmp-paños-scroll {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+table.dmp-paños-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'Inter', sans-serif;
+    font-size: 12.5px;
+    background: #fafaf9;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #f0ece8;
+    min-width: 0;
+}
+table.dmp-paños-table th {
+    font-family: 'Inter', sans-serif;
+    background: #f5f2ef;
+    font-size: 10px;
+    padding: 9px 12px;
+    font-weight: 700;
+    color: #6b6b7a;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    text-align: left;
+    border-bottom: 1px solid #e8e0da;
+    white-space: nowrap;
+}
+table.dmp-paños-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid #f0ece8;
+    vertical-align: middle;
+    font-family: 'Inter', sans-serif;
+    background: white;
+}
+table.dmp-paños-table td.num-mont {
+    font-family: 'Montserrat', sans-serif !important;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+}
+table.dmp-paños-table tr:last-child td { border-bottom: none; }
+
+.dmp-paños-empty {
+    font-family: 'Inter', sans-serif;
+    font-size: 12.5px;
+    color: #8e8e93;
+    font-style: italic;
+    padding: 12px 0;
+}
+
+/* ============================================================
+   EMPTY STATE
+   ============================================================ */
+.dmp-empty {
+    text-align: center;
+    padding: 56px 24px;
+    background: white;
+    border-radius: 16px;
+    border: 1px solid #f0ece8;
+}
+.dmp-empty .dmp-empty-icon {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: #fafaf9;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+    color: #b8b8c0;
+}
+.dmp-empty .dmp-empty-title {
+    font-family: 'Inter', sans-serif !important;
+    font-size: 16px;
+    font-weight: 700;
+    color: #1c1c1e;
+    letter-spacing: -0.2px;
+    margin-bottom: 6px;
+}
+.dmp-empty .dmp-empty-desc {
+    font-family: 'Inter', sans-serif;
+    font-size: 13.5px;
+    color: #8e8e93;
+    line-height: 1.5;
+    max-width: 400px;
+    margin: 0 auto 18px;
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 992px) {
+    .dmp-totales-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+    .dmp-linea-resumen { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 768px) {
+    .dmp-header { flex-direction: column; align-items: stretch; }
+    .dmp-header-actions { margin-left: 0; width: 100%; }
+    .dmp-header-actions .btn { flex: 1 1 auto; justify-content: center; }
+
+    .dmp-totales-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; margin-bottom: 18px; }
+    .dmp-total-card { padding: 12px 14px; }
+    .dmp-total-card .dmp-total-value { font-size: 20px; }
+    .dmp-total-card .dmp-total-label { font-size: 10px; }
+
+    .dmp-linea-header { padding: 14px 16px; flex-direction: column; align-items: stretch; }
+    .dmp-linea-badges { width: 100%; justify-content: flex-start; }
+    .dmp-linea-body { padding: 14px 16px 18px; }
+
+    .dmp-linea-resumen { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
+
+    /* Tabla paños: reducir padding */
+    table.dmp-paños-table { font-size: 11.5px; }
+    table.dmp-paños-table th,
+    table.dmp-paños-table td { padding: 7px 10px; }
+}
+@media (max-width: 480px) {
+    .dmp-totales-grid { grid-template-columns: 1fr !important; gap: 8px; }
+    .dmp-total-card .dmp-total-value { font-size: 18px; }
+    .dmp-linea-resumen { grid-template-columns: 1fr !important; }
+}
