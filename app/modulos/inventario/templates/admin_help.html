@@ -5,18 +5,21 @@
 {% block title %}Guía de Ayuda · Administración de Inventario{% endblock %}
 
 {% block page_title %}
-<div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;">
+<div class="c1-titulo">
     <span class="page-main-title">Guía de Ayuda</span>
+    <span class="c1-acento"></span>
     <span class="page-subtitle">Cómo funciona cada sección de la administración del inventario</span>
 </div>
 {% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/inventario/admin_help.css') }}">
+{# Diseño C1: piezas comunes (static/css/base/c1-*.css). Va después del CSS de la pantalla #}
+{% from "macros/c1.html" import c1_css %}{{ c1_css() }}
 {% endblock %}
 
 {% block content %}
-<div class="inv-help-wrap">
+<div class="inv-help-wrap c1">
 
     <!-- ============================================================
          HERO HEADER
