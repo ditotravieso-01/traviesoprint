@@ -22,13 +22,17 @@ class Config:
     LOG_LEVEL = os.environ.get('LOG_LEVEL', '')
 
     # ===== Cookies de sesión =====
-    # SESSION_COOKIE_SECURE=True en el .env cuando se sirva por HTTPS.
+    # Por HTTPS la cookie de sesión es Secure aunque esto sea False (app/proteccion.py).
+    # True la hace Secure siempre: por http:// no se podría iniciar sesión.
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = 'Lax'
     SESSION_COOKIE_SECURE = os.environ.get('SESSION_COOKIE_SECURE', 'False').lower() in ('true', '1', 't', 'yes')
     REMEMBER_COOKIE_HTTPONLY = True
     REMEMBER_COOKIE_SAMESITE = 'Lax'
     REMEMBER_COOKIE_SECURE = SESSION_COOKIE_SECURE
+    # Segundos que el navegador recuerda usar solo HTTPS (HSTS). 0 = no se envía.
+    # Afecta a todos los puertos del dominio.
+    HSTS_SECONDS = int(os.environ.get('HSTS_SECONDS') or 0)
 
     # ===== CSRF (Flask-WTF) =====
     # El token vale mientras dure la sesión: hay pantallas (workflow, dashboard)

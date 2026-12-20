@@ -78,9 +78,9 @@ Este script realiza las siguientes acciones de forma secuencial:
 
     Genera un respaldo automático de la base de datos SQLite.
 
-    Descarga la rama elegida (`git fetch` + checkout forzado a `origin/<rama>`).
+    Descarga las novedades (`git fetch`) e instala las dependencias de Python. Si fallan, se detiene sin cambiar el código.
 
-    Actualiza las dependencias de Python.
+    Cambia a la rama elegida (checkout forzado a `origin/<rama>`).
 
     Asegura las columnas UVJ.
 
@@ -136,8 +136,11 @@ Medidas de seguridad incluidas:
     Protección CSRF en todos los formularios y peticiones AJAX (Flask-WTF). Un POST sin token devuelve 400.
     Límite de intentos de login por IP (Flask-Limiter, en memoria). Al superarlo devuelve 429.
     Redirección tras el login limitada a rutas internas.
-    Cookies de sesión HttpOnly y SameSite=Lax. Con HTTPS, además Secure.
+    Cookies de sesión HttpOnly y SameSite=Lax. Al entrar por HTTPS, además Secure, sin configurar nada.
     Sin SECRET_KEY la app no arranca, salvo con FLASK_DEBUG=True.
+    Los archivos de favoritos y órdenes solo se abren con sesión y permiso; /static/uploads/ solo publica logo, fondo del login y favicon.
+    Las carpetas de favoritos y órdenes tienen permisos 700: nginx no puede servirlas. La app lo aplica al arrancar.
+    La app envía X-Content-Type-Options, X-Frame-Options y, si HSTS_SECONDS es mayor que 0, Strict-Transport-Security.
     El .env queda con permisos 600 (install.sh y deploy.sh).
     Filtro LDAP escapado y contraseñas locales con hash.
 
@@ -147,7 +150,8 @@ Variables relevantes del `.env`:
 |---|---|---|
 | `SECRET_KEY` | aleatoria (`openssl rand -hex 32`) | Obligatoria en producción |
 | `FLASK_DEBUG` | `False` | Nunca `True` en producción |
-| `SESSION_COOKIE_SECURE` | `True` si se usa HTTPS | Con `True`, acceder por `http://` impide iniciar sesión |
+| `SESSION_COOKIE_SECURE` | `True` si se usa HTTPS | Con `False`, la cookie es segura solo al entrar por HTTPS. Con `True`, acceder por `http://` impide iniciar sesión |
+| `HSTS_SECONDS` | `86400` con HTTPS | Opcional. Obliga al navegador a usar HTTPS en todos los puertos del dominio. Sin definir, no se envía |
 
 Tras cambiar el `.env`: `sudo systemctl restart traviesoprint`.
 
