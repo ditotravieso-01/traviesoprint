@@ -5,8 +5,9 @@
 {% block title %}Merma por Orden · Inventario{% endblock %}
 
 {% block page_title %}
-<div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;">
+<div class="c1-titulo">
     <span class="page-main-title">Merma por Orden</span>
+    <span class="c1-acento"></span>
     <span class="page-subtitle">
         Desperdicio operativo agrupado por orden ·
         <span class="num-mont">{{ ordenes|length }}</span> orden{{ 'es' if ordenes|length != 1 else '' }}
@@ -16,10 +17,12 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/inventario/merma_por_orden.css') }}">
+{# Diseño C1: piezas comunes (static/css/base/c1-*.css). Va después del CSS de la pantalla #}
+{% from "macros/c1.html" import c1_css %}{{ c1_css() }}
 {% endblock %}
 
 {% block content %}
-<div class="mpo-wrap">
+<div class="mpo-wrap c1">
 
     <!-- ============================================================
          HEADER CON ACCIONES
