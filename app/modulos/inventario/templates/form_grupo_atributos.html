@@ -4,55 +4,65 @@
 
 {% block title %}{{ 'Editar' if grupo else 'Nuevo' }} Grupo de Atributos · Inventario{% endblock %}
 
-{% block page_title %}{{ '✏️ Editar' if grupo else '📄 Nuevo' }} Grupo de Atributos{% endblock %}
+{% block page_title %}
+<div class="c1-titulo">
+    <span class="page-main-title">{{ 'Editar grupo de atributos' if grupo else 'Nuevo grupo de atributos' }}</span>
+    <span class="c1-acento"></span>
+    <span class="page-subtitle">{{ grupo.nombre if grupo else 'Define los campos personalizados de una categoría' }}</span>
+</div>
+{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/inventario/form_grupo_atributos.css') }}">
+{# Diseño C1: piezas comunes (static/css/base/c1-*.css). Va después del CSS de la pantalla #}
+{% from "macros/c1.html" import c1_css %}{{ c1_css() }}
 {% endblock %}
 
 {% block content %}
-<div class="form-container">
-    <div class="form-section">
-        <h4><i class="fas fa-layer-group"></i> {{ 'Editar grupo' if grupo else 'Nuevo grupo de atributos' }}</h4>
-        <form method="POST">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <div class="form-group">
-                <label>Nombre *</label>
-                <input type="text" name="nombre" value="{{ grupo.nombre if grupo else '' }}" required placeholder="Ej. Atributos de Rollos">
-            </div>
-            <div class="form-group">
-                <label>Descripción</label>
-                <textarea name="descripcion" rows="3" placeholder="Describe este grupo...">{{ grupo.descripcion if grupo else '' }}</textarea>
-            </div>
-            <div class="form-group">
-                <label>Categoría asociada</label>
-                <div class="categoria-select-wrap">
-                    <select name="categoria_id">
-                        <option value="">— Sin categoría —</option>
-                        {% for cat in categoria_options %}
-                        <option value="{{ cat.id }}"
-                                data-level="{{ cat.nivel }}"
-                                {% if grupo and grupo.categoria_id == cat.id %}selected{% endif %}>
-                            {{ cat.nombre }}
-                        </option>
-                        {% endfor %}
-                    </select>
+<div class="inv-form-wrap c1">
+    <div class="inv-form-container">
+        <div class="inv-form-card">
+            <h4><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg> {{ 'Editar grupo' if grupo else 'Nuevo grupo de atributos' }}</h4>
+            <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="inv-form-group">
+                    <label>Nombre *</label>
+                    <input type="text" name="nombre" value="{{ grupo.nombre if grupo else '' }}" required placeholder="Ej. Atributos de Rollos">
                 </div>
-                <small>Si asignas una categoría, este grupo se usará automáticamente para productos de esa categoría <strong>y de todas sus subcategorías</strong>.</small>
-            </div>
-            <div class="info-box">
-                <i class="fas fa-info-circle"></i>
-                <strong>Herencia automática:</strong> Los atributos definidos en esta categoría también aplicarán a sus subcategorías (ej. si lo asignas a "Rollos", también aplicará a "vinilo", "lona", etc.).
-            </div>
-            <div class="btn-group">
-                <button type="submit" class="btn btn-success">
-                    <i class="fas fa-save"></i> {{ 'Actualizar' if grupo else 'Crear grupo' }}
-                </button>
-                <a href="{{ url_for('inventario.listar_grupos') }}" class="btn btn-outline">
-                    <i class="fas fa-times"></i> Cancelar
-                </a>
-            </div>
-        </form>
+                <div class="inv-form-group">
+                    <label>Descripción</label>
+                    <textarea name="descripcion" rows="3" placeholder="Describe este grupo...">{{ grupo.descripcion if grupo else '' }}</textarea>
+                </div>
+                <div class="inv-form-group">
+                    <label>Categoría asociada</label>
+                    <div class="categoria-select-wrap">
+                        <select name="categoria_id">
+                            <option value="">— Sin categoría —</option>
+                            {% for cat in categoria_options %}
+                            <option value="{{ cat.id }}"
+                                    data-level="{{ cat.nivel }}"
+                                    {% if grupo and grupo.categoria_id == cat.id %}selected{% endif %}>
+                                {{ cat.nombre }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <small>Si asignas una categoría, este grupo se usará automáticamente para productos de esa categoría <strong>y de todas sus subcategorías</strong>.</small>
+                </div>
+                <div class="inv-info-box grupo visible">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                    <span><strong>Herencia automática:</strong> Los atributos definidos en esta categoría también aplicarán a sus subcategorías (ej. si lo asignas a "Rollos", también aplicará a "vinilo", "lona", etc.).</span>
+                </div>
+                <div class="inv-btn-group">
+                    <button type="submit" class="btn btn-success">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg> {{ 'Actualizar' if grupo else 'Crear grupo' }}
+                    </button>
+                    <a href="{{ url_for('inventario.listar_grupos') }}" class="btn btn-outline">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg> Cancelar
+                    </a>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 {% endblock %}
