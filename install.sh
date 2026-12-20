@@ -591,6 +591,19 @@ server {
         add_header Cache-Control "public, immutable";
     }
 
+    # Archivos subidos: solo son públicos el logo, el fondo del login y el
+    # favicon (misma lista que SUBIDAS_PUBLICAS en app/__init__.py). Los de
+    # favoritos/ y ordenes/ los sirve la app, con sesión y permiso.
+    location /static/uploads/ {
+        return 404;
+    }
+    location ~ ^/static/uploads/(logo|login_bg|favicon)\.(png|jpg|jpeg|webp|ico)\$ {
+        root ${APP_DIR}/app;
+        expires 30d;
+        access_log off;
+        add_header Cache-Control "public, immutable";
+    }
+
     location / {
         # Importante: no usar "include proxy_params" — definimos headers
         # explícitamente para asegurar que "Host" llegue correctamente
@@ -626,6 +639,19 @@ server {
 
     location /static/ {
         alias ${APP_DIR}/app/static/;
+        expires 30d;
+        access_log off;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # Archivos subidos: solo son públicos el logo, el fondo del login y el
+    # favicon (misma lista que SUBIDAS_PUBLICAS en app/__init__.py). Los de
+    # favoritos/ y ordenes/ los sirve la app, con sesión y permiso.
+    location /static/uploads/ {
+        return 404;
+    }
+    location ~ ^/static/uploads/(logo|login_bg|favicon)\.(png|jpg|jpeg|webp|ico)\$ {
+        root ${APP_DIR}/app;
         expires 30d;
         access_log off;
         add_header Cache-Control "public, immutable";
