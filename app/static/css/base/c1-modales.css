@@ -1,0 +1,70 @@
+/* ============================================================
+   C1 · VENTANAS MODALES
+   .modal-overlay (+ .active para abrirla) > .modal > .modal-header
+   (.modal-title, .modal-close) + .modal-body (.form-group) + .modal-actions.
+   El color de acento de cada ventana lo da --modal-acento en la propia
+   .modal (por defecto verde). Se abren/cierran con JS de cada pantalla
+   (añadiendo/quitando .active). Usado por todos_productos,
+   productos_por_categoria, detalle_producto, merma...
+   ============================================================ */
+.modal-overlay {
+    display: none; position: fixed; inset: 0; z-index: 999; padding: 16px; box-sizing: border-box;
+    justify-content: center; align-items: center;
+    background: rgba(0,0,0,.28); backdrop-filter: blur(6px);
+}
+.modal-overlay.active { display: flex; }
+.c1 .modal, .modal-overlay .modal {
+    --modal-acento: #10b981;
+    background: #fff; border-radius: 20px; padding: 0; max-width: 520px; width: 100%; overflow: hidden;
+    border-top: 3px solid var(--modal-acento);
+    box-shadow: 0 30px 80px rgba(0,0,0,.16), 0 0 0 .5px rgba(0,0,0,.06);
+    animation: modalIn .25s ease;
+}
+@keyframes modalIn { from { transform: scale(.96) translateY(10px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+.modal-overlay .modal-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 18px 26px 14px; border-bottom: .5px solid #e0dcd8; background: #fff;
+}
+.modal-overlay .modal-header .modal-title {
+    font-family: 'Inter', sans-serif !important; font-size: 17px; font-weight: 700; letter-spacing: -0.2px;
+    margin: 0; color: #1c1c1e; display: flex; align-items: center; gap: 10px;
+}
+.modal-overlay .modal-header .modal-title svg { color: var(--modal-acento); flex-shrink: 0; }
+.modal-overlay .modal-close {
+    width: 32px; height: 32px; border-radius: 50%; border: none; background: #efedeb; color: #6b6b7a;
+    font-size: 22px; line-height: 1; padding: 0; cursor: pointer; transition: background-color .15s, color .15s;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.modal-overlay .modal-close:hover { background: #e6e3e0; color: #1c1c1e; }
+.modal-overlay .modal-close:focus-visible { outline: 3px solid rgba(168,133,79,.45); outline-offset: 1px; }
+.modal-overlay .modal-body { padding: 20px 26px 26px; }
+.modal-overlay .modal-body .form-group { margin-bottom: 14px; }
+.modal-overlay .modal-body .form-group label {
+    display: block; margin-bottom: 6px; font-family: 'Inter', sans-serif; font-size: 12.5px; font-weight: 600;
+    color: #6b6b7a; text-transform: none; letter-spacing: 0;
+}
+.modal-overlay .modal-body .form-group input,
+.modal-overlay .modal-body .form-group select {
+    font-family: 'Inter', sans-serif; width: 100%; padding: 10px 14px; box-sizing: border-box;
+    border: 1.5px solid transparent; border-radius: 10px; background: #f5f3f1; color: #1c1c1e; font-size: 14px;
+    transition: border-color .15s, background-color .15s, box-shadow .15s;
+}
+.modal-overlay .modal-body .form-group input:focus,
+.modal-overlay .modal-body .form-group select:focus {
+    outline: none; background: #fff; border-color: var(--modal-acento); box-shadow: 0 0 0 4px rgba(168,133,79,.12);
+}
+.modal-overlay .modal-body .form-group input:disabled { opacity: .65; cursor: not-allowed; }
+.modal-overlay .modal-actions {
+    display: flex; gap: 12px; margin-top: 20px; padding-top: 16px; justify-content: flex-end;
+    border-top: .5px solid #e0dcd8;
+}
+@media (max-width: 480px) {
+    .modal-overlay .modal-actions { flex-direction: column-reverse; }
+    .modal-overlay .modal-actions .btn { width: 100%; justify-content: center; }
+}
+
+/* Variantes de color (cada una define su acento) */
+.modal-overlay .modal-compra { --modal-acento: #10b981; }
+.modal-overlay .modal-ajuste { --modal-acento: #f59e0b; }
+.modal-overlay .modal-body .cs-select-wrap { display: block; width: 100%; min-width: 0; }
+.modal-overlay .cs-select-trigger { min-height: 40px; }

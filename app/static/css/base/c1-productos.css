@@ -1,0 +1,380 @@
+/* ============================================================
+   C1 · LISTADO DE PRODUCTOS (tabla, kanban, tarjetas móviles)
+   Barra de acciones con selector de vista, tabla .productos-table,
+   etiquetas de estado de stock (.badge-estado), barra de stock,
+   columnas kanban y tarjetas del móvil. Lo comparten todos_productos
+   y productos_por_categoria (contenedor <div class="inventario-wrap c1">).
+   ============================================================ */
+/* ============================================================
+   BARRA DE ACCIONES CON VIEW TOGGLE
+   ============================================================ */
+.c1 .actions-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    align-items: center;
+    padding: 12px 16px;
+    background: #fff;
+    border-radius: 14px;
+    border: none;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 2px 12px rgba(0,0,0,.02);
+    margin-bottom: 16px;
+}
+.c1 .actions-bar .left-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.c1 .actions-bar .right-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-left: auto;
+}
+/* Unit toggle — solo visible en vista Lista (JS controla) */
+.c1 .unit-toggle-wrapper {
+    display: none;
+    align-items: center;
+    gap: 8px;
+}
+.c1 .view-section { display: none; }
+.c1 .view-section.active { display: block; }
+/* ============================================================
+   TABLA (ESCRITORIO)
+   ============================================================ */
+.c1 .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.c1 table.productos-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    min-width: 700px;
+}
+.c1 table.productos-table th {
+    text-align: left;
+    padding: 10px 12px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    color: #6b6b7a;
+    border-bottom: .5px solid #e0dcd8;
+    font-size: 12px;
+    text-transform: none;
+    letter-spacing: 0;
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+    white-space: nowrap;
+}
+.c1 table.productos-table th:hover { color: #1c1c1e; }
+.c1 table.productos-table th.sortable::after { content: ' ⇅'; font-size: 10px; color: #bbb; }
+.c1 table.productos-table th.sortable.asc::after { content: ' ↑'; color: #a8854f; }
+.c1 table.productos-table th.sortable.desc::after { content: ' ↓'; color: #a8854f; }
+.c1 table.productos-table td {
+    padding: 11px 14px;
+    border-bottom: .5px solid #f0ece8;
+    vertical-align: middle;
+    font-family: 'Inter', sans-serif;
+    transition: background-color .15s;
+}
+.c1 table.productos-table tbody tr:hover td { background: #fafaf9; }
+.c1 table.productos-table tbody tr:hover td:first-child { box-shadow: inset 2px 0 0 #a8854f; }
+.c1 table.productos-table td.num-mont {
+    font-family: 'Montserrat', sans-serif !important;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+}
+.c1 .badge-estado {
+    font-family: 'Inter', sans-serif;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 12px;
+    border-radius: 30px;
+    display: inline-block;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+}
+.c1 .badge-critico { background: #fde8e5; color: #dc2626; }
+.c1 .badge-bajo { background: #fef3c7; color: #b45309; }
+.c1 .badge-normal { background: #d1fae5; color: #065f46; }
+.c1 .badge-sin-stock { background: #fecaca; color: #7f1d1d; }
+.c1 .stock-bar {
+    width: 100%;
+    height: 6px;
+    background: rgba(0,0,0,0.04);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 6px;
+}
+.c1 .stock-bar .fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.3s;
+}
+/* ============================================================
+   KANBAN
+   ============================================================ */
+.c1 .kanban-wrapper {
+    background: rgba(255,255,255,0.3);
+    border-radius: 20px;
+    padding: 16px;
+    border: 1px solid rgba(0,0,0,0.04);
+    min-height: 400px;
+}
+.c1 .kanban-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+.c1 .kanban-column {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.c1 .kanban-column-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    border-radius: 12px 12px 0 0;
+    font-family: 'Inter', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: -0.1px;
+    color: #1c1c1e;
+}
+.c1 .kanban-column-body {
+    background: rgba(255,255,255,0.7);
+    backdrop-filter: blur(10px);
+    border-radius: 0 0 12px 12px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 120px;
+    flex: 1;
+}
+.c1 .kanban-column.sin-stock .kanban-column-header { background: #fecaca; }
+.c1 .kanban-column.critico  .kanban-column-header { background: #fde8e5; }
+.c1 .kanban-column.bajo     .kanban-column-header { background: #fef3c7; }
+.c1 .kanban-column.normal   .kanban-column-header { background: #d1fae5; }
+.c1 .kanban-card {
+    background: white;
+    border-radius: 12px;
+    padding: 12px 14px;
+    border: none;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 2px 8px rgba(0,0,0,.03);
+    cursor: pointer;
+    transition: box-shadow .15s;
+}
+.c1 .kanban-card:hover {
+    transform: none;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 6px 18px rgba(0,0,0,.06);
+}
+.c1 .kanban-card .product-name {
+    font-family: 'Inter', sans-serif;
+    font-weight: 700;
+    font-size: 13.5px;
+    color: #1c1c1e;
+    letter-spacing: -0.1px;
+    line-height: 1.25;
+    word-break: break-word;
+}
+.c1 .kanban-card .product-cat {
+    font-family: 'Inter', sans-serif;
+    font-size: 11.5px;
+    color: #8e8e93;
+    font-weight: 500;
+    margin-bottom: 10px;
+}
+.c1 .kanban-card .metric-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 12px;
+    margin-bottom: 10px;
+}
+.c1 .kanban-card .metric-item {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.c1 .kanban-card .metric-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #8e8e93;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+.c1 .kanban-card .metric-value {
+    font-family: 'Montserrat', sans-serif !important;
+    font-weight: 700;
+    font-size: 14px;
+    color: #1c1c1e;
+    letter-spacing: -0.2px;
+    margin-top: 2px;
+}
+.c1 .kanban-card .metric-value.negativo { color: #dc2626; }
+.c1 .kanban-card .metric-value.positivo { color: #10b981; }
+.c1 .kanban-card .card-actions {
+    display: flex;
+    gap: 4px;
+    padding-top: 10px;
+    border-top: 1px solid #f0ece8;
+}
+.c1 .kanban-card .icon-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid #e0dcd8;
+    background: white;
+    color: #555;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    text-decoration: none;
+    padding: 0;
+}
+.c1 .kanban-card .icon-btn:hover {
+    border-color: #a8854f;
+    color: #78350f;
+    background: #faf6f0;
+}
+.c1 .kanban-card .icon-btn svg { width: 14px; height: 14px; }
+.c1 .kanban-empty {
+    padding: 20px 10px;
+    text-align: center;
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    color: #b8b8c0;
+    font-style: italic;
+}
+/* ============================================================
+   TARJETAS MÓVILES
+   ============================================================ */
+.c1 .mobile-card-list { display: none; }
+.c1 .mobile-card {
+    background: white;
+    border-radius: 16px;
+    padding: 16px 14px;
+    border: none;
+    box-shadow: 0 1px 3px rgba(0,0,0,.05), 0 2px 12px rgba(0,0,0,.03);
+}
+.c1 .mobile-card .card-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+    border-bottom: 1px solid #f0ece8;
+    padding-bottom: 10px;
+    gap: 8px;
+}
+.c1 .mobile-card .product-name {
+    font-family: 'Inter', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: #1c1c1e;
+    line-height: 1.2;
+    letter-spacing: -0.2px;
+}
+.c1 .mobile-card .product-cat {
+    font-family: 'Inter', sans-serif;
+    font-size: 12.5px;
+    color: #8e8e93;
+    font-weight: 500;
+    margin-top: 2px;
+}
+.c1 .mobile-card .card-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px 12px;
+    margin-bottom: 10px;
+}
+.c1 .mobile-card .metric-item {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.c1 .mobile-card .metric-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 10px;
+    text-transform: uppercase;
+    color: #8e8e93;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+}
+.c1 .mobile-card .metric-value {
+    font-family: 'Montserrat', sans-serif !important;
+    font-size: 15px;
+    font-weight: 700;
+    color: #1c1c1e;
+    letter-spacing: -0.2px;
+    margin-top: 2px;
+}
+.c1 .mobile-card .metric-value.negativo { color: #dc2626; }
+.c1 .mobile-card .metric-value.positivo { color: #10b981; }
+.c1 .mobile-card .metric-value.zero { color: #888; }
+.c1 .mobile-card .card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid #f0ece8;
+    padding-top: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.c1 .mobile-card .card-footer .acciones {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    width: 100%;
+}
+.c1 .mobile-card .card-footer .acciones .btn {
+    padding: 10px 14px;
+    font-size: 14px;
+    min-width: 46px;
+    justify-content: center;
+    flex: 1 0 auto;
+}
+
+@media (max-width: 992px) {
+    .c1 .kanban-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 768px) {
+    .c1 .kanban-grid { grid-template-columns: 1fr; }
+    .c1 .kanban-column-body { min-height: 60px; }
+    .c1 .table-wrap { display: none; }
+    .c1 .view-section.active .mobile-card-list { display: flex; flex-direction: column; gap: 14px; }
+    .c1 .view-section.active .table-wrap { display: none; }
+    .c1 .unit-toggle-wrapper { display: none !important; }
+    .c1 .actions-bar { flex-direction: column; align-items: stretch; }
+    .c1 .actions-bar .left-group,
+    .c1 .actions-bar .right-group { justify-content: center; width: 100%; }
+    .c1 .actions-bar .right-group { margin-left: 0; }
+    .c1 .actions-bar .btn { flex: 1 1 auto; justify-content: center; }
+}
+
+@media (max-width: 480px) {
+    .c1 .mobile-card .card-body { grid-template-columns: 1fr 1fr; }
+    .c1 .mobile-card .product-name { font-size: 15px; }
+    .c1 .mobile-card .card-footer .acciones .btn {
+            padding: 10px 12px;
+            font-size: 13px;
+            min-width: 42px;
+        }
+}
+
+@media (min-width: 769px) {
+    .c1 .mobile-card-list { display: none !important; }
+}
+
+/* ---- Barra de filtros en fila (etiqueta a la izquierda del campo) ---- */
+.c1 .filters-bar.filtros-fila { align-items: center; }
+.c1 .filters-bar.filtros-fila .filter-group { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 768px) {
+    .c1 .filters-bar.filtros-fila .filter-group { flex-direction: column; align-items: stretch; }
+}

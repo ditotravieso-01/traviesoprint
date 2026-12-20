@@ -26,6 +26,14 @@
 .c1 .btn-admin { background: #6b7280; color: #fff; }
 .c1 .btn-admin:hover { background: #4b5563; filter: none; }
 .c1 .btn-sm { padding: 5px 14px; font-size: 12px; }
+.c1 .btn-danger { background: transparent; border: 1.5px solid #dc2626; color: #dc2626; }
+.c1 .btn-danger:hover { background: #fef2f2; border-color: #b91c1c; color: #b91c1c; filter: none; }
+.c1 .btn-copy { background: #8b5cf6; color: #fff; }
+.c1 .btn-copy:hover { background: #7c3aed; filter: none; }
+.c1 .btn-export { background: #10b981; color: #fff; }
+.c1 .btn-export:hover { background: #059669; filter: none; }
+.c1 .btn-import { background: #3b82f6; color: #fff; }
+.c1 .btn-import:hover { background: #2563eb; filter: none; }
 
 .c1 .btn:disabled, .c1 .btn.btn-success:disabled { background: #e0dcd8; color: #6b6b7a; opacity: 1; cursor: not-allowed; filter: none; }
 .c1 .btn.disabled { opacity: .4; pointer-events: none; }

@@ -5,24 +5,27 @@
 {% block title %}Todos los productos · Inventario{% endblock %}
 
 {% block page_title %}
-<div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;">
+<div class="c1-titulo">
     <span class="page-main-title">Todos los productos</span>
+    <span class="c1-acento"></span>
     <span class="page-subtitle">{{ total }} producto{{ 's' if total != 1 else '' }} · Filtra, ordena y gestiona el inventario</span>
 </div>
 {% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/inventario/todos_productos.css') }}">
+{# Diseño C1: piezas comunes (static/css/base/c1-*.css). Va después del CSS de la pantalla #}
+{% from "macros/c1.html" import c1_css %}{{ c1_css() }}
 {% endblock %}
 
 {% block content %}
-<div class="inventario-wrap">
+<div class="inventario-wrap c1">
 
     <!-- ============================================================
          FILTROS
          ============================================================ -->
     <div class="card">
-        <form method="GET" action="{{ url_for('inventario.todos_productos') }}" class="filters-bar" id="filtrosForm">
+        <form method="GET" action="{{ url_for('inventario.todos_productos') }}" class="filters-bar filtros-fila" id="filtrosForm">
             <input type="hidden" name="view" id="viewInput" value="{{ view }}">
             <input type="hidden" name="per_page" id="perPageInput" value="{{ per_page }}">
             <div class="filter-group">
@@ -577,7 +580,7 @@
 <!-- ============================================================
      MODAL COMPRA
      ============================================================ -->
-<div class="modal-overlay" id="modalCompra">
+<div class="modal-overlay c1" id="modalCompra">
     <div class="modal">
         <div class="modal-header">
             <h3 class="modal-title">
