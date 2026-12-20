@@ -5,8 +5,9 @@
 {% block title %}{{ producto.nombre }} · Inventario{% endblock %}
 
 {% block page_title %}
-<div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;">
+<div class="c1-titulo">
     <span class="page-main-title">{{ producto.nombre }}</span>
+    <span class="c1-acento"></span>
     <span class="page-subtitle">
         {{ producto.categoria.nombre if producto.categoria else 'Sin categoría' }}
         · Stock: <span class="num-mont">{{ producto.stock|round(2) }}</span> u
@@ -17,10 +18,12 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/inventario/detalle_producto.css') }}">
+{# Diseño C1: piezas comunes (static/css/base/c1-*.css). Va después del CSS de la pantalla #}
+{% from "macros/c1.html" import c1_css %}{{ c1_css() }}
 {% endblock %}
 
 {% block content %}
-<div class="inventario-wrap">
+<div class="inventario-wrap c1">
 
     <!-- ============================================================
          INFO DEL PRODUCTO + ACCIONES
@@ -226,17 +229,17 @@
             </svg>
             Movimientos recientes
         </h4>
-        <div class="movimientos-table-wrap">
+        <div class="movimientos-table-wrap tabla-datos">
             <table>
                 <thead>
                     <tr>
                         <th>Fecha</th>
                         <th>Tipo</th>
-                        <th>Cantidad (u)</th>
-                        <th>Cantidad (m lineales)</th>
-                        <th>Área (m²)</th>
-                        <th>Costo Unit.</th>
-                        <th>Costo Total</th>
+                        <th class="n">Cantidad (u)</th>
+                        <th class="n">Cantidad (m lineales)</th>
+                        <th class="n">Área (m²)</th>
+                        <th class="n">Costo Unit.</th>
+                        <th class="n">Costo Total</th>
                         <th>Comentario</th>
                         <th>Orden</th>
                     </tr>
@@ -248,17 +251,17 @@
                         {% set area_m2 = (m.cantidad_metros or 0) * m.producto.ancho_rollo %}
                     {% endif %}
                     <tr>
-                        <td data-label="Fecha" class="num-mont">{{ (m.fecha_local or m.fecha).strftime('%d/%m/%Y %H:%M') }}</td>
+                        <td data-label="Fecha" class="num-mont fecha">{{ (m.fecha_local or m.fecha).strftime('%d/%m/%Y') }}<span class="hora">{{ (m.fecha_local or m.fecha).strftime('%H:%M') }}</span></td>
                         <td data-label="Tipo">
-                            <span class="badge" style="background:{% if m.tipo == 'entrada' %}#d1fae5{% elif m.tipo == 'consumo' %}#fef3c7{% elif m.tipo == 'reserva' %}#e0e7ff{% elif m.tipo == 'merma' %}#fde8e5{% elif m.tipo == 'sobrante' %}#e0f2fe{% elif m.tipo == 'correccion_baja' %}#fef3c7{% elif m.tipo == 'correccion_alta' %}#e0e7ff{% else %}#f0ece8{% endif %}; color:{% if m.tipo == 'entrada' %}#065f46{% elif m.tipo == 'consumo' %}#b45309{% elif m.tipo == 'reserva' %}#1e40af{% elif m.tipo == 'merma' %}#991b1b{% elif m.tipo == 'sobrante' %}#075985{% elif m.tipo == 'correccion_baja' %}#78350f{% elif m.tipo == 'correccion_alta' %}#3730a3{% else %}#555{% endif %};">
+                            <span class="badge-tipo badge-{{ m.tipo }}">
                                 {{ m.tipo.replace('_', ' ').title() }}
                             </span>
                         </td>
-                        <td data-label="Cantidad (u)" class="num-mont">{{ m.cantidad|round(2) }}</td>
-                        <td data-label="Cantidad (m lineales)" class="num-mont">{{ m.cantidad_metros|round(2) if m.cantidad_metros else '—' }}</td>
-                        <td data-label="Área (m²)" class="num-mont">{% if area_m2 is not none %}{{ area_m2|round(2) }}{% else %}—{% endif %}</td>
-                        <td data-label="Costo Unit." class="num-mont">{% if m.costo_unitario %}${{ m.costo_unitario|round(2) }}{% else %}—{% endif %}</td>
-                        <td data-label="Costo Total" class="num-mont">{% if m.costo_total %}${{ m.costo_total|round(2) }}{% else %}—{% endif %}</td>
+                        <td data-label="Cantidad (u)" class="num-mont n">{{ m.cantidad|round(2) }}</td>
+                        <td data-label="Cantidad (m lineales)" class="num-mont n">{{ m.cantidad_metros|round(2) if m.cantidad_metros else '—' }}</td>
+                        <td data-label="Área (m²)" class="num-mont n">{% if area_m2 is not none %}{{ area_m2|round(2) }}{% else %}—{% endif %}</td>
+                        <td data-label="Costo Unit." class="num-mont n">{% if m.costo_unitario %}${{ m.costo_unitario|round(2) }}{% else %}—{% endif %}</td>
+                        <td data-label="Costo Total" class="num-mont n">{% if m.costo_total %}${{ m.costo_total|round(2) }}{% else %}—{% endif %}</td>
                         <td data-label="Comentario" style="text-align:left;">{{ m.comentario or '-' }}</td>
                         <td data-label="Orden" class="num-mont">{{ m.orden.order_num if m.orden else '—' }}</td>
                     </tr>
@@ -275,7 +278,7 @@
 <!-- ============================================================
      MODAL COMPRA
      ============================================================ -->
-<div class="modal-overlay" id="modalCompra">
+<div class="modal-overlay c1" id="modalCompra">
     <div class="modal modal-compra">
         <div class="modal-header">
             <h3 class="modal-title">
@@ -330,7 +333,7 @@
 <!-- ============================================================
      MODAL AJUSTE
      ============================================================ -->
-<div class="modal-overlay" id="modalAjuste">
+<div class="modal-overlay c1" id="modalAjuste">
     <div class="modal modal-ajuste">
         <div class="modal-header">
             <h3 class="modal-title">
