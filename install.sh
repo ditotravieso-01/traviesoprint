@@ -581,6 +581,14 @@ server {
     server_tokens off;
     client_max_body_size 50M;
 
+    # Cabeceras de seguridad. Un location con add_header propio NO hereda
+    # estas: por eso se repiten en los de /static/.
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    # HSTS: 1 día para empezar; afecta a todos los puertos de este dominio.
+    # Si todo va bien, subir a 31536000 (1 año), también en los location.
+    add_header Strict-Transport-Security "max-age=86400" always;
+
     access_log /var/log/nginx/${APP_NAME}-access.log;
     error_log  /var/log/nginx/${APP_NAME}-error.log;
 
@@ -589,6 +597,25 @@ server {
         expires 30d;
         access_log off;
         add_header Cache-Control "public, immutable";
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header Strict-Transport-Security "max-age=86400" always;
+    }
+
+    # Archivos subidos: solo son públicos el logo, el fondo del login y el
+    # favicon (misma lista que SUBIDAS_PUBLICAS en app/__init__.py). Los de
+    # favoritos/ y ordenes/ los sirve la app, con sesión y permiso.
+    location /static/uploads/ {
+        return 404;
+    }
+    location ~ ^/static/uploads/(logo|login_bg|favicon)\.(png|jpg|jpeg|webp|ico)\$ {
+        root ${APP_DIR}/app;
+        expires 30d;
+        access_log off;
+        add_header Cache-Control "public, immutable";
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header Strict-Transport-Security "max-age=86400" always;
     }
 
     location / {
@@ -621,6 +648,11 @@ server {
     server_tokens off;
     client_max_body_size 50M;
 
+    # Cabeceras de seguridad. Un location con add_header propio NO hereda
+    # estas: por eso se repiten en los de /static/.
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+
     access_log /var/log/nginx/${APP_NAME}-access.log;
     error_log  /var/log/nginx/${APP_NAME}-error.log;
 
@@ -629,6 +661,23 @@ server {
         expires 30d;
         access_log off;
         add_header Cache-Control "public, immutable";
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+    }
+
+    # Archivos subidos: solo son públicos el logo, el fondo del login y el
+    # favicon (misma lista que SUBIDAS_PUBLICAS en app/__init__.py). Los de
+    # favoritos/ y ordenes/ los sirve la app, con sesión y permiso.
+    location /static/uploads/ {
+        return 404;
+    }
+    location ~ ^/static/uploads/(logo|login_bg|favicon)\.(png|jpg|jpeg|webp|ico)\$ {
+        root ${APP_DIR}/app;
+        expires 30d;
+        access_log off;
+        add_header Cache-Control "public, immutable";
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
     }
 
     location / {

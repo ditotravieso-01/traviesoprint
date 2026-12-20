@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, send_file, current_app, jsonify
+from flask import Blueprint, abort, render_template, request, redirect, url_for, flash, send_file, send_from_directory, current_app, jsonify
 from flask_login import login_required, current_user
 from app.models import Order, User, ArchivoAdjunto, Client, Producto, Movimiento, OrdenProducto, Categoria
 from app import db
@@ -1761,6 +1761,27 @@ def generar_pdf(order_id):
     return send_file(temp_path, as_attachment=True,
         download_name=f'Orden_{order.order_num or "sin_numero"}.pdf',
         mimetype='application/pdf')
+
+# Tipos que se muestran en el navegador; el resto se descarga (un HTML o SVG
+# subido podría ejecutar código con la sesión del usuario).
+EXTENSIONES_EN_NAVEGADOR = {'.pdf', '.png', '.jpg', '.jpeg', '.gif', '.webp'}
+
+@ordenes_bp.route('/archivo/<int:archivo_id>')
+@login_required
+@permission_required_any([('ordenes', 'view'), ('workflow', 'view')])
+def ver_archivo_orden(archivo_id):
+    """Abre el archivo adjunto de una línea de orden. 404 si no tiene o no está en disco."""
+    adjunto = ArchivoAdjunto.query.get_or_404(archivo_id)
+    ruta = adjunto.ruta or ''
+    # Solo archivos de ordenes/; send_from_directory impide salir de esa carpeta.
+    if not ruta.startswith('ordenes/'):
+        abort(404)
+    extension = os.path.splitext(ruta)[1].lower()
+    return send_from_directory(
+        os.path.join(current_app.config['UPLOAD_FOLDER'], 'ordenes'), ruta[len('ordenes/'):],
+        as_attachment=extension not in EXTENSIONES_EN_NAVEGADOR,
+        download_name=adjunto.nombre_original or 'archivo',
+    )
 
 @ordenes_bp.route('/detalle_json/<int:order_id>')
 @login_required

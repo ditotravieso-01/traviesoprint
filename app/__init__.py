@@ -16,6 +16,8 @@
 
 
 import os
+import posixpath
+import re
 import sqlite3
 from dotenv import load_dotenv
 load_dotenv()
@@ -23,7 +25,7 @@ load_dotenv()
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 
-from flask import Flask, redirect, url_for, request, session, flash, jsonify
+from flask import Flask, abort, redirect, url_for, request, session, flash, jsonify
 from markupsafe import escape
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, current_user
@@ -41,6 +43,11 @@ csrf = CSRFProtect()
 # Límite de intentos (login). En memoria, sin Redis: cada worker de Gunicorn
 # lleva su propio contador, así que el límite real es N x workers.
 limiter = Limiter(key_func=get_remote_address, storage_uri='memory://', strategy='fixed-window')
+
+# Únicos archivos de static/uploads/ que se ven sin iniciar sesión: los usa el login.
+# El resto (favoritos/, ordenes/) solo se abre por rutas con sesión y permiso.
+# install.sh aplica la misma lista en nginx: si cambia aquí, hay que cambiarla allí.
+SUBIDAS_PUBLICAS = re.compile(r'uploads/(logo|login_bg|favicon)\.(png|jpg|jpeg|webp|ico)')
 
 # ===== SQLite preparado para varios usuarios (Gunicorn con varios workers) =====
 # Se aplica a cada conexión nueva, solo si el motor es SQLite (con otro motor no hace nada).
@@ -324,6 +331,17 @@ def create_app(config_overrides=None):
             'module_enabled': module_enabled,
             'role_label': role_label,
         }
+
+    # ===== ARCHIVOS SUBIDOS: sin acceso directo por /static/uploads/ =====
+    @app.before_request
+    def proteger_subidas():
+        """Da 404 a todo /static/uploads/ salvo el logo, el fondo y el favicon."""
+        if request.endpoint != 'static':
+            return
+        # Se normaliza para que 'css/../uploads/...' no se salte la comprobación.
+        archivo = posixpath.normpath((request.view_args or {}).get('filename', ''))
+        if archivo.split('/', 1)[0] == 'uploads' and not SUBIDAS_PUBLICAS.fullmatch(archivo):
+            abort(404)
 
     # ===== DETECCIÓN DE INSTALACIÓN (CORREGIDO) =====
     @app.before_request
