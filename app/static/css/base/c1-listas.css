@@ -1,0 +1,95 @@
+/* ============================================================
+   C1 · LISTAS DE CATÁLOGO (inv-list-*)
+   Cabecera de la lista, tarjeta con tabla, botones de icono por fila,
+   contador (.inv-badge-info) y estado vacío. Lo usan las pantallas
+   de catálogo de inventario: unidades, categorias, proveedores,
+   grupos_atributos, atributos_list, estadisticas_proveedores.
+   Contenedor: <div class="inv-list-wrap c1">. En móvil cada fila es una tarjeta.
+   ============================================================ */
+.c1.inv-list-wrap, .c1.inv-list-wrap * { box-sizing: border-box; }
+.c1.inv-list-wrap { display: block !important; width: 100% !important; max-width: 100% !important; padding: 0; margin: 0; }
+.c1.inv-list-wrap > * { display: block !important; width: 100% !important; max-width: 100% !important; }
+
+/* ---- Cabecera ---- */
+.c1 .inv-list-header {
+    display: flex !important; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 12px; margin-bottom: 20px;
+}
+.c1 .inv-list-header-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.c1 .inv-list-header-title { font-size: 15px; font-weight: 700; letter-spacing: -0.2px; color: #1c1c1e; margin: 0; }
+.c1 .inv-list-header-desc { font-size: 13px; color: var(--c1-texto-2); margin: 0; }
+.c1 .inv-list-header-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; align-items: center; }
+
+/* ---- Tarjeta + tabla ---- */
+.c1 .inv-list-card { background: #fff; border: none; border-radius: 16px; box-shadow: var(--c1-sombra); overflow: hidden; }
+.c1 .inv-table-scroll { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.c1 table.inv-list-table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 0; }
+.c1 table.inv-list-table th {
+    padding: 12px 16px; text-align: left; white-space: nowrap; background: transparent;
+    font-size: 12px; font-weight: 600; color: var(--c1-texto-2); text-transform: none; letter-spacing: 0;
+    border-bottom: .5px solid var(--c1-borde);
+}
+.c1 table.inv-list-table td {
+    padding: 12px 16px; vertical-align: middle; color: #1c1c1e;
+    border-bottom: .5px solid var(--c1-linea); transition: background-color .15s;
+}
+.c1 table.inv-list-table tr:last-child td { border-bottom: none; }
+.c1 table.inv-list-table tbody tr:hover td { background: var(--c1-fila-hover); }
+.c1 table.inv-list-table tbody tr:hover td:first-child { box-shadow: inset 2px 0 0 #a8854f; }
+.c1 table.inv-list-table td.nombre-cell { font-weight: 700; letter-spacing: -0.1px; }
+
+/* ---- Contador de la fila (ej. nº de productos) ---- */
+.c1 .inv-badge-info {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 26px;
+    background: #e0e7ff; color: #1e40af; padding: 0 12px; border-radius: 30px; font-size: 12px; font-weight: 700;
+}
+
+/* ---- Botones de icono de la fila (editar / eliminar) ---- */
+.c1 .inv-actions-cell { display: flex; gap: 4px; justify-content: flex-end; flex-wrap: wrap; }
+.c1 .inv-icon-btn {
+    width: 32px; height: 32px; padding: 0; flex-shrink: 0; border-radius: 8px; border: none;
+    background: var(--c1-relleno); color: #3a3a3c; cursor: pointer; text-decoration: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background-color .15s, color .15s;
+}
+.c1 .inv-icon-btn:hover { background: #f5ede0; color: #78350f; }
+.c1 .inv-icon-btn.danger:hover { background: #fee2e2; color: #991b1b; }
+.c1 .inv-icon-btn svg { width: 14px; height: 14px; }
+
+/* ---- Estado vacío ---- */
+.c1 .inv-list-empty { text-align: center; padding: 56px 24px; background: #fff; border: none; border-radius: 16px; box-shadow: var(--c1-sombra); }
+.c1 .inv-list-empty-icon {
+    width: 72px; height: 72px; border-radius: 50%; background: var(--c1-campo); color: #8e8e93;
+    display: inline-flex; align-items: center; justify-content: center; margin-bottom: 16px;
+}
+.c1 .inv-list-empty-title { font-size: 16px; font-weight: 700; color: #1c1c1e; letter-spacing: -0.2px; margin-bottom: 6px; }
+.c1 .inv-list-empty-desc { font-size: 13.5px; color: var(--c1-texto-2); line-height: 1.5; max-width: 400px; margin: 0 auto 18px; }
+
+/* ---- Móvil: cada fila es una tarjeta ---- */
+@media (max-width: 768px) {
+    .c1 .inv-list-header { flex-direction: column; align-items: stretch; }
+    .c1 .inv-list-header-actions { margin-left: 0; width: 100%; }
+    .c1 .inv-list-header-actions .btn { flex: 1 1 auto; justify-content: center; }
+
+    .c1 table.inv-list-table, .c1 table.inv-list-table thead, .c1 table.inv-list-table tbody,
+    .c1 table.inv-list-table tr, .c1 table.inv-list-table th, .c1 table.inv-list-table td { display: block; }
+    .c1 table.inv-list-table thead { display: none; }
+    .c1 table.inv-list-table tbody { display: flex; flex-direction: column; gap: 12px; padding: 12px; }
+    .c1 table.inv-list-table tr {
+        background: #fff; border-radius: 12px; border: .5px solid var(--c1-borde); padding: 14px 16px;
+        display: flex; flex-direction: column; gap: 6px;
+    }
+    .c1 table.inv-list-table td { border: none; padding: 3px 0; width: 100%; }
+    .c1 table.inv-list-table tbody tr:hover td { background: transparent; box-shadow: none; }
+    .c1 table.inv-list-table td:before {
+        content: attr(data-label); display: block; margin-bottom: 2px;
+        font-size: 11px; font-weight: 600; color: var(--c1-texto-2);
+    }
+    .c1 table.inv-list-table td.nombre-cell:before { content: none; }
+    .c1 table.inv-list-table td.nombre-cell {
+        font-size: 16px; border-bottom: .5px solid var(--c1-borde); padding-bottom: 8px; margin-bottom: 4px;
+    }
+    .c1 .inv-actions-cell { justify-content: flex-start; }
+    .c1 .inv-icon-btn { width: 38px; height: 38px; }
+    .c1 .inv-icon-btn svg { width: 16px; height: 16px; }
+}
