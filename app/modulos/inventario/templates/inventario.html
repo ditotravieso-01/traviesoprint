@@ -5,25 +5,28 @@
 {% block title %}Inventario · Dashboard{% endblock %}
 
 {% block page_title %}
-<div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;">
+<div class="c1-titulo">
     <span class="page-main-title">Inventario</span>
+    <span class="c1-acento"></span>
     <span class="page-subtitle">Resumen general · {{ total_productos }} productos · {{ criticos }} críticos</span>
 </div>
 {% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/inventario/inventario.css') }}">
+{# Diseño C1: piezas comunes (static/css/base/c1-*.css). Va después del CSS de la pantalla #}
+{% from "macros/c1.html" import c1_css %}{{ c1_css() }}
 {% endblock %}
 
 {% block content %}
-<div class="inventario-wrap">
+<div class="inventario-wrap c1">
 
     <!-- Acciones superiores -->
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px;">
+    <div class="c1-cabecera">
         <div>
-            <p style="color:#8e8e93; margin:0; font-size:13.5px;">Resumen general del inventario</p>
+            <p class="c1-descripcion">Resumen general del inventario</p>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <div class="c1-acciones">
             <a href="{{ url_for('inventario.todos_productos') }}" class="btn btn-outline">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="8" y1="6" x2="21" y2="6"></line>
@@ -132,7 +135,7 @@
             <div class="kpi-value">{{ criticos }}</div>
             <div class="kpi-label">Productos críticos</div>
         </div>
-        <div class="kpi-card rojo" style="border-top-color:#dc2626;">
+        <div class="kpi-card rojo">
             <svg class="kpi-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
                 <line x1="8" y1="6" x2="16" y2="6"></line>
@@ -142,7 +145,7 @@
             <div class="kpi-value">{{ merma_estimada_mes_m2 }}</div>
             <div class="kpi-label">
                 Merma mes (m²) · {{ merma_estimada_mes_pct }}%
-                <span style="display:block; font-size:10px; color:#8e8e93; margin-top:2px; font-weight:400;">
+                <span class="kpi-sub">
                     {% if merma_mes_origen == 'conteo' %}
                         real · {{ merma_bruta_conteos_m2 }} m²
                     {% else %}
@@ -167,14 +170,14 @@
 
     <!-- Categorías -->
     <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
-            <h4 class="card-title" style="margin:0;">
+        <div class="c1-card-cabecera">
+            <h4 class="card-title">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
                 </svg>
                 Categorías principales
             </h4>
-            <a href="{{ url_for('inventario.todos_productos') }}" class="btn btn-outline" style="padding:5px 14px; font-size:12px;">
+            <a href="{{ url_for('inventario.todos_productos') }}" class="btn btn-outline btn-sm">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="5" y1="12" x2="19" y2="12"></line>
                     <polyline points="12 5 19 12 12 19"></polyline>
@@ -193,8 +196,8 @@
                 </div>
             </a>
             {% else %}
-            <p style="color:#8e8e93; font-size:13px;">No hay categorías creadas.
-                <a href="{{ url_for('inventario.crear_categoria') }}" style="color:#a8854f; font-weight:700;">Crear una →</a>
+            <p class="c1-descripcion">No hay categorías creadas.
+                <a href="{{ url_for('inventario.crear_categoria') }}" class="c1-enlace">Crear una →</a>
             </p>
             {% endfor %}
         </div>
@@ -202,15 +205,15 @@
 
     <!-- Movimientos -->
     <div class="card">
-        <div class="movimientos-header">
-            <h4 class="card-title" style="margin:0;">
+        <div class="c1-card-cabecera">
+            <h4 class="card-title">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <polyline points="1 4 1 10 7 10"></polyline>
                     <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
                 </svg>
                 Últimos movimientos
             </h4>
-            <div class="toggle-group">
+            <div class="c1-controles toggle-group">
                 <div class="unit-toggle" id="unitToggleMovimientos">
                     <button class="unit-btn" data-unit="unidades" onclick="cambiarUnidadMovimientos('unidades')">Unidades</button>
                     <button class="unit-btn active" data-unit="metros-lineales" onclick="cambiarUnidadMovimientos('metros-lineales')">Metros lineales</button>
@@ -219,6 +222,8 @@
                 <span class="unit-label" id="unitLabelMovimientos">(mostrando en metros lineales)</span>
             </div>
         </div>
+        {# .tabla-datos va fuera: inventario.js reescribe el className de #movimientosTableWrap #}
+        <div class="tabla-datos">
         <div class="movimientos-table-wrap" id="movimientosTableWrap">
             <table>
                 <thead>
@@ -226,9 +231,9 @@
                         <th>Fecha</th>
                         <th>Producto</th>
                         <th>Tipo</th>
-                        <th class="col-cantidad-u">Cantidad (u)</th>
-                        <th class="col-cantidad-m">Cantidad (m lineales)</th>
-                        <th class="col-cantidad-m2">Área (m²)</th>
+                        <th class="col-cantidad-u n">Cantidad (u)</th>
+                        <th class="col-cantidad-m n">Cantidad (m lineales)</th>
+                        <th class="col-cantidad-m2 n">Área (m²)</th>
                         <th>Comentario / Orden</th>
                     </tr>
                 </thead>
@@ -237,26 +242,26 @@
                     {% set metros_lineales = (m.cantidad_metros or 0) %}
                     {% set area_m2 = m.cantidad_m2 if m.cantidad_m2 else None %}
                     <tr>
-                        <td data-label="Fecha" class="num">{{ m.fecha.strftime('%d/%m/%Y %H:%M') }}</td>
+                        <td data-label="Fecha" class="num fecha">{{ m.fecha.strftime('%d/%m/%Y') }}<span class="hora">{{ m.fecha.strftime('%H:%M') }}</span></td>
                         <td data-label="Producto"><strong>{{ m.producto.nombre if m.producto else '—' }}</strong></td>
                         <td data-label="Tipo">
-                            <span class="badge" style="background:{% if m.tipo == 'entrada' %}#d1fae5{% elif m.tipo == 'consumo' %}#fef3c7{% elif m.tipo == 'reserva' %}#e0e7ff{% elif m.tipo == 'merma' %}#fde8e5{% elif m.tipo == 'sobrante' %}#e0f2fe{% elif m.tipo == 'correccion_baja' %}#fef3c7{% elif m.tipo == 'correccion_alta' %}#e0e7ff{% else %}#f0ece8{% endif %}; color:{% if m.tipo == 'entrada' %}#10b981{% elif m.tipo == 'consumo' %}#d97706{% elif m.tipo == 'reserva' %}#3b82f6{% elif m.tipo == 'merma' %}#dc2626{% elif m.tipo == 'sobrante' %}#0ea5e9{% elif m.tipo == 'correccion_baja' %}#92400e{% elif m.tipo == 'correccion_alta' %}#3730a3{% else %}#555{% endif %};">
+                            <span class="badge-tipo badge-{{ m.tipo }}">
                                 {{ m.tipo.replace('_', ' ').title() }}
                             </span>
                         </td>
-                        <td class="col-cantidad-u num" data-label="Cantidad (u)">{{ "%.2f"|format(m.cantidad) }}</td>
-                        <td class="col-cantidad-m num" data-label="Cantidad (m lineales)">{{ "%.2f"|format(metros_lineales) }}</td>
-                        <td class="col-cantidad-m2 num" data-label="Área (m²)">{% if area_m2 is not none %}{{ "%.2f"|format(area_m2) }}{% else %}—{% endif %}</td>
+                        <td class="col-cantidad-u num n" data-label="Cantidad (u)">{{ "%.2f"|format(m.cantidad) }}</td>
+                        <td class="col-cantidad-m num n" data-label="Cantidad (m lineales)">{{ "%.2f"|format(metros_lineales) }}<span class="u"> m</span></td>
+                        <td class="col-cantidad-m2 num n" data-label="Área (m²)">{% if area_m2 is not none %}{{ "%.2f"|format(area_m2) }}<span class="u"> m²</span>{% else %}—{% endif %}</td>
                         <td data-label="Comentario / Orden">
                             {% if m.orden %}
-                                <a href="{{ url_for('ordenes.detalle_order', order_id=m.orden.id) }}" target="_blank" class="orden-link">
+                                <a href="{{ url_for('ordenes.detalle_order', order_id=m.orden.id) }}" target="_blank" class="orden-link num-mont">
                                     {{ m.orden.order_num }}
                                 </a>
                                 {% if m.orden.cliente %}
-                                    <span style="color:#555; font-size:13px;">({{ m.orden.cliente.nombre }})</span>
+                                    <span class="sub">({{ m.orden.cliente.nombre }})</span>
                                 {% endif %}
                                 {% if m.comentario and m.comentario not in ['Compra', 'Ajuste por conteo físico (merma)', 'Ajuste por conteo físico (sobrante)'] %}
-                                    <span style="color:#8e8e93; font-size:12px; display:block;">{{ m.comentario }}</span>
+                                    <span class="sub">{{ m.comentario }}</span>
                                 {% endif %}
                             {% else %}
                                 {{ m.comentario or '-' }}
@@ -264,10 +269,11 @@
                         </td>
                     </tr>
                     {% else %}
-                    <tr><td colspan="7" style="text-align:center; color:#8e8e93; padding:20px;">No hay movimientos recientes.</td></tr>
+                    <tr><td colspan="7" class="vacio">No hay movimientos recientes.<span class="sub">Aparecerán aquí al registrar entradas, consumos o ajustes.</span></td></tr>
                     {% endfor %}
                 </tbody>
             </table>
+        </div>
         </div>
     </div>
 
