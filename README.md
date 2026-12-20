@@ -138,6 +138,8 @@ Medidas de seguridad incluidas:
     Redirección tras el login limitada a rutas internas.
     Cookies de sesión HttpOnly y SameSite=Lax. Con HTTPS, además Secure.
     Sin SECRET_KEY la app no arranca, salvo con FLASK_DEBUG=True.
+    Los archivos de favoritos y órdenes solo se abren con sesión y permiso; /static/uploads/ solo publica logo, fondo del login y favicon.
+    Nginx envía X-Content-Type-Options, X-Frame-Options y, con HTTPS, Strict-Transport-Security.
     El .env queda con permisos 600 (install.sh y deploy.sh).
     Filtro LDAP escapado y contraseñas locales con hash.
 
