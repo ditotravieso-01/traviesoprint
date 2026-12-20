@@ -2,7 +2,7 @@
    TRAVIESOPRINT - ESTILO "BLANC" (CON VARIABLES CSS)
    ============================================ */
 
-/* 1. FUENTES: se cargan en local desde css/fonts.css (enlazado en base.html) */
+/* 1. FUENTES: se cargan en local desde css/base/fonts.css (enlazado en base.html) */
 
 /* 2. VARIABLES GLOBALES (se sobrescriben desde base.html) */
 :root {

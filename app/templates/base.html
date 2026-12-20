@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <script src="{{ url_for('static', filename='js/csrf.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/comun/csrf.js') }}"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}{{ empresa_nombre }}{% endblock %}</title>
     <!-- Fuentes locales (app/static/fonts) — Inter única · Montserrat solo valores técnicos · Playfair solo PDF -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base/fonts.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base/style.css') }}">
     <link rel="icon" href="{{ url_for('static', filename=favicon_url) }}">
     <link rel="shortcut icon" href="{{ url_for('static', filename=favicon_url) }}">
     {% block extra_css %}{% endblock %}

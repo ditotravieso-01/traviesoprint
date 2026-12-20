@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <script src="{{ url_for('static', filename='js/csrf.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/comun/csrf.js') }}"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Instalación · TraviesoPrint</title>
     <!-- Fuentes locales (app/static/fonts) -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base/fonts.css') }}">
     <!-- Font Awesome 6 -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/6.5.1/css/all.min.css') }}">
     <style>

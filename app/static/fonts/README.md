@@ -14,5 +14,5 @@ Para que TraviesoPrint funcione sin internet, las fuentes se sirven desde aquí 
 
 ## Dónde se usan
 
-- `app/static/css/fonts.css`: las `@font-face` de la web, con rangos de peso y `unicode-range`. Lo enlazan `base.html`, `templates/login.html`, `setup_base.html` y `auth/templates/login.html`.
-- `app/static/css/fonts-pdf.css`: las `@font-face` del PDF de órdenes, que genera WeasyPrint en el servidor. No llevan el descriptor `font-weight`, porque WeasyPrint no admite rangos y, si se fija un peso por regla, el grosor cambia respecto al PDF original. `pdf_orden.html` lo importa con una ruta relativa que se resuelve con `base_url = app/static/` (ver `generar_pdf` en `app/modulos/ordenes/__init__.py`).
+- `app/static/css/base/fonts.css`: las `@font-face` de la web, con rangos de peso y `unicode-range`. Lo enlazan `base.html`, `templates/login.html`, `setup_base.html` y `auth/templates/login.html`.
+- `app/static/css/base/fonts-pdf.css`: las `@font-face` del PDF de órdenes, que genera WeasyPrint en el servidor. No llevan el descriptor `font-weight`, porque WeasyPrint no admite rangos y, si se fija un peso por regla, el grosor cambia respecto al PDF original. `pdf_orden.html` lo importa con una ruta relativa que se resuelve con `base_url = app/static/` (ver `generar_pdf` en `app/modulos/ordenes/__init__.py`).

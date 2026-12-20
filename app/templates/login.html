@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <script src="{{ url_for('static', filename='js/csrf.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/comun/csrf.js') }}"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ empresa_nombre | default('TraviesoPrint') }} - Iniciar sesión</title>
     <link rel="icon" href="{{ url_for('static', filename=favicon_url if favicon_url else 'img/favicon_default.ico') }}">
     <link rel="shortcut icon" href="{{ url_for('static', filename=favicon_url if favicon_url else 'img/favicon_default.ico') }}">
     <!-- Fuentes locales (app/static/fonts) — Inter única (Playfair solo PDF) -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base/fonts.css') }}">
     <style>
         :root {
             --color-primary: {{ color_primario|default('#1c71d8') }};
