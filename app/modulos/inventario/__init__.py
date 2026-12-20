@@ -8,13 +8,9 @@ from sqlalchemy import func
 from sqlalchemy.orm import joinedload
 from collections import defaultdict
 from openpyxl.styles import Font, Alignment, PatternFill
-from werkzeug.utils import secure_filename
 import io
 import openpyxl
-import os
-import tempfile
 import json
-import math
 
 from app.services.notification_service import notificar_usuarios
 
@@ -25,7 +21,6 @@ inventario_bp = Blueprint('inventario', __name__, url_prefix='/inventario', temp
 # ==========================================
 economico_or_admin_required = permission_required('inventario', 'edit')
 admin_required = permission_required('inventario', 'edit')
-view_required = permission_required('inventario', 'view')
 
 # ==========================================
 # NOTIFICAR STOCK BAJO
@@ -55,19 +50,6 @@ def verificar_y_notificar_stock_bajo(producto):
 # ==========================================
 # AUXILIARES DE CATEGORÍAS
 # ==========================================
-def get_categoria_tree():
-    root_cats = Categoria.query.filter_by(parent_id=None).order_by(Categoria.nombre).all()
-    def build_tree(cat):
-        children = Categoria.query.filter_by(parent_id=cat.id).order_by(Categoria.nombre).all()
-        return {
-            'id': cat.id,
-            'nombre': cat.nombre,
-            'descripcion': cat.descripcion,
-            'es_material_impresion': cat.es_material_impresion,
-            'children': [build_tree(c) for c in children]
-        }
-    return [build_tree(c) for c in root_cats]
-
 def get_categoria_options(cats=None, nivel=0):
     if cats is None:
         cats = Categoria.query.filter_by(parent_id=None).order_by(Categoria.nombre).all()
