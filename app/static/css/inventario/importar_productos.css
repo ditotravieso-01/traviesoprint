@@ -3,21 +3,9 @@
    Estilos de: importar productos
    Plantilla: modulos/inventario/templates/importar_productos.html
    ============================================================ */
-/* ============================================================
-   HOMOGENEIDAD TIPOGRÁFICA GLOBAL (Parte 22)
-   ============================================================ */
-.page-main-title {
-    font-family: 'Inter', sans-serif !important;
-    font-size: 28px; font-weight: 700;
-    letter-spacing: -0.5px; color: #1c1c1e; line-height: 1.2;
-}
-.page-subtitle {
-    font-family: 'Inter', sans-serif !important;
-    font-size: 14px; font-weight: 400;
-    color: #8e8e93; letter-spacing: 0.5px;
-}
 
 .inv-import-wrap, .inv-import-wrap * { box-sizing: border-box; }
+
 .inv-import-wrap {
     display: block !important;
     width: 100% !important;
@@ -25,11 +13,13 @@
     padding: 0; margin: 0;
     font-family: 'Inter', sans-serif;
 }
+
 .inv-import-wrap > * {
     display: block !important;
     width: 100% !important;
     max-width: 100% !important;
 }
+
 .inv-import-container { max-width: 720px; margin: 0 auto; }
 
 /* ============================================================
@@ -43,6 +33,7 @@
     box-shadow: 0 4px 20px rgba(0,0,0,0.04);
     border: 1px solid rgba(0,0,0,0.04);
 }
+
 .inv-import-card h4 {
     font-family: 'Inter', sans-serif !important;
     font-size: 17px;
@@ -54,7 +45,9 @@
     align-items: center;
     gap: 10px;
 }
+
 .inv-import-card h4 svg { color: #a8854f; flex-shrink: 0; }
+
 .inv-import-card .inv-import-desc {
     font-family: 'Inter', sans-serif;
     font-size: 13.5px;
@@ -79,6 +72,7 @@
     color: #78350f;
     line-height: 1.6;
 }
+
 .inv-import-alert .inv-alert-header {
     display: flex;
     align-items: center;
@@ -88,14 +82,19 @@
     color: #78350f;
     margin-bottom: 10px;
 }
+
 .inv-import-alert .inv-alert-header svg { color: #b45309; flex-shrink: 0; }
+
 .inv-import-alert ul {
     margin: 0 0 10px 20px;
     padding: 0;
     font-size: 12.5px;
 }
+
 .inv-import-alert li { margin-bottom: 4px; line-height: 1.5; }
+
 .inv-import-alert li strong { color: #78350f; font-weight: 700; }
+
 .inv-import-alert .inv-alert-note {
     background: rgba(255,255,255,0.6);
     border-radius: 8px;
@@ -120,6 +119,7 @@
     cursor: pointer;
     margin-bottom: 22px;
 }
+
 .inv-drop-zone:hover,
 .inv-drop-zone.dragover {
     border-color: #a8854f;
@@ -127,16 +127,19 @@
     transform: translateY(-2px);
     box-shadow: 0 8px 24px rgba(168,133,79,0.1);
 }
+
 .inv-drop-zone.has-file {
     border-style: solid;
     border-color: #10b981;
     background: #f0fdf4;
 }
+
 .inv-drop-zone.has-error {
     border-style: solid;
     border-color: #dc2626;
     background: #fef2f2;
 }
+
 .inv-drop-zone .inv-drop-icon {
     width: 64px;
     height: 64px;
@@ -149,11 +152,14 @@
     color: #a8854f;
     border: 2px solid #f0ece8;
 }
+
 .inv-drop-zone .inv-drop-icon svg { width: 30px; height: 30px; }
+
 .inv-drop-zone.has-file .inv-drop-icon {
     color: #10b981;
     border-color: #d1fae5;
 }
+
 .inv-drop-zone .inv-drop-title {
     font-family: 'Inter', sans-serif !important;
     font-size: 15px;
@@ -162,6 +168,7 @@
     color: #1c1c1e;
     margin: 0 0 6px 0;
 }
+
 .inv-drop-zone .inv-drop-desc {
     font-family: 'Inter', sans-serif;
     font-size: 13px;
@@ -187,7 +194,9 @@
     font-weight: 600;
     word-break: break-all;
 }
+
 .inv-drop-zone.has-file .inv-drop-file { display: inline-flex; }
+
 .inv-drop-file svg { flex-shrink: 0; color: #10b981; }
 
 /* Input file oculto cubriendo toda la zona */
@@ -211,34 +220,7 @@
     padding-top: 20px;
     border-top: 1px solid #f0ece8;
 }
-.btn {
-    font-family: 'Inter', sans-serif;
-    padding: 12px 26px;
-    border-radius: 30px;
-    border: none;
-    font-weight: 600;
-    font-size: 14px;
-    cursor: pointer;
-    transition: all 0.2s;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    text-decoration: none;
-    line-height: 1;
-    white-space: nowrap;
-    justify-content: center;
-}
-.btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
-.btn svg { flex-shrink: 0; }
-.btn-success {
-    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-    color: white;
-    box-shadow: 0 2px 8px rgba(16,185,129,0.25);
-}
-.btn-success:hover {
-    background: linear-gradient(135deg, #059669 0%, #047857 100%);
-    box-shadow: 0 6px 16px rgba(16,185,129,0.35);
-}
+
 .btn-success:disabled {
     background: #d2d2d7;
     color: #8e8e93;
@@ -247,13 +229,14 @@
     transform: none;
     opacity: 0.7;
 }
+
 .btn-success:disabled:hover {
     background: #d2d2d7;
     box-shadow: none;
     transform: none;
 }
-.btn-outline { background: transparent; border: 1.5px solid #d2d2d7; color: #1c1c1e; }
-.btn-outline:hover { border-color: #8e8e93; background: #f5f5f5; transform: none; box-shadow: none; }
+
+
 
 /* ============================================================
    RESPONSIVE

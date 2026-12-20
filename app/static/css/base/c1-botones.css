@@ -27,7 +27,8 @@
 .c1 .btn-admin:hover { background: #4b5563; filter: none; }
 .c1 .btn-sm { padding: 5px 14px; font-size: 12px; }
 
-.c1 .btn:disabled, .c1 .btn.disabled { opacity: .4; pointer-events: none; }
+.c1 .btn:disabled, .c1 .btn.btn-success:disabled { background: #e0dcd8; color: #6b6b7a; opacity: 1; cursor: not-allowed; filter: none; }
+.c1 .btn.disabled { opacity: .4; pointer-events: none; }
 
 @media (max-width: 768px) {
     .c1 .btn { min-height: 40px; justify-content: center; }
