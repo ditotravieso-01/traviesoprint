@@ -1,0 +1,13 @@
+{# Diseño C1 (Apple + detalles): enlaza las piezas comunes de static/css/base/c1-*.css.
+   Uso en la plantilla, dentro de {% block extra_css %}:
+       {% from "macros/c1.html" import c1_css %}{{ c1_css() }}
+   Debe ir DESPUÉS del <link> del CSS propio de la pantalla (así las piezas comunes ganan los empates),
+   y el contenedor de la pantalla debe llevar la clase "c1" (ej. <div class="inventario-wrap c1">).
+   Solo lo cargan las pantallas ya migradas; el resto de módulos no cambia. #}
+{% macro c1_css() %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/base/c1-base.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/base/c1-botones.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/base/c1-formularios.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/base/c1-tarjetas.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/base/c1-tablas.css') }}">
+{% endmacro %}

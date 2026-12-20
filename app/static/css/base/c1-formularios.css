@@ -1,0 +1,108 @@
+/* ============================================================
+   C1 · FORMULARIOS Y FILTROS
+   Barra de filtros (.filters-bar), campos rellenos (fecha, texto, select
+   con buscador .cs-select-*) y el selector pequeño de los gráficos.
+   El select con buscador lo crea js/inventario/movimientos.js.
+   ============================================================ */
+.c1 .filters-bar {
+    display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end;
+    padding: 16px 20px; margin-bottom: 20px;
+    background: #fff; border: none; border-radius: 14px;
+    box-shadow: var(--c1-sombra); backdrop-filter: none;
+}
+.c1 .filters-bar .filter-group { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.c1 .filters-bar .filter-group.filtro-boton { justify-content: flex-end; }
+.c1 .filters-bar label {
+    font-size: 12px; font-weight: 600; color: var(--c1-texto-2);
+    text-transform: none; letter-spacing: 0;
+}
+
+/* Campos de texto y fecha */
+.c1 .filters-bar input[type="date"],
+.c1 .filters-bar input[type="text"] {
+    font-size: 13px; padding: 8px 12px; height: 38px; min-width: 140px; box-sizing: border-box;
+    background: var(--c1-campo); border: 1.5px solid transparent; border-radius: 10px;
+    color: #1c1c1e; transition: border-color .15s, background-color .15s, box-shadow .15s;
+}
+.c1 .filters-bar input::placeholder { color: var(--c1-texto-3); }
+.c1 .filters-bar input[type="date"]:hover,
+.c1 .filters-bar input[type="text"]:hover { background: var(--c1-relleno); }
+.c1 .filters-bar input[type="date"]:focus,
+.c1 .filters-bar input[type="text"]:focus {
+    outline: none; background: #fff; border-color: #a8854f; box-shadow: 0 0 0 3px rgba(168,133,79,.12);
+}
+
+/* Selector pequeño de los gráficos (Líneas / Barras...) */
+.c1 .chart-type-select {
+    font-size: 12px; padding: 6px 10px; border: 1.5px solid transparent; border-radius: 8px;
+    background: var(--c1-campo); color: #1c1c1e; cursor: pointer;
+}
+.c1 .chart-type-select:hover { background: var(--c1-relleno); }
+.c1 .chart-type-select:focus { outline: none; border-color: #a8854f; background: #fff; }
+
+/* ---- Select con buscador (.cs-select-*) ---- */
+.cs-select-wrap { position: relative; display: inline-block; min-width: 180px; }
+.cs-select-native {
+    position: absolute !important; opacity: 0 !important; pointer-events: none !important;
+    width: 1px !important; height: 1px !important; top: 0; left: 0; z-index: -1;
+}
+.c1 .cs-select-trigger {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    width: 100%; min-height: 38px; padding: 8px 12px; box-sizing: border-box;
+    border: 1.5px solid transparent; border-radius: 10px; background: var(--c1-campo);
+    cursor: pointer; font-size: 13px; font-weight: 500; color: #1c1c1e; text-align: left;
+    transition: border-color .15s, background-color .15s, box-shadow .15s;
+}
+.c1 .cs-select-trigger:hover { background: var(--c1-relleno); }
+.c1 .cs-select-wrap.open .cs-select-trigger,
+.c1 .cs-select-trigger:focus {
+    outline: none; background: #fff; border-color: #a8854f; box-shadow: 0 0 0 3px rgba(168,133,79,.12);
+}
+.cs-select-trigger .cs-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-select-trigger .cs-value.placeholder { color: #6b6b7a; font-weight: 400; }
+.cs-select-trigger .cs-arrow { color: #a8854f; transition: transform .2s; flex-shrink: 0; }
+.cs-select-wrap.open .cs-arrow { transform: rotate(180deg); }
+
+/* Menú desplegable (se pinta fuera de .c1, por eso no lleva prefijo) */
+.cs-select-menu {
+    position: fixed; z-index: 9999; max-height: 340px; padding: 0;
+    display: none; flex-direction: column;
+    background: #fff; border: none; border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0,0,0,.15), 0 0 0 .5px rgba(0,0,0,.06);
+    font-family: 'Inter', sans-serif;
+    animation: csSelectIn .15s ease;
+}
+.cs-select-menu.open { display: flex; }
+@keyframes csSelectIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+.cs-select-search-wrap {
+    display: flex; align-items: center; gap: 8px; padding: 10px 12px; flex-shrink: 0;
+    border-bottom: .5px solid #e0dcd8; background: #fff; border-radius: 12px 12px 0 0;
+}
+.cs-search-icon { color: #a8854f; flex-shrink: 0; opacity: .7; }
+.cs-select-search {
+    flex: 1; min-width: 0; height: 22px; padding: 0; border: none; background: transparent; outline: none;
+    font-family: 'Inter', sans-serif; font-size: 13.5px; font-weight: 500; color: #1c1c1e;
+}
+.cs-select-search::placeholder { color: #8e8e93; font-weight: 400; }
+.cs-select-options { padding: 6px; overflow-y: auto; flex: 1; min-height: 0; }
+.cs-select-empty { padding: 14px 12px; text-align: center; color: #6b6b7a; font-size: 13px; }
+.cs-select-option {
+    padding: 9px 12px; border-radius: 8px; cursor: pointer;
+    font-family: 'Inter', sans-serif; font-size: 13.5px; font-weight: 500; color: #3a3a3c;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left;
+    transition: background-color .1s;
+}
+.cs-select-option:hover,
+.cs-select-option.highlighted { background: #faf6f0; color: #78350f; }
+.cs-select-option.selected { background: #f5ede0; color: #78350f; font-weight: 700; }
+.cs-select-option.disabled { color: #b8b8c0; cursor: not-allowed; opacity: .6; }
+
+@media (max-width: 768px) {
+    .c1 .filters-bar { flex-direction: column; align-items: stretch; }
+    .c1 .filters-bar .filter-group { width: 100%; }
+    .c1 .filters-bar .cs-select-wrap { min-width: 0; width: 100%; }
+    .c1 .filters-bar input[type="date"],
+    .c1 .filters-bar input[type="text"] { width: 100%; min-width: 0; font-size: 15px; height: 44px; }
+    .c1 .cs-select-trigger { min-height: 44px; font-size: 15px; }
+    .c1 .filters-bar .btn { width: 100%; height: 44px; }
+}

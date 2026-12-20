@@ -1,0 +1,105 @@
+/* ============================================================
+   C1 · TABLAS, ETIQUETAS DE TIPO Y PAGINACIÓN
+   Contenedor .tabla-datos con scroll propio; títulos sin mayúsculas,
+   separadores finos, cifras a la derecha (.n), hora y unidad pequeñas
+   (.hora, .u), línea secundaria (.sub), tipo de movimiento como punto de
+   color + texto (.badge-tipo.badge-<tipo>) y paginación en píldoras.
+   En móvil (≤768px) cada fila pasa a tarjeta con las etiquetas data-label.
+   ============================================================ */
+.c1 .tabla-datos { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.c1 .tabla-datos table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.c1 .tabla-datos th {
+    padding: 10px 14px; text-align: left; white-space: nowrap;
+    font-size: 12px; font-weight: 600; color: var(--c1-texto-2);
+    text-transform: none; letter-spacing: 0;
+    border-bottom: .5px solid var(--c1-borde);
+}
+.c1 .tabla-datos td {
+    padding: 11px 14px; text-align: left; vertical-align: middle;
+    border-bottom: .5px solid var(--c1-linea);
+    transition: background-color .15s;
+}
+.c1 .tabla-datos th.n, .c1 .tabla-datos td.n { text-align: right; white-space: nowrap; }
+.c1 .tabla-datos td.num-mont, .c1 .tabla-datos td.num { font-variant-numeric: tabular-nums; }
+.c1 .tabla-datos td.num { font-family: 'Montserrat', sans-serif !important; font-weight: 700; letter-spacing: -0.2px; }
+.c1 .tabla-datos tbody tr:hover td { background: var(--c1-fila-hover); }
+.c1 .tabla-datos tbody tr:hover td:first-child { box-shadow: inset 2px 0 0 #a8854f; }
+.c1 .tabla-datos th[data-order="asc"]::after { content: ' ▲'; font-size: 9px; }   /* columna ordenada (la pone el JS) */
+.c1 .tabla-datos th[data-order="desc"]::after { content: ' ▼'; font-size: 9px; }
+
+/* Piezas pequeñas dentro de una celda */
+.c1 .tabla-datos .hora { display: block; font-size: 11.5px; font-weight: 500; color: var(--c1-texto-2); margin-top: 1px; }
+.c1 .tabla-datos .u { font-size: 11px; font-weight: 500; color: var(--c1-texto-2); }
+.c1 .tabla-datos .sub { display: block; font-size: 12px; font-weight: 400; color: var(--c1-texto-2); margin-top: 1px; }
+.c1 .tabla-datos .fecha { white-space: nowrap; }
+.c1 .tabla-datos .vacio { text-align: center; padding: 28px 12px; color: var(--c1-texto-2); }
+.c1 .tabla-datos .vacio .sub { margin-top: 4px; }
+.c1 .orden-link { color: #3b82f6; text-decoration: none; font-weight: 600; }
+.c1 .orden-link:hover { text-decoration: underline; }
+.c1 .orden-link.num-mont { font-size: 12.5px; }
+
+/* Tipo de movimiento: punto de color + texto */
+.c1 .badge-tipo {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 12.5px; font-weight: 600; white-space: nowrap; color: #555;
+    background: transparent; padding: 0;
+}
+.c1 .badge-tipo::before {
+    content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex-shrink: 0;
+}
+.c1 .badge-entrada { color: #059669; }
+.c1 .badge-consumo { color: #b45309; }
+.c1 .badge-reserva { color: #1d4ed8; }
+.c1 .badge-merma { color: #b91c1c; }
+.c1 .badge-sobrante { color: #0369a1; }
+.c1 .badge-correccion_baja { color: #92400e; }
+.c1 .badge-correccion_alta { color: #4338ca; }
+.c1 .badge-reposicion { color: #6b6b7a; }
+
+/* ---- Paginación ---- */
+.c1 .pagination {
+    display: flex; justify-content: center; align-items: center; gap: 4px; flex-wrap: wrap;
+    margin-top: 18px; padding-top: 6px;
+}
+.c1 .pagination .btn {
+    min-width: 32px; height: 30px; padding: 0 10px; justify-content: center;
+    font-size: 12px; background: var(--c1-relleno); color: #1c1c1e; border: none;
+}
+.c1 .pagination .btn:hover { background: var(--c1-relleno-hover); filter: none; }
+.c1 .pagination .btn.active { background: #1c1c1e; color: #fff; }
+.c1 .pagination .btn.disabled { opacity: .35; pointer-events: none; }
+.c1 .pagination .info { font-size: 12.5px; color: var(--c1-texto-2); padding: 0 8px; }
+
+/* ---- Móvil: cada fila es una tarjeta ----
+   :where() deja la especificidad baja a propósito: las reglas que ocultan columnas
+   (.col-*) en cada pantalla siguen ganando sobre display:block. */
+@media (max-width: 768px) {
+    .c1 .tabla-datos { overflow-x: visible; }
+    :where(.c1 .tabla-datos) table,
+    :where(.c1 .tabla-datos) thead,
+    :where(.c1 .tabla-datos) tbody,
+    :where(.c1 .tabla-datos) tr,
+    :where(.c1 .tabla-datos) th,
+    :where(.c1 .tabla-datos) td { display: block; }
+    :where(.c1 .tabla-datos) thead { display: none; }
+    :where(.c1 .tabla-datos) tbody { display: flex; flex-direction: column; gap: 10px; }
+    :where(.c1 .tabla-datos) tr {
+        display: flex; flex-direction: column; gap: 4px; width: 100%; box-sizing: border-box;
+        background: #fff; border-radius: 14px; padding: 12px 16px;
+        border: .5px solid var(--c1-borde); box-shadow: 0 1px 4px rgba(0,0,0,.03);
+    }
+    .c1 .tabla-datos td {
+        border: none; padding: 2px 0; width: 100%; font-size: 13.5px;
+        white-space: normal; word-break: break-word; text-align: left;
+    }
+    .c1 .tabla-datos td.n { text-align: left; }
+    .c1 .tabla-datos tbody tr:hover td { background: transparent; box-shadow: none; }
+    .c1 .tabla-datos tbody tr:hover td:first-child { box-shadow: none; }
+    .c1 .tabla-datos td::before {
+        content: attr(data-label); display: block; margin-bottom: 2px;
+        font-size: 11px; font-weight: 600; color: var(--c1-texto-2); letter-spacing: 0;
+    }
+    .c1 .tabla-datos .hora { display: inline; margin-left: 6px; }
+    .c1 .tabla-datos td.vacio::before { content: none; }
+    .c1 .pagination .btn { min-width: 36px; height: 36px; min-height: 36px; }
+}
