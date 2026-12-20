@@ -20,7 +20,8 @@ from app.models import (
     TipoProducto, Ubicacion, Unidad,
 )
 
-from . import inventario_bp, admin_required, economico_or_admin_required, get_categoria_options
+from . import inventario_bp, admin_required, economico_or_admin_required
+from .services import get_categoria_options
 
 
 # ==========================================
