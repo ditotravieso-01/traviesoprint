@@ -3,108 +3,6 @@
    Estilos de: formulario para crear o editar una unidad de medida
    Plantilla: modulos/inventario/templates/form_unidad.html
    ============================================================ */
-/* ============================================================
-   HOMOGENEIDAD TIPOGRÁFICA GLOBAL (Parte 22)
-   ============================================================ */
-.page-main-title {
-    font-family: 'Inter', sans-serif !important;
-    font-size: 28px; font-weight: 700;
-    letter-spacing: -0.5px; color: #1c1c1e; line-height: 1.2;
-}
-.page-subtitle {
-    font-family: 'Inter', sans-serif !important;
-    font-size: 14px; font-weight: 400;
-    color: #8e8e93; letter-spacing: 0.5px;
-}
-
-/* ============================================================
-   LAYOUT DEFENSIVO
-   ============================================================ */
-.inv-form-wrap, .inv-form-wrap * { box-sizing: border-box; }
-.inv-form-wrap {
-    display: block !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    padding: 0; margin: 0;
-    font-family: 'Inter', sans-serif;
-}
-.inv-form-wrap > * {
-    display: block !important;
-    width: 100% !important;
-    max-width: 100% !important;
-}
-.inv-form-container { max-width: 620px; margin: 0 auto; }
-
-/* ============================================================
-   CARD
-   ============================================================ */
-.inv-form-card {
-    background: rgba(255,255,255,0.85);
-    backdrop-filter: blur(10px);
-    border-radius: 20px;
-    padding: 28px 32px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.04);
-    border: 1px solid rgba(0,0,0,0.04);
-}
-.inv-form-card h4 {
-    font-family: 'Inter', sans-serif !important;
-    font-size: 17px;
-    font-weight: 700;
-    letter-spacing: -0.3px;
-    color: #1c1c1e;
-    margin: 0 0 20px 0;
-    padding-bottom: 14px;
-    border-bottom: 2px solid #f0ece8;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-.inv-form-card h4 svg { color: #a8854f; flex-shrink: 0; }
-
-/* ============================================================
-   FORM GROUP
-   ============================================================ */
-.inv-form-group { margin-bottom: 18px; }
-.inv-form-group:last-of-type { margin-bottom: 0; }
-.inv-form-group > label {
-    display: block;
-    font-family: 'Inter', sans-serif;
-    font-weight: 700;
-    font-size: 11.5px;
-    color: #6b6b7a;
-    margin-bottom: 7px;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-}
-.inv-form-group input,
-.inv-form-group textarea {
-    font-family: 'Inter', sans-serif;
-    width: 100%;
-    padding: 11px 14px;
-    border: 1.5px solid #e0dcd8;
-    border-radius: 10px;
-    font-size: 14.5px;
-    background: #fafaf9;
-    color: #1c1c1e;
-    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
-    box-sizing: border-box;
-}
-.inv-form-group input:focus,
-.inv-form-group textarea:focus {
-    outline: none;
-    border-color: #a8854f;
-    background: white;
-    box-shadow: 0 0 0 4px rgba(168,133,79,0.08);
-}
-.inv-form-group textarea { resize: vertical; min-height: 80px; line-height: 1.55; }
-.inv-form-group small {
-    display: block;
-    font-family: 'Inter', sans-serif;
-    color: #8e8e93;
-    font-size: 12px;
-    margin-top: 5px;
-    line-height: 1.45;
-}
 
 /* Input especial para símbolo (monospace, más compacto) */
 .inv-simbolo-input {
@@ -115,58 +13,12 @@
     text-align: center;
 }
 
-/* ============================================================
-   BOTONES
-   ============================================================ */
-.inv-btn-group {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-top: 26px;
-    padding-top: 18px;
-    border-top: 1px solid #f0ece8;
-}
-.btn {
-    font-family: 'Inter', sans-serif;
-    padding: 10px 24px;
-    border-radius: 30px;
-    border: none;
-    font-weight: 600;
-    font-size: 14px;
-    cursor: pointer;
-    transition: all 0.2s;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    text-decoration: none;
-    line-height: 1;
-    white-space: nowrap;
-    justify-content: center;
-}
-.btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
-.btn svg { flex-shrink: 0; }
-.btn-success {
-    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-    color: white;
-    box-shadow: 0 2px 8px rgba(16,185,129,0.25);
-}
-.btn-success:hover {
-    background: linear-gradient(135deg, #059669 0%, #047857 100%);
-    box-shadow: 0 6px 16px rgba(16,185,129,0.35);
-}
-.btn-outline { background: transparent; border: 1.5px solid #d2d2d7; color: #1c1c1e; }
-.btn-outline:hover { border-color: #8e8e93; background: #f5f5f5; transform: none; box-shadow: none; }
+
 
 /* ============================================================
    RESPONSIVE
    ============================================================ */
 @media (max-width: 768px) {
-    .inv-form-container { max-width: 100%; }
-    .inv-form-card { padding: 20px 18px; border-radius: 16px; }
-    .inv-form-card h4 { font-size: 15px; }
-    .inv-btn-group { flex-direction: column; }
     .inv-btn-group .btn { width: 100%; }
-    .inv-form-group input,
-    .inv-form-group textarea { font-size: 16px; }
     .inv-simbolo-input { max-width: 100%; }
 }

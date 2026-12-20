@@ -106,3 +106,79 @@
     .c1 .cs-select-trigger { min-height: 44px; font-size: 15px; }
     .c1 .filters-bar .btn { width: 100%; height: 44px; }
 }
+
+/* ============================================================
+   FORMULARIOS DE PANTALLA COMPLETA (crear / editar)
+   Contenedor <div class="inv-form-wrap c1"> > .inv-form-container >
+   .inv-form-card > h4 + form con .inv-form-group (label + campo + small)
+   y .inv-btn-group (botones). Casilla destacada: .inv-checkbox-single.
+   Usado por form_unidad, form_categoria, form_atributo, form_proveedor,
+   form_ubicacion y form_producto.
+   ============================================================ */
+.c1.inv-form-wrap, .c1.inv-form-wrap * { box-sizing: border-box; }
+.c1.inv-form-wrap { display: block !important; width: 100% !important; max-width: 100% !important; padding: 0; margin: 0; }
+.c1.inv-form-wrap > * { display: block !important; width: 100% !important; max-width: 100% !important; }
+.c1 .inv-form-container { max-width: 620px; margin: 0 auto; }
+
+.c1 .inv-form-card {
+    background: #fff; border: none; border-radius: 20px; padding: 28px 32px;
+    box-shadow: var(--c1-sombra); backdrop-filter: none;
+}
+.c1 .inv-form-card h4 {
+    font-size: 17px; font-weight: 700; letter-spacing: -0.3px; color: #1c1c1e;
+    margin: 0 0 20px 0; padding-bottom: 14px; border-bottom: .5px solid var(--c1-borde);
+    display: flex; align-items: center; gap: 10px;
+}
+.c1 .inv-form-card h4 svg { color: #a8854f; flex-shrink: 0; }
+
+.c1 .inv-form-group { margin-bottom: 18px; }
+.c1 .inv-form-group:last-of-type { margin-bottom: 0; }
+.c1 .inv-form-group > label {
+    display: block; margin-bottom: 7px; font-size: 12.5px; font-weight: 600; color: var(--c1-texto-2);
+    text-transform: none; letter-spacing: 0;
+}
+.c1 .inv-form-group input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+.c1 .inv-form-group textarea,
+.c1 .inv-form-group select {
+    width: 100%; padding: 11px 14px; box-sizing: border-box;
+    border: 1.5px solid transparent; border-radius: 10px; background: var(--c1-campo);
+    font-size: 14.5px; color: #1c1c1e;
+    transition: border-color .15s, box-shadow .15s, background-color .15s;
+}
+.c1 .inv-form-group input:not([type="checkbox"]):not([type="radio"]):hover,
+.c1 .inv-form-group textarea:hover { background: var(--c1-relleno); }
+.c1 .inv-form-group input:not([type="checkbox"]):not([type="radio"]):focus,
+.c1 .inv-form-group textarea:focus,
+.c1 .inv-form-group select:focus {
+    outline: none; border-color: #a8854f; background: #fff; box-shadow: 0 0 0 4px rgba(168,133,79,.12);
+}
+.c1 .inv-form-group input[disabled], .c1 .inv-form-group input:disabled { opacity: .65; cursor: not-allowed; }
+.c1 .inv-form-group textarea { resize: vertical; min-height: 80px; line-height: 1.55; }
+.c1 .inv-form-group small { display: block; margin-top: 5px; font-size: 12px; line-height: 1.45; color: var(--c1-texto-2); }
+.c1 .inv-form-group .cs-select-wrap { display: block; width: 100%; min-width: 0; }
+.c1 .inv-form-group .cs-select-trigger { min-height: 44px; padding: 11px 14px; font-size: 14.5px; }
+
+/* Casilla destacada (ej. "Requerido", "Es material de impresión") */
+.c1 .inv-checkbox-single {
+    display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px;
+    border: 1.5px solid transparent; background: var(--c1-campo); cursor: pointer;
+    transition: background-color .15s, border-color .15s;
+}
+.c1 .inv-checkbox-single:hover { background: var(--c1-dorado-suave); border-color: #d5c9b0; }
+.c1 .inv-checkbox-single input[type="checkbox"] { width: 18px; height: 18px; accent-color: #a8854f; cursor: pointer; flex-shrink: 0; }
+.c1 .inv-checkbox-single label {
+    margin: 0; font-size: 13.5px; font-weight: 600; color: #3a3a3c; cursor: pointer;
+    text-transform: none; letter-spacing: 0;
+}
+
+.c1 .inv-btn-group { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 26px; padding-top: 18px; border-top: .5px solid var(--c1-borde); }
+
+@media (max-width: 768px) {
+    .c1 .inv-form-container { max-width: 100%; }
+    .c1 .inv-form-card { padding: 20px 18px; border-radius: 16px; }
+    .c1 .inv-form-card h4 { font-size: 15px; }
+    .c1 .inv-btn-group { flex-direction: column; }
+    .c1 .inv-btn-group .btn { width: 100%; justify-content: center; }
+    .c1 .inv-form-group input:not([type="checkbox"]):not([type="radio"]),
+    .c1 .inv-form-group textarea { font-size: 16px; }
+}
