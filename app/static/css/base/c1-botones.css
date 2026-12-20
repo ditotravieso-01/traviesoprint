@@ -41,3 +41,7 @@
 @media (max-width: 768px) {
     .c1 .btn { min-height: 40px; justify-content: center; }
 }
+
+/* Ayuda ("¿Cómo funciona?"): azul suave, sin competir con la acción principal */
+.c1 .btn.btn-help { background: #e8f1fd; color: #1d4ed8; }
+.c1 .btn.btn-help:hover { background: #d6e6fb; }

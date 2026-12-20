@@ -5,8 +5,9 @@
 {% block title %}Reporte de Merma · Inventario{% endblock %}
 
 {% block page_title %}
-<div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;">
+<div class="c1-titulo">
     <span class="page-main-title">Reporte de Merma</span>
+    <span class="c1-acento"></span>
     <span class="page-subtitle">
         {% if tipo_merma == 'real' %}Pérdida física comparada contra el sistema{% else %}Desperdicio operativo calculado de las órdenes{% endif %}
         · <span class="num-mont">{{ total_registros }}</span> registro{{ 's' if total_registros != 1 else '' }}
@@ -16,10 +17,12 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/inventario/merma.css') }}">
+{# Diseño C1: piezas comunes (static/css/base/c1-*.css). Va después del CSS de la pantalla #}
+{% from "macros/c1.html" import c1_css %}{{ c1_css() }}
 {% endblock %}
 
 {% block content %}
-<div class="inventario-wrap">
+<div class="inventario-wrap c1">
 
     <!-- ============================================================
          HEADER + ACCIONES
@@ -356,7 +359,7 @@
 <!-- ============================================================
      MODAL DE AYUDA
      ============================================================ -->
-<div class="modal-overlay" id="modalAyuda">
+<div class="modal-overlay c1" id="modalAyuda">
     <div class="modal-ayuda">
         <div class="modal-header">
             <span class="modal-title">
