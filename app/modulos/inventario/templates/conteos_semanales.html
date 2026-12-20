@@ -5,8 +5,9 @@
 {% block title %}Conteos Semanales · Inventario{% endblock %}
 
 {% block page_title %}
-<div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;">
+<div class="c1-titulo">
     <span class="page-main-title">Conteos Semanales</span>
+    <span class="c1-acento"></span>
     <span class="page-subtitle">
         Conteo físico del económico · <span class="num-mont">{{ semanas_lista|length }}</span> semana{{ 's' if semanas_lista|length != 1 else '' }}
     </span>
@@ -15,10 +16,12 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/inventario/conteos_semanales.css') }}">
+{# Diseño C1: piezas comunes (static/css/base/c1-*.css). Va después del CSS de la pantalla #}
+{% from "macros/c1.html" import c1_css %}{{ c1_css() }}
 {% endblock %}
 
 {% block content %}
-<div class="cs-conteos-wrap">
+<div class="cs-conteos-wrap c1">
 
     <!-- ============================================================
          HEADER

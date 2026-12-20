@@ -1,78 +1,4 @@
 /* ============================================================
-   INVENTARIO · CONTEOS SEMANALES
-   Estilos de: conteos semanales
-   Plantilla: modulos/inventario/templates/conteos_semanales.html
-   ============================================================ */
-/* ============================================================
-   HOMOGENEIDAD TIPOGRÁFICA GLOBAL (Parte 22)
-   ============================================================ */
-.page-main-title {
-    font-family: 'Inter', sans-serif !important;
-    font-size: 28px; font-weight: 700;
-    letter-spacing: -0.5px; color: #1c1c1e; line-height: 1.2;
-}
-.page-subtitle {
-    font-family: 'Inter', sans-serif !important;
-    font-size: 14px; font-weight: 400;
-    color: #8e8e93; letter-spacing: 0.5px;
-}
-.num-mont {
-    font-family: 'Montserrat', sans-serif !important;
-    font-weight: 700; letter-spacing: -0.2px;
-}
-
-/* ============================================================
-   LAYOUT DEFENSIVO
-   ============================================================ */
-.cs-conteos-wrap,
-.cs-conteos-wrap * { box-sizing: border-box; }
-.cs-conteos-wrap {
-    display: block !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    padding: 0; margin: 0;
-    font-family: 'Inter', sans-serif;
-}
-.cs-conteos-wrap > * {
-    display: block !important;
-    width: 100% !important;
-    max-width: 100% !important;
-}
-
-/* ============================================================
-   BOTONES
-   ============================================================ */
-.btn {
-    font-family: 'Inter', sans-serif;
-    padding: 8px 18px;
-    border-radius: 30px;
-    border: none;
-    font-weight: 600;
-    font-size: 13px;
-    cursor: pointer;
-    transition: all 0.2s;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: #1c1c1e;
-    color: white;
-    text-decoration: none;
-    line-height: 1;
-    white-space: nowrap;
-}
-.btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
-.btn svg { flex-shrink: 0; }
-.btn-outline { background: transparent; border: 1.5px solid #d2d2d7; color: #1c1c1e; }
-.btn-outline:hover { border-color: #8e8e93; background: #f5f5f5; transform: none; box-shadow: none; }
-.btn-success { background: #10b981; color: white; }
-.btn-success:hover { background: #059669; }
-.btn-warning { background: #f59e0b; color: white; }
-.btn-warning:hover { background: #d97706; }
-.btn-danger { background: transparent; border: 1.5px solid #dc2626; color: #dc2626; }
-.btn-danger:hover { background: #fef2f2; border-color: #b91c1c; color: #b91c1c; transform: none; box-shadow: none; }
-.btn-sm { padding: 5px 12px; font-size: 12px; }
-
-/* ============================================================
    HEADER
    ============================================================ */
 .cs-conteos-header {
@@ -83,12 +9,14 @@
     gap: 12px;
     margin-bottom: 20px;
 }
+
 .cs-conteos-header-info {
     display: flex;
     flex-direction: column;
     gap: 3px;
     min-width: 0;
 }
+
 .cs-conteos-header-title {
     font-family: 'Inter', sans-serif !important;
     font-size: 15px;
@@ -97,12 +25,14 @@
     color: #1c1c1e;
     margin: 0;
 }
+
 .cs-conteos-header-desc {
     font-family: 'Inter', sans-serif;
     font-size: 13px;
     color: #8e8e93;
     margin: 0;
 }
+
 .cs-conteos-header-actions {
     display: flex;
     gap: 8px;
@@ -119,25 +49,26 @@
     align-items: flex-end;
     gap: 12px;
     padding: 16px 20px;
-    background: rgba(255,255,255,0.7);
-    backdrop-filter: blur(10px);
+    background: #fff;
     border-radius: 14px;
-    border: 1px solid rgba(0,0,0,0.05);
+    border: none;
     margin-bottom: 20px;
-    box-shadow: 0 2px 12px rgba(0,0,0,0.02);
+    box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 2px 12px rgba(0,0,0,.02);
 }
+
 .cs-conteos-filter-group {
     display: flex;
     flex-direction: column;
     gap: 5px;
     min-width: 200px;
 }
+
 .cs-conteos-filter-label {
     font-family: 'Inter', sans-serif;
     font-size: 11px;
     font-weight: 700;
     color: #6b6b7a;
-    text-transform: uppercase;
+    text-transform: none;
     letter-spacing: 0.4px;
     line-height: 1;
 }
@@ -151,16 +82,18 @@
     gap: 14px;
     margin-bottom: 20px;
 }
+
 .cs-conteos-kpi {
     background: white;
     border-radius: 14px;
     padding: 16px 18px;
-    border-top: 4px solid #a8854f;
-    box-shadow: 0 2px 12px rgba(0,0,0,0.02);
+    box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 2px 12px rgba(0,0,0,.02);
     transition: all 0.2s;
     min-width: 0;
 }
-.cs-conteos-kpi:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.04); }
+
+.cs-conteos-kpi:hover { transform: none; box-shadow: 0 8px 24px rgba(0,0,0,0.04); }
+
 .cs-conteos-kpi-value {
     font-family: 'Montserrat', sans-serif !important;
     font-size: 24px;
@@ -169,18 +102,23 @@
     letter-spacing: -0.4px;
     line-height: 1.15;
 }
+
 .cs-conteos-kpi-label {
     font-family: 'Inter', sans-serif;
     font-size: 11px;
     color: #6b6b7a;
-    text-transform: uppercase;
+    text-transform: none;
     letter-spacing: 0.4px;
     font-weight: 700;
     margin-top: 4px;
 }
+
 .cs-conteos-kpi.verde { border-top-color: #10b981; }
+
 .cs-conteos-kpi.verde .cs-conteos-kpi-value { color: #10b981; }
+
 .cs-conteos-kpi.rojo { border-top-color: #dc2626; }
+
 .cs-conteos-kpi.rojo .cs-conteos-kpi-value { color: #dc2626; }
 
 /* ============================================================
@@ -195,7 +133,9 @@
     box-shadow: 0 2px 8px rgba(0,0,0,0.02);
     transition: box-shadow 0.2s;
 }
+
 .cs-conteos-semana-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.05); }
+
 .cs-conteos-semana-header {
     display: flex !important;
     justify-content: space-between;
@@ -204,6 +144,7 @@
     gap: 12px;
     margin-bottom: 14px;
 }
+
 .cs-conteos-semana-title {
     font-family: 'Inter', sans-serif !important;
     font-size: 17px;
@@ -214,26 +155,31 @@
     align-items: center;
     gap: 8px;
 }
+
 .cs-conteos-semana-title svg { color: #a8854f; flex-shrink: 0; }
+
 .cs-conteos-semana-stats {
     display: flex;
     gap: 24px;
     flex-wrap: wrap;
     font-family: 'Inter', sans-serif;
 }
+
 .cs-conteos-stat-item {
     display: flex;
     flex-direction: column;
     gap: 2px;
     min-width: 0;
 }
+
 .cs-conteos-stat-label {
     font-size: 10.5px;
     color: #6b6b7a;
-    text-transform: uppercase;
+    text-transform: none;
     font-weight: 700;
     letter-spacing: 0.4px;
 }
+
 .cs-conteos-stat-value {
     font-family: 'Montserrat', sans-serif !important;
     font-size: 16px;
@@ -241,7 +187,9 @@
     color: #1c1c1e;
     letter-spacing: -0.2px;
 }
+
 .cs-conteos-stat-value.rojo { color: #dc2626; }
+
 .cs-conteos-stat-value.verde { color: #10b981; }
 
 .cs-conteos-semana-actions {
@@ -264,6 +212,7 @@
     border-radius: 16px;
     border: 1px solid #f0ece8;
 }
+
 .cs-conteos-empty-icon {
     width: 72px;
     height: 72px;
@@ -275,6 +224,7 @@
     margin-bottom: 16px;
     color: #b8b8c0;
 }
+
 .cs-conteos-empty-title {
     font-family: 'Inter', sans-serif !important;
     font-size: 16px;
@@ -283,6 +233,7 @@
     letter-spacing: -0.2px;
     margin-bottom: 6px;
 }
+
 .cs-conteos-empty-desc {
     font-family: 'Inter', sans-serif;
     font-size: 13.5px;
@@ -293,97 +244,6 @@
 }
 
 /* ============================================================
-   CUSTOM SELECT (.cs-select-*)
-   ============================================================ */
-.cs-select-wrap { position: relative; display: block; width: 100%; }
-.cs-select-native {
-    position: absolute !important;
-    opacity: 0 !important;
-    pointer-events: none !important;
-    width: 1px !important;
-    height: 1px !important;
-    top: 0; left: 0; z-index: -1;
-}
-.cs-select-trigger {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 8px; width: 100%; padding: 8px 12px;
-    border: 1.5px solid #e0dcd8; border-radius: 10px;
-    background: #ffffff; cursor: pointer;
-    font-family: 'Inter', sans-serif; font-size: 13px;
-    font-weight: 500; color: #1c1c1e; text-align: left;
-    min-height: 38px; box-sizing: border-box; transition: all 0.15s;
-}
-.cs-select-trigger:hover { border-color: #d5c9b0; background: #faf6f0; }
-.cs-select-wrap.open .cs-select-trigger,
-.cs-select-trigger:focus {
-    outline: none; border-color: #a8854f;
-    box-shadow: 0 0 0 3px rgba(168,133,79,0.1);
-    background: #ffffff;
-}
-.cs-select-trigger .cs-value {
-    flex: 1; min-width: 0;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.cs-select-trigger .cs-value.placeholder { color: #b8b8c0; font-weight: 400; }
-.cs-select-trigger .cs-arrow {
-    color: #a8854f; transition: transform 0.2s; flex-shrink: 0;
-}
-.cs-select-wrap.open .cs-arrow { transform: rotate(180deg); }
-
-.cs-select-menu {
-    position: fixed;
-    background: #ffffff;
-    border: 1.5px solid #e0dcd8;
-    border-radius: 12px;
-    box-shadow: 0 12px 32px rgba(0,0,0,0.15);
-    z-index: 9999;
-    max-height: 340px;
-    padding: 0;
-    display: none;
-    flex-direction: column;
-    animation: csSelectIn 0.15s ease;
-}
-.cs-select-menu.open { display: flex; }
-@keyframes csSelectIn {
-    from { opacity: 0; transform: translateY(-4px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-.cs-select-search-wrap {
-    display: flex; align-items: center; gap: 8px;
-    padding: 10px 12px; border-bottom: 1px solid #f0ece8;
-    flex-shrink: 0; background: #ffffff;
-}
-.cs-search-icon { color: #a8854f; flex-shrink: 0; opacity: 0.7; }
-.cs-select-search {
-    flex: 1; border: none; background: transparent; outline: none;
-    font-family: 'Inter', sans-serif; font-size: 13.5px;
-    color: #1c1c1e; padding: 0; height: 22px; min-width: 0;
-    font-weight: 500;
-}
-.cs-select-search::placeholder { color: #b8b8c0; font-weight: 400; }
-.cs-select-options {
-    padding: 6px; overflow-y: auto; flex: 1; min-height: 0;
-}
-.cs-select-empty {
-    padding: 14px 12px; text-align: center;
-    color: #8e8e93; font-size: 13px; font-style: italic;
-}
-.cs-select-option {
-    padding: 9px 12px; border-radius: 8px; cursor: pointer;
-    font-size: 13.5px; font-weight: 500; color: #4a4a4a;
-    font-family: 'Inter', sans-serif; transition: background 0.1s;
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 8px; text-align: left;
-}
-.cs-select-option:hover { background: #faf6f0; color: #78350f; }
-.cs-select-option.selected {
-    background: linear-gradient(135deg, #faf6f0 0%, #f5ede0 100%);
-    color: #78350f; font-weight: 700;
-}
-.cs-select-option.highlighted { background: #faf6f0; color: #78350f; }
-.cs-select-option.disabled { color: #b8b8c0; cursor: not-allowed; opacity: 0.6; }
-
-/* ============================================================
    MODAL cs-confirm
    ============================================================ */
 .cs-confirm-overlay {
@@ -391,7 +251,6 @@
     position: fixed;
     inset: 0;
     background: rgba(0,0,0,0.4);
-    backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
     z-index: 9999;
     justify-content: center;
@@ -399,7 +258,9 @@
     padding: 16px;
     box-sizing: border-box;
 }
+
 .cs-confirm-overlay.active { display: flex; }
+
 .cs-confirm-modal {
     background: white;
     border-radius: 20px;
@@ -411,38 +272,46 @@
     overflow: hidden;
     border-top: 5px solid #dc2626;
 }
+
 @keyframes csConfirmIn {
     from { transform: scale(0.94) translateY(8px); opacity: 0; }
     to { transform: scale(1) translateY(0); opacity: 1; }
 }
+
 .cs-confirm-header {
     display: flex; align-items: center; gap: 12px;
     padding: 20px 24px 10px 24px;
 }
+
 .cs-confirm-icon {
     width: 44px; height: 44px; border-radius: 50%;
     background: #fde8e5; color: #dc2626;
     display: flex; align-items: center; justify-content: center;
     font-size: 20px; flex-shrink: 0;
 }
+
 .cs-confirm-title {
     font-family: 'Inter', sans-serif !important;
     font-size: 18px; font-weight: 700;
     color: #1c1c1e; margin: 0; line-height: 1.2;
     letter-spacing: -0.3px;
 }
+
 .cs-confirm-body {
     padding: 4px 24px 22px 24px;
     font-family: 'Inter', sans-serif;
     font-size: 14px; color: #4b5563;
     line-height: 1.55;
 }
+
 .cs-confirm-body strong { color: #1c1c1e; font-weight: 700; }
+
 .cs-confirm-body .cs-confirm-hint {
     display: block; margin-top: 10px;
     font-size: 12px; color: #8e8e93;
     font-style: italic;
 }
+
 .cs-confirm-actions {
     display: flex; gap: 10px;
     justify-content: flex-end;
@@ -451,6 +320,7 @@
     background: #fafaf9;
     flex-wrap: wrap;
 }
+
 .cs-confirm-btn {
     padding: 10px 22px; border-radius: 30px; border: none;
     font-weight: 600; font-size: 13px; cursor: pointer;
@@ -458,16 +328,22 @@
     display: inline-flex; align-items: center; gap: 6px;
     transition: all 0.15s; text-decoration: none;
 }
+
 .cs-confirm-btn-cancel {
     background: transparent; border: 1.5px solid #d2d2d7; color: #1c1c1e;
 }
+
 .cs-confirm-btn-cancel:hover { background: #f5f5f5; border-color: #8e8e93; }
+
 .cs-confirm-btn-danger { background: #dc2626; color: white; }
+
 .cs-confirm-btn-danger:hover {
     background: #b91c1c;
     box-shadow: 0 4px 12px rgba(220,38,38,0.25);
-    transform: translateY(-1px);
+    transform: none;
 }
+
+
 
 /* ============================================================
    RESPONSIVE
@@ -475,29 +351,29 @@
 @media (max-width: 992px) {
     .cs-conteos-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 }
+
+
 @media (max-width: 768px) {
     .cs-conteos-header { flex-direction: column; align-items: stretch; }
     .cs-conteos-header-actions { margin-left: 0; width: 100%; }
     .cs-conteos-header-actions .btn { flex: 1 1 auto; justify-content: center; }
-
     .cs-conteos-filters { flex-direction: column; align-items: stretch; padding: 14px; }
     .cs-conteos-filter-group { width: 100%; min-width: 0; }
-
     .cs-conteos-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
     .cs-conteos-kpi { padding: 12px 14px; }
     .cs-conteos-kpi-value { font-size: 20px; }
-
     .cs-conteos-semana-header { flex-direction: column; align-items: stretch; }
     .cs-conteos-semana-stats { gap: 14px; }
     .cs-conteos-semana-actions { justify-content: stretch; }
     .cs-conteos-semana-actions .btn { flex: 1 1 auto; justify-content: center; }
-
     .cs-confirm-modal { border-radius: 16px; }
     .cs-confirm-header { padding: 16px 18px 8px 18px; }
     .cs-confirm-body { padding: 4px 18px 18px 18px; font-size: 13px; }
     .cs-confirm-actions { padding: 12px 18px 16px 18px; flex-direction: column-reverse; }
     .cs-confirm-btn { width: 100%; justify-content: center; }
 }
+
+
 @media (max-width: 480px) {
     .cs-conteos-kpi-grid { grid-template-columns: 1fr !important; gap: 8px; }
 }
