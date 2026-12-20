@@ -5,8 +5,9 @@
 {% block title %}Reporte Semanal · {{ semana_natural or semana }}{% endblock %}
 
 {% block page_title %}
-<div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;">
+<div class="c1-titulo">
     <span class="page-main-title">Reporte Semanal</span>
+    <span class="c1-acento"></span>
     <span class="page-subtitle">
         {{ semana_natural or semana }} ·
         <span class="num-mont">{{ conteos|length }}</span> conteo{{ 's' if conteos|length != 1 else '' }}
@@ -16,10 +17,12 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/inventario/reporte_conteos.css') }}">
+{# Diseño C1: piezas comunes (static/css/base/c1-*.css). Va después del CSS de la pantalla #}
+{% from "macros/c1.html" import c1_css %}{{ c1_css() }}
 {% endblock %}
 
 {% block content %}
-<div class="rc-wrap">
+<div class="rc-wrap c1">
 
     <!-- ============================================================
          HEADER
