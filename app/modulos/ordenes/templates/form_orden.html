@@ -1858,16 +1858,16 @@
                                             <div class="form-grid-2">
                                                 <div class="form-group">
                                                     <label>Ancho (cm)</label>
-                                                    <input type="number" step="0.01" min="0.01" class="ancho_etiqueta_edit" name="ancho_etiqueta_edit_{{ archivo.id }}" value="{{ params.get('ancho', 10) if params else 10 }}" data-archivo-id="{{ archivo.id }}">
+                                                    <input type="number" step="0.01" min="0.01" class="ancho_cartel_edit" name="ancho_etiqueta_edit_{{ archivo.id }}" value="{{ params.get('ancho', 10) if params else 10 }}" data-archivo-id="{{ archivo.id }}">
                                                 </div>
                                                 <div class="form-group">
                                                     <label>Alto (cm)</label>
-                                                    <input type="number" step="0.01" min="0.01" class="alto_etiqueta_edit" name="alto_etiqueta_edit_{{ archivo.id }}" value="{{ params.get('alto', 10) if params else 10 }}" data-archivo-id="{{ archivo.id }}">
+                                                    <input type="number" step="0.01" min="0.01" class="alto_cartel_edit" name="alto_etiqueta_edit_{{ archivo.id }}" value="{{ params.get('alto', 10) if params else 10 }}" data-archivo-id="{{ archivo.id }}">
                                                 </div>
                                             </div>
                                             <div class="form-group">
                                                 <label>Cantidad de piezas</label>
-                                                <input type="number" min="1" step="1" class="cantidad_cartel_edit" name="cantidad_cartel_edit[]" value="{{ params.get('cantidad', 1) if params else 1 }}" data-archivo-id="{{ archivo.id }}">
+                                                <input type="number" min="1" step="1" class="cantidad_cartel_edit" name="cantidad_cartel_edit_{{ archivo.id }}" value="{{ params.get('cantidad', 1) if params else 1 }}" data-archivo-id="{{ archivo.id }}">
                                             </div>
                                             <div class="form-grid-2">
                                                 <div class="form-group">
@@ -1876,7 +1876,7 @@
                                                 </div>
                                                 <div class="form-group">
                                                     <label>Tipo de material <span style="font-weight:400; color:#8e8e93; text-transform:none; letter-spacing:0; font-size:11px;">(precios sugeridos)</span></label>
-                                                    <select class="tipo_material_cartel_edit" name="tipo_material_cartel_edit[]" data-archivo-id="{{ archivo.id }}">
+                                                    <select class="tipo_material_cartel_edit" name="tipo_material_cartel_edit_{{ archivo.id }}" data-archivo-id="{{ archivo.id }}">
                                                         {% for key, mat in materiales_cartel.items() %}
                                                         <option value="{{ key }}" data-impresion="{{ mat.impresion }}" data-merma="{{ mat.merma }}" {% if params and params.get('tipo_material') == key %}selected{% endif %}>{{ key }}</option>
                                                         {% endfor %}
@@ -1895,9 +1895,12 @@
                                                 </div>
                                             </div>
                                             <div class="checkbox-grid">
-                                                <label><input type="checkbox" class="girar_cartel_edit" name="girar_cartel_edit[]" value="1" {% if params and params.get('girar') %}checked{% endif %} data-archivo-id="{{ archivo.id }}"> Girar 90° (manual)</label>
-                                                <label><input type="checkbox" class="auto_girar_cartel_edit" name="auto_girar_cartel_edit[]" value="1" {% if not params or params.get('auto_girar', True) %}checked{% endif %} data-archivo-id="{{ archivo.id }}">Modo Inteligente</label>
-                                                <label><input type="checkbox" class="centrar_cartel_edit" name="centrar_cartel_edit[]" value="1" {% if not params or params.get('centrar', True) %}checked{% endif %} data-archivo-id="{{ archivo.id }}">Centrar en el rollo</label>
+                                                <input type="hidden" name="girar_cartel_edit_{{ archivo.id }}" value="0">
+                                                <label><input type="checkbox" class="girar_cartel_edit" name="girar_cartel_edit_{{ archivo.id }}" value="1" {% if params and params.get('girar') %}checked{% endif %} data-archivo-id="{{ archivo.id }}"> Girar 90° (manual)</label>
+                                                <input type="hidden" name="auto_girar_cartel_edit_{{ archivo.id }}" value="0">
+                                                <label><input type="checkbox" class="auto_girar_cartel_edit" name="auto_girar_cartel_edit_{{ archivo.id }}" value="1" {% if not params or params.get('auto_girar', True) %}checked{% endif %} data-archivo-id="{{ archivo.id }}">Modo Inteligente</label>
+                                                <input type="hidden" name="centrar_cartel_edit_{{ archivo.id }}" value="0">
+                                                <label><input type="checkbox" class="centrar_cartel_edit" name="centrar_cartel_edit_{{ archivo.id }}" value="1" {% if not params or params.get('centrar', True) %}checked{% endif %} data-archivo-id="{{ archivo.id }}">Centrar en el rollo</label>
                                             </div>
 
                                             <div class="form-group">
@@ -3781,8 +3784,13 @@ function marcarEliminarLinea(archivoId) {
             input.value = archivoId;
             mainRow.appendChild(input);
         }
-        if (paramsRow) paramsRow.style.display = 'none';
-        if (cartelesRow) cartelesRow.style.display = 'none';
+        // Los campos de la línea eliminada no se envían: precios y anchos viajan en
+        // listas por posición y, si fueran, se aplicarían a la línea siguiente.
+        [paramsRow, cartelesRow].forEach(function(fila) {
+            if (!fila) return;
+            fila.style.display = 'none';
+            fila.querySelectorAll('input, select, textarea').forEach(function(campo) { campo.disabled = true; });
+        });
     });
 }
 

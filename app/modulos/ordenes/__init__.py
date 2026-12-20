@@ -838,6 +838,39 @@ def _retirar_material_de_linea(order, archivo):
     db.session.delete(op)
 
 # ============================================================
+# MEDIDAS DE UN CARTEL AL EDITAR LA ORDEN
+# ============================================================
+def _leer_medidas_cartel(form, archivo_id, params):
+    """Medidas y opciones de un cartel ya guardado, según el formulario de edición.
+
+    Lo que no venga en el formulario conserva el valor guardado en `params`.
+    Un número que no se entiende devuelve 0, para que la edición lo rechace.
+    """
+    def numero(campo, guardado, tipo):
+        texto = str(form.get(f'{campo}_{archivo_id}', guardado)).strip().replace(',', '.')
+        try: valor = float(texto)
+        except ValueError: valor = 0
+        return tipo(valor) if math.isfinite(valor) else tipo(0)
+
+    def casilla(campo, guardado):
+        # La plantilla envía siempre un "0" oculto y, si está marcada, también un "1".
+        clave = f'{campo}_{archivo_id}'
+        return '1' in form.getlist(clave) if clave in form else bool(guardado)
+
+    tipo_material = params.get('tipo_material', 'Vinilo')
+    if tipo_material in MATERIALES_CARTEL:
+        tipo_material = form.get(f'tipo_material_cartel_edit_{archivo_id}', tipo_material)
+    return {
+        'ancho': numero('ancho_etiqueta_edit', params.get('ancho', 0), float),
+        'alto': numero('alto_etiqueta_edit', params.get('alto', 0), float),
+        'cantidad': numero('cantidad_cartel_edit', params.get('cantidad', 1), int),
+        'girar': casilla('girar_cartel_edit', params.get('girar', False)),
+        'auto_girar': casilla('auto_girar_cartel_edit', params.get('auto_girar', True)),
+        'centrar': casilla('centrar_cartel_edit', params.get('centrar', True)),
+        'tipo_material': tipo_material,
+    }
+
+# ============================================================
 # ACTUALIZAR FAV_ID
 # ============================================================
 def _actualizar_fav_id_en_archivo(archivo, fav_id):
@@ -1220,9 +1253,17 @@ def edit_order(order_id):
                 producto_anterior_id = archivo.producto_id
                 precio_imp_ant = params.get('precio_impresion_m2', 10.0) if params else 10.0
                 precio_mer_ant = params.get('precio_merma_m2', 5.0) if params else 5.0
+                medidas = _leer_medidas_cartel(request.form, archivo_id, params)
+                if medidas['ancho'] <= 0 or medidas['alto'] <= 0 or medidas['cantidad'] < 1:
+                    flash(f'Cartel "{nombre_visible}": el ancho, el alto y la cantidad deben ser mayores que cero.', 'danger')
+                    db.session.rollback()
+                    context = _get_form_context(form_data=request.form, edit=True, order=order)
+                    return render_template('form_orden.html', **context)
+                ancho_util_ant = params.get('ancho_util_usado')
                 cambio_significativo = (
                     producto_id_nuevo != producto_anterior_id or
-                    cantidad_original != archivo.cantidad or
+                    medidas != _leer_medidas_cartel({}, archivo_id, params) or
+                    (ancho_util_override is not None and ancho_util_override != ancho_util_ant) or
                     (p_imp is not None and p_imp != precio_imp_ant) or
                     (p_mer is not None and p_mer != precio_mer_ant)
                 )
@@ -1231,24 +1272,17 @@ def edit_order(order_id):
                     if not producto_nuevo:
                         db.session.delete(archivo)
                         continue
-                    ancho_cm = params.get('ancho', 0)
-                    alto_cm = params.get('alto', 0)
-                    cantidad_piezas = int(params.get('cantidad', 1))
-                    girar = params.get('girar', False)
-                    auto_girar = params.get('auto_girar', True)
-                    centrar = params.get('centrar', True)
-                    tipo_material = params.get('tipo_material', 'Vinilo')
                     precio_impresion = p_imp if p_imp is not None else params.get('precio_impresion_m2', 10.0)
                     precio_merma = p_mer if p_mer is not None else params.get('precio_merma_m2', 5.0)
                     adjunto_tmp, op_nuevo, mov, error = _procesar_linea_cartel(
                         order=order, producto=producto_nuevo,
-                        ancho_cm=ancho_cm, alto_cm=alto_cm,
-                        cantidad_piezas=cantidad_piezas, girar=girar,
-                        auto_girar=auto_girar, centrar=centrar,
+                        ancho_cm=medidas['ancho'], alto_cm=medidas['alto'],
+                        cantidad_piezas=medidas['cantidad'], girar=medidas['girar'],
+                        auto_girar=medidas['auto_girar'], centrar=medidas['centrar'],
                         ancho_util_override=ancho_util_override,
                         precio_impresion_m2=precio_impresion,
                         precio_merma_m2=precio_merma,
-                        tipo_material=tipo_material,
+                        tipo_material=medidas['tipo_material'],
                         nombre_visible=nombre_visible,
                         order_num_para_comentario=nuevo_order_num, fav_id=fav_id_edit
                     )
@@ -1260,7 +1294,7 @@ def edit_order(order_id):
                     archivo.nombre_visible = nombre_visible or archivo.nombre_visible
                     archivo.producto_id = producto_nuevo.id
                     archivo.material = producto_nuevo.nombre
-                    archivo.cantidad = cantidad_piezas
+                    archivo.cantidad = medidas['cantidad']
                     archivo.unidad = 'unidades'
                     archivo.parametros_etiqueta = adjunto_tmp.parametros_etiqueta
                     db.session.add(op_nuevo)
