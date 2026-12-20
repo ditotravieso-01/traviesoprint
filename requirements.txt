@@ -26,7 +26,8 @@ MarkupSafe==3.0.3
 openpyxl==3.1.5
 ordered-set==4.1.0
 packaging==26.4
-pillow==13.0.0
+pillow==13.0.0; python_version >= "3.11"
+pillow==12.3.0; python_version < "3.11"
 pyasn1==0.6.5
 pycparser==3.0
 pydyf==0.12.1

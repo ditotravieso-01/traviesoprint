@@ -108,6 +108,10 @@ def create_app(config_overrides=None):
     app.config['UPLOAD_FOLDER'] = os.path.join(app.root_path, 'static', 'uploads')
     os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
+    # Cookie segura, cabeceras y carpetas privadas (ver app/proteccion.py).
+    from .proteccion import iniciar_proteccion
+    iniciar_proteccion(app)
+
     db.init_app(app)
     login_manager.init_app(app)
     csrf.init_app(app)

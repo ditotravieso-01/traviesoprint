@@ -118,14 +118,26 @@ if ! as_app git rev-parse --verify --quiet "origin/${BRANCH}" >/dev/null; then
     echo -e "${RED}La rama '${BRANCH}' no existe en origin.${NC}"
     exit 1
 fi
+
+# Dependencias ANTES de cambiar el código: si pip falla, la instalación sigue
+# funcionando con la versión que tenía.
+log "Instalando dependencias Python..."
+REQUISITOS="$(mktemp)"
+trap 'rm -f "${REQUISITOS}"' EXIT
+as_app git show "origin/${BRANCH}:requirements.txt" > "${REQUISITOS}"
+chmod 644 "${REQUISITOS}"
+if ! as_app "${VENV}/bin/pip" install -r "${REQUISITOS}" -q; then
+    echo -e "${RED}No se pudieron instalar las dependencias. El código no se ha cambiado.${NC}"
+    exit 1
+fi
+ok "Dependencias actualizadas."
+if ! as_app "${VENV}/bin/python" -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
+    warn "Python anterior a 3.11: se usa Pillow 12, con fallos conocidos. Conviene actualizar el sistema."
+fi
+
 as_app git checkout -q -f -B "${BRANCH}" "origin/${BRANCH}"
 DEPLOYED_COMMIT="$(as_app git log -1 --oneline)"
 ok "Código actualizado: ${BRANCH} @ ${DEPLOYED_COMMIT}"
-
-# Dependencias
-log "Instalando dependencias Python..."
-as_app "${VENV}/bin/pip" install -r "${APP_DIR}/requirements.txt" -q
-ok "Dependencias actualizadas."
 
 # ============================================================
 # NUEVO: Asegurar columnas UVJ
@@ -140,6 +152,13 @@ fi
 
 # El .env contiene credenciales: solo legible por su propietario.
 [ -f "${APP_DIR}/.env" ] && chmod 600 "${APP_DIR}/.env"
+
+# Archivos de clientes (favoritos, órdenes): nginx no puede entrar, solo la app.
+# La app también lo hace al arrancar; aquí se corrige además el propietario.
+if [ "${EUID}" -eq 0 ] && [ -d "${APP_DIR}/app/static/uploads" ]; then
+    find "${APP_DIR}/app/static/uploads" -mindepth 1 -maxdepth 1 -type d \
+        -exec chown "${APP_USER}" {} + -exec chmod 700 {} +
+fi
 
 # Migraciones (Flask-Migrate)
 log "Aplicando migraciones..."

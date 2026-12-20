@@ -279,6 +279,7 @@ sudo -u "${APP_USER}" mkdir -p "${APP_DIR}/instance"
 sudo -u "${APP_USER}" mkdir -p "${APP_DIR}/instance/backups"
 sudo -u "${APP_USER}" mkdir -p "${APP_DIR}/logs"
 sudo -u "${APP_USER}" mkdir -p "${APP_DIR}/app/static/uploads/ordenes"
+sudo -u "${APP_USER}" mkdir -p "${APP_DIR}/app/static/uploads/favoritos"
 sudo -u "${APP_USER}" mkdir -p "${APP_DIR}/app/static/uploads/tmp"
 
 chown -R "${APP_USER}:www-data" "${APP_DIR}/instance" "${APP_DIR}/logs" "${APP_DIR}/app/static/uploads"
@@ -286,8 +287,10 @@ chmod 750 "${APP_DIR}/instance"
 chmod 750 "${APP_DIR}/instance/backups"
 chmod 750 "${APP_DIR}/logs"
 chmod 755 "${APP_DIR}/app/static/uploads"
-chmod 755 "${APP_DIR}/app/static/uploads/ordenes"
-chmod 755 "${APP_DIR}/app/static/uploads/tmp"
+# Archivos de clientes: nginx no puede entrar, solo la aplicación.
+chmod 700 "${APP_DIR}/app/static/uploads/ordenes"
+chmod 700 "${APP_DIR}/app/static/uploads/favoritos"
+chmod 700 "${APP_DIR}/app/static/uploads/tmp"
 
 log_ok "Directorios listos."
 
@@ -326,6 +329,8 @@ else
     SECRET_KEY=$(openssl rand -hex 32)
     # Con HTTPS, las cookies de sesión solo viajan cifradas.
     COOKIE_SECURE=$( [ "${ENABLE_HTTPS}" = true ] && echo True || echo False )
+    # HSTS: 1 día para empezar (31536000 = 1 año). Afecta a todos los puertos del dominio.
+    HSTS_SECONDS=$( [ "${ENABLE_HTTPS}" = true ] && echo 86400 || echo 0 )
 
     # OJO: DATABASE_URL con CUATRO slashes (sqlite:////ruta/absoluta)
     sudo -u "${APP_USER}" bash -c "cat > '${ENV_FILE}' <<EOF
@@ -338,6 +343,7 @@ FLASK_APP=app:create_app
 FLASK_DEBUG=False
 FLASK_ENV=production
 SESSION_COOKIE_SECURE=${COOKIE_SECURE}
+HSTS_SECONDS=${HSTS_SECONDS}
 
 # Rutas
 UPLOAD_FOLDER=${APP_DIR}/app/static/uploads
@@ -581,13 +587,8 @@ server {
     server_tokens off;
     client_max_body_size 50M;
 
-    # Cabeceras de seguridad. Un location con add_header propio NO hereda
-    # estas: por eso se repiten en los de /static/.
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header X-Frame-Options "SAMEORIGIN" always;
-    # HSTS: 1 día para empezar; afecta a todos los puertos de este dominio.
-    # Si todo va bien, subir a 31536000 (1 año), también en los location.
-    add_header Strict-Transport-Security "max-age=86400" always;
+    # Las cabeceras de seguridad las pone la aplicación (app/proteccion.py).
+    # Aquí solo van en los archivos que nginx sirve directamente.
 
     access_log /var/log/nginx/${APP_NAME}-access.log;
     error_log  /var/log/nginx/${APP_NAME}-error.log;
@@ -599,7 +600,6 @@ server {
         add_header Cache-Control "public, immutable";
         add_header X-Content-Type-Options "nosniff" always;
         add_header X-Frame-Options "SAMEORIGIN" always;
-        add_header Strict-Transport-Security "max-age=86400" always;
     }
 
     # Archivos subidos: solo son públicos el logo, el fondo del login y el
@@ -615,7 +615,6 @@ server {
         add_header Cache-Control "public, immutable";
         add_header X-Content-Type-Options "nosniff" always;
         add_header X-Frame-Options "SAMEORIGIN" always;
-        add_header Strict-Transport-Security "max-age=86400" always;
     }
 
     location / {
@@ -648,10 +647,8 @@ server {
     server_tokens off;
     client_max_body_size 50M;
 
-    # Cabeceras de seguridad. Un location con add_header propio NO hereda
-    # estas: por eso se repiten en los de /static/.
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header X-Frame-Options "SAMEORIGIN" always;
+    # Las cabeceras de seguridad las pone la aplicación (app/proteccion.py).
+    # Aquí solo van en los archivos que nginx sirve directamente.
 
     access_log /var/log/nginx/${APP_NAME}-access.log;
     error_log  /var/log/nginx/${APP_NAME}-error.log;
