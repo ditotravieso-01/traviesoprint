@@ -5,8 +5,9 @@
 {% block title %}Grupos de Atributos · Inventario{% endblock %}
 
 {% block page_title %}
-<div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;">
+<div class="c1-titulo">
     <span class="page-main-title">Grupos de Atributos</span>
+    <span class="c1-acento"></span>
     <span class="page-subtitle">
         Define atributos personalizados por categoría ·
         <span class="num-mont">{{ grupos|length }}</span> grupo{{ 's' if grupos|length != 1 else '' }}
@@ -16,10 +17,12 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/inventario/grupos_atributos.css') }}">
+{# Diseño C1: piezas comunes (static/css/base/c1-*.css). Va después del CSS de la pantalla #}
+{% from "macros/c1.html" import c1_css %}{{ c1_css() }}
 {% endblock %}
 
 {% block content %}
-<div class="inv-list-wrap">
+<div class="inv-list-wrap c1">
 
     <!-- HEADER -->
     <div class="inv-list-header">
