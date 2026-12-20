@@ -1,0 +1,352 @@
+/* ============================================================
+   INVENTARIO · ADMIN HELP
+   Estilos de: guía de ayuda de administración de inventario
+   Plantilla: modulos/inventario/templates/admin_help.html
+   ============================================================ */
+/* ============================================================
+   HOMOGENEIDAD TIPOGRÁFICA GLOBAL (Parte 22)
+   ============================================================ */
+.page-main-title {
+    font-family: 'Inter', sans-serif !important;
+    font-size: 28px; font-weight: 700;
+    letter-spacing: -0.5px; color: #1c1c1e; line-height: 1.2;
+}
+.page-subtitle {
+    font-family: 'Inter', sans-serif !important;
+    font-size: 14px; font-weight: 400;
+    color: #8e8e93; letter-spacing: 0.5px;
+}
+.num-mont {
+    font-family: 'Montserrat', sans-serif !important;
+    font-weight: 700; letter-spacing: -0.2px;
+}
+
+/* ============================================================
+   LAYOUT DEFENSIVO
+   ============================================================ */
+.inv-help-wrap, .inv-help-wrap * { box-sizing: border-box; }
+.inv-help-wrap {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0; margin: 0;
+    font-family: 'Inter', sans-serif;
+}
+.inv-help-wrap > * {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+}
+
+/* ============================================================
+   HERO HEADER
+   ============================================================ */
+.inv-help-hero {
+    background: linear-gradient(135deg, #faf6f0 0%, #f5ede0 100%);
+    border-radius: 20px;
+    padding: 28px 32px;
+    margin-bottom: 28px;
+    display: flex !important;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    border: 1px solid rgba(168,133,79,0.12);
+    position: relative;
+    overflow: hidden;
+}
+.inv-help-hero::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -20%;
+    width: 300px;
+    height: 300px;
+    background: radial-gradient(circle, rgba(168,133,79,0.08) 0%, transparent 70%);
+    pointer-events: none;
+}
+.inv-help-hero .inv-hero-icon {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: white;
+    color: #a8854f;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 4px 16px rgba(168,133,79,0.15);
+    position: relative;
+    z-index: 1;
+}
+.inv-help-hero .inv-hero-icon svg { width: 32px; height: 32px; }
+.inv-help-hero .inv-hero-info {
+    flex: 1;
+    min-width: 0;
+    position: relative;
+    z-index: 1;
+}
+.inv-help-hero .inv-hero-title {
+    font-family: 'Inter', sans-serif !important;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    color: #1c1c1e;
+    margin: 0 0 6px 0;
+    line-height: 1.25;
+}
+.inv-help-hero .inv-hero-desc {
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    color: #6b6b7a;
+    margin: 0;
+    line-height: 1.5;
+}
+.inv-help-hero .inv-hero-actions {
+    position: relative;
+    z-index: 1;
+    margin-left: auto;
+}
+
+/* ============================================================
+   BOTONES
+   ============================================================ */
+.btn {
+    font-family: 'Inter', sans-serif;
+    padding: 10px 22px;
+    border-radius: 30px;
+    border: none;
+    font-weight: 600;
+    font-size: 13.5px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    line-height: 1;
+    white-space: nowrap;
+}
+.btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+.btn svg { flex-shrink: 0; }
+.btn-primary {
+    background: linear-gradient(135deg, #1c1c1e 0%, #2c2c30 100%);
+    color: white;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+.btn-primary:hover { box-shadow: 0 6px 16px rgba(0,0,0,0.2); }
+
+/* ============================================================
+   GRID DE HELP CARDS
+   ============================================================ */
+.inv-help-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 20px;
+}
+
+.inv-help-card {
+    background: white;
+    border-radius: 18px;
+    padding: 26px 28px;
+    border: 1px solid rgba(0,0,0,0.05);
+    box-shadow: 0 2px 12px rgba(0,0,0,0.02);
+    transition: all 0.25s ease;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+    min-width: 0;
+}
+.inv-help-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.06);
+    border-color: rgba(168,133,79,0.2);
+}
+.inv-help-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+    width: 4px;
+    background: #a8854f;
+}
+.inv-help-card.categoria::before { background: #3b82f6; }
+.inv-help-card.atributos::before { background: #8b5cf6; }
+.inv-help-card.ubicacion::before { background: #f59e0b; }
+.inv-help-card.proveedores::before { background: #10b981; }
+
+.inv-help-card .inv-help-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #f0ece8;
+}
+.inv-help-card .inv-help-header-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.inv-help-card.categoria .inv-help-header-icon { background: #dbeafe; color: #1e40af; }
+.inv-help-card.atributos .inv-help-header-icon { background: #ede9fe; color: #5b21b6; }
+.inv-help-card.ubicacion .inv-help-header-icon { background: #fef3c7; color: #b45309; }
+.inv-help-card.proveedores .inv-help-header-icon { background: #d1fae5; color: #065f46; }
+.inv-help-card .inv-help-header-icon svg { width: 26px; height: 26px; }
+
+.inv-help-card .inv-help-title {
+    font-family: 'Inter', sans-serif !important;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    color: #1c1c1e;
+    margin: 0;
+    line-height: 1.2;
+}
+
+.inv-help-card .inv-help-body {
+    flex: 1;
+    font-family: 'Inter', sans-serif;
+    font-size: 13.5px;
+    color: #4a4a4a;
+    line-height: 1.65;
+}
+.inv-help-card .inv-help-body p {
+    margin: 0 0 10px 0;
+}
+.inv-help-card .inv-help-body p:last-child { margin-bottom: 0; }
+.inv-help-card .inv-help-body strong {
+    color: #1c1c1e;
+    font-weight: 700;
+}
+.inv-help-card .inv-help-body ul {
+    margin: 6px 0 12px 20px;
+    padding: 0;
+}
+.inv-help-card .inv-help-body li {
+    margin-bottom: 6px;
+    line-height: 1.55;
+}
+.inv-help-card .inv-help-body li::marker { color: #a8854f; }
+
+/* Flow diagram */
+.inv-flow-diagram {
+    background: #fafaf9;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid #f0ece8;
+    margin: 12px 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+}
+.inv-flow-step {
+    background: white;
+    padding: 6px 12px;
+    border-radius: 30px;
+    border: 1px solid #e0dcd8;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    color: #1c1c1e;
+    font-size: 11.5px;
+    transition: all 0.15s;
+}
+.inv-flow-step svg { color: #a8854f; flex-shrink: 0; }
+.inv-flow-arrow {
+    color: #8e8e93;
+    font-size: 14px;
+    flex-shrink: 0;
+}
+
+/* Nota especial dentro del body */
+.inv-help-note {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    background: #fffbeb;
+    border-left: 3px solid #f59e0b;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    color: #78350f;
+    margin-top: 12px;
+    line-height: 1.5;
+}
+.inv-help-note svg { color: #f59e0b; flex-shrink: 0; margin-top: 2px; }
+.inv-help-note strong { color: #78350f; }
+
+/* Footer de la card */
+.inv-help-card .inv-help-footer {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #f0ece8;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    color: #8e8e93;
+    font-style: italic;
+}
+.inv-help-card .inv-help-footer svg {
+    color: #f59e0b;
+    flex-shrink: 0;
+}
+
+/* ============================================================
+   FOOTER GRANDE
+   ============================================================ */
+.inv-help-bottom {
+    margin-top: 24px;
+    padding: 20px 24px;
+    background: #fafaf9;
+    border-radius: 14px;
+    border: 1px solid #f0ece8;
+    text-align: center;
+    font-family: 'Inter', sans-serif;
+    font-size: 13.5px;
+    color: #6b6b7a;
+    line-height: 1.55;
+}
+.inv-help-bottom strong {
+    color: #1c1c1e;
+    font-weight: 700;
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 992px) {
+    .inv-help-grid { grid-template-columns: 1fr !important; }
+}
+@media (max-width: 768px) {
+    .inv-help-hero {
+        flex-direction: column;
+        text-align: center;
+        padding: 22px 20px;
+    }
+    .inv-help-hero .inv-hero-actions {
+        margin-left: 0;
+        width: 100%;
+    }
+    .inv-help-hero .inv-hero-actions .btn {
+        width: 100%;
+        justify-content: center;
+    }
+    .inv-help-card { padding: 22px 20px; }
+    .inv-help-card .inv-help-header-icon { width: 46px; height: 46px; }
+    .inv-help-card .inv-help-header-icon svg { width: 22px; height: 22px; }
+    .inv-help-card .inv-help-title { font-size: 16px; }
+    .inv-flow-diagram { flex-direction: column; }
+    .inv-flow-arrow { transform: rotate(90deg); }
+}
