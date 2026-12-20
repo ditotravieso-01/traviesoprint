@@ -4,60 +4,75 @@
 
 {% block title %}Ubicaciones · Inventario{% endblock %}
 
-{% block page_title %}📍 Ubicaciones{% endblock %}
+{% block page_title %}
+<div class="c1-titulo">
+    <span class="page-main-title">Ubicaciones</span>
+    <span class="c1-acento"></span>
+    <span class="page-subtitle">Gestiona las ubicaciones físicas del inventario · <span class="num-mont">{{ ubicaciones|length }}</span></span>
+</div>
+{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/inventario/ubicaciones.css') }}">
+{# Diseño C1: piezas comunes (static/css/base/c1-*.css). Va después del CSS de la pantalla #}
+{% from "macros/c1.html" import c1_css %}{{ c1_css() }}
 {% endblock %}
 
 {% block content %}
-<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
-    <div>
-        <p style="color: #8e8e93; margin: 4px 0 0 0;">Gestiona las ubicaciones físicas del inventario</p>
-    </div>
-    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-        <a href="{{ url_for('inventario.crear_ubicacion') }}" class="btn btn-success"><i class="fas fa-plus"></i> Nueva ubicación</a>
-        <a href="{{ url_for('inventario.admin_panel') }}" class="btn btn-outline"><i class="fas fa-arrow-left"></i> Volver</a>
-    </div>
-</div>
+<div class="inv-list-wrap c1">
 
-<div class="card">
+    <div class="inv-list-header">
+        <div class="inv-list-header-info">
+            <p class="inv-list-header-title">Ubicaciones del almacén</p>
+            <p class="inv-list-header-desc">Gestiona las ubicaciones físicas del inventario</p>
+        </div>
+        <div class="inv-list-header-actions">
+            <a href="{{ url_for('inventario.crear_ubicacion') }}" class="btn btn-success"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg> Nueva ubicación</a>
+            <a href="{{ url_for('inventario.admin_panel') }}" class="btn btn-outline"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg> Volver</a>
+        </div>
+    </div>
+
     {% if ubicaciones %}
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>Nombre</th>
-                    <th>Descripción</th>
-                    <th>Productos</th>
-                    <th>Acciones</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for ubi in ubicaciones %}
-                <tr>
-                    <td><strong>{{ ubi.nombre }}</strong></td>
-                    <td>{{ ubi.descripcion or '—' }}</td>
-                    <td><span class="badge-info">{{ ubi.productos|length }}</span></td>
-                    <td>
-                        <a href="{{ url_for('inventario.editar_ubicacion', ubicacion_id=ubi.id) }}" class="btn btn-sm btn-warning"><i class="fas fa-edit"></i></a>
-                        <form method="POST" action="{{ url_for('inventario.eliminar_ubicacion', ubicacion_id=ubi.id) }}" style="display:inline;" onsubmit="return confirm('¿Eliminar esta ubicación? Se desvincularán los productos.')">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="btn btn-sm btn-danger"><i class="fas fa-trash-alt"></i></button>
-                        </form>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+    <div class="inv-list-card">
+        <div class="inv-table-scroll">
+            <table class="inv-list-table">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Descripción</th>
+                        <th>Productos</th>
+                        <th class="n">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ubi in ubicaciones %}
+                    <tr>
+                        <td data-label="Nombre" class="nombre-cell">{{ ubi.nombre }}</td>
+                        <td data-label="Descripción" class="desc-cell">{{ ubi.descripcion or '—' }}</td>
+                        <td data-label="Productos"><span class="inv-badge-info num-mont">{{ ubi.productos|length }}</span></td>
+                        <td data-label="Acciones" class="n">
+                            <div class="inv-actions-cell">
+                                <a href="{{ url_for('inventario.editar_ubicacion', ubicacion_id=ubi.id) }}" class="inv-icon-btn" title="Editar ubicación"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg></a>
+                                <form method="POST" action="{{ url_for('inventario.eliminar_ubicacion', ubicacion_id=ubi.id) }}" class="inv-form-inline" onsubmit="return confirm('¿Eliminar esta ubicación? Se desvincularán los productos.')">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="inv-icon-btn danger" title="Eliminar ubicación"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
     {% else %}
-    <div class="empty-state">
-        <div class="empty-icon">📍</div>
-        <h4>No hay ubicaciones creadas</h4>
-        <p>Crea una ubicación para poder asignarla a los productos.</p>
-        <a href="{{ url_for('inventario.crear_ubicacion') }}" class="btn btn-success" style="margin-top: 8px;"><i class="fas fa-plus"></i> Crear ubicación</a>
+    <div class="inv-list-empty">
+        <div class="inv-list-empty-icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></div>
+        <div class="inv-list-empty-title">No hay ubicaciones creadas</div>
+        <div class="inv-list-empty-desc">Crea una ubicación para poder asignarla a los productos.</div>
+        <a href="{{ url_for('inventario.crear_ubicacion') }}" class="btn btn-success"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg> Crear ubicación</a>
     </div>
     {% endif %}
+
 </div>
 {% endblock %}
