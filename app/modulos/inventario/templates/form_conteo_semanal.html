@@ -5,8 +5,9 @@
 {% block title %}{{ 'Editar' if conteo else 'Nuevo' }} Conteo Semanal · Inventario{% endblock %}
 
 {% block page_title %}
-<div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;">
+<div class="c1-titulo">
     <span class="page-main-title">{{ 'Editar conteo' if conteo else 'Nuevo conteo' }}</span>
+    <span class="c1-acento"></span>
     <span class="page-subtitle">
         {{ 'Modifica el conteo existente' if conteo else 'Registra un nuevo conteo semanal' }}
         {% if conteo and conteo.semana %} · <span class="num-mont">{{ conteo.semana }}</span>{% endif %}
@@ -16,10 +17,12 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/inventario/form_conteo_semanal.css') }}">
+{# Diseño C1: piezas comunes (static/css/base/c1-*.css). Va después del CSS de la pantalla #}
+{% from "macros/c1.html" import c1_css %}{{ c1_css() }}
 {% endblock %}
 
 {% block content %}
-<div class="fcs-wrap">
+<div class="fcs-wrap c1">
     <div class="fcs-container">
         <div class="fcs-card">
             <h4>
