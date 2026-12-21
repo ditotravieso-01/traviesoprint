@@ -136,14 +136,24 @@ def test_importar_ceros(app, admin_client, producto_rollo):
 @pytest.mark.parametrize('minimo', ['Stock Mínimo', 'Stock Minimo', 'STOCK MÍNIMO'])
 def test_importar_cabeceras_con_tilde(app, admin_client, producto_rollo, minimo):
     # Las tildes no cuentan al leer las cabeceras: "Stock Mínimo" es el stock
-    # mínimo (nunca el stock) y "Descripción" la descripción.
-    # FALLO CONOCIDO (doc 34): exportar no escribe "Costo Unitario", así que
-    # la columna "Costo" de una exportación no se vuelve a importar.
+    # mínimo (nunca el stock) y "Descripción" la descripción. "Costo" (la
+    # cabecera que escribe exportar) es el costo unitario.
     _importar(admin_client, [['Nombre', 'Stock', minimo, 'Descripción', 'Costo'],
                              ['Vinilo prueba', 5, 1, 'x', 99]])
     with app.app_context():
         v = db.session.get(Producto, producto_rollo)
-        assert (v.stock, v.stock_minimo, v.descripcion, v.costo) == (5.0, 1.0, 'x', 10.0)
+        assert (v.stock, v.stock_minimo, v.descripcion, v.costo) == (5.0, 1.0, 'x', 99.0)
+
+
+def test_exportar_y_reimportar_el_costo(app, admin_client, producto_rollo):
+    r = admin_client.post('/inventario/exportar', data={'columnas': ['nombre', 'costo']})
+    with app.app_context():
+        db.session.get(Producto, producto_rollo).costo = 1.0
+        db.session.commit()
+    admin_client.post('/inventario/importar', data={'archivo': (io.BytesIO(r.data), 'productos.xlsx')},
+                      content_type='multipart/form-data')
+    with app.app_context():
+        assert db.session.get(Producto, producto_rollo).costo == 10.0
 
 
 def test_importar_errores(app, admin_client, producto_rollo):

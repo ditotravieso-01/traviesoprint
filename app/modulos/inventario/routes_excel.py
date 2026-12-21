@@ -180,7 +180,7 @@ def importar_productos():
                     col_map['nombre'] = idx
                 elif 'descripcion' in h_clean:
                     col_map['descripcion'] = idx
-                elif 'costo' in h_clean and 'unitario' in h_clean:
+                elif h_clean == 'costo' or ('costo' in h_clean and 'unitario' in h_clean):
                     col_map['costo'] = idx
                 elif 'inversion_total' in h_clean or 'inversion' in h_clean:
                     col_map['inversion_total'] = idx
