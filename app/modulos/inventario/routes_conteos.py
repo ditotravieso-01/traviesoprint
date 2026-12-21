@@ -201,7 +201,10 @@ def editar_conteo(conteo_id):
             mov = Movimiento.query.filter(
                 Movimiento.producto_id == producto.id,
                 Movimiento.tipo_ajuste == 'conteo',
-                Movimiento.comentario.ilike(f'%{conteo.semana}%')
+                # El movimiento propio de este conteo: mismo comentario, tipo y cantidad.
+                Movimiento.comentario == f'Conteo semanal {conteo.semana}: {conteo.comentario or "ajuste por conteo"}',
+                Movimiento.tipo == ('merma' if (conteo.diferencia_unidades or 0) > 0 else 'sobrante'),
+                Movimiento.cantidad == abs(conteo.diferencia_unidades or 0)
             ).order_by(Movimiento.fecha.desc()).first()
             if mov:
                 producto.stock += conteo.diferencia_unidades
@@ -304,7 +307,10 @@ def eliminar_conteo(conteo_id):
         mov = Movimiento.query.filter(
             Movimiento.producto_id == producto.id,
             Movimiento.tipo_ajuste == 'conteo',
-            Movimiento.comentario.ilike(f'%{conteo.semana}%')
+            # El movimiento propio de este conteo: mismo comentario, tipo y cantidad.
+            Movimiento.comentario == f'Conteo semanal {conteo.semana}: {conteo.comentario or "ajuste por conteo"}',
+            Movimiento.tipo == ('merma' if (conteo.diferencia_unidades or 0) > 0 else 'sobrante'),
+            Movimiento.cantidad == abs(conteo.diferencia_unidades or 0)
         ).order_by(Movimiento.fecha.desc()).first()
         if mov:
             producto.stock += conteo.diferencia_unidades
@@ -332,7 +338,10 @@ def eliminar_conteos_semana(semana):
             mov = Movimiento.query.filter(
                 Movimiento.producto_id == producto.id,
                 Movimiento.tipo_ajuste == 'conteo',
-                Movimiento.comentario.ilike(f'%{semana}%')
+                # El movimiento propio de este conteo: mismo comentario, tipo y cantidad.
+                Movimiento.comentario == f'Conteo semanal {semana}: {conteo.comentario or "ajuste por conteo"}',
+                Movimiento.tipo == ('merma' if (conteo.diferencia_unidades or 0) > 0 else 'sobrante'),
+                Movimiento.cantidad == abs(conteo.diferencia_unidades or 0)
             ).order_by(Movimiento.fecha.desc()).first()
             if mov:
                 producto.stock += conteo.diferencia_unidades

@@ -166,22 +166,46 @@ def test_eliminar_conteo_revierte_el_stock(app, admin_client, producto_rollo):
     assert _p(app, producto_rollo) == (2.0, 100.0)
 
 
-def test_eliminar_el_primero_de_dos_conteos_borra_el_movimiento_del_segundo(app, admin_client, producto_rollo):
-    # FALLO ENCONTRADO (doc 34): el movimiento se busca por producto y semana
-    # y se toma el más reciente. Al borrar el primero de dos conteos del mismo
-    # producto en la misma semana se borra el movimiento del segundo.
+def test_eliminar_el_primero_de_dos_conteos_borra_solo_su_movimiento(app, admin_client, producto_rollo):
+    # Dos conteos del mismo producto en la misma semana: al borrar el primero
+    # se borra su movimiento, no el del segundo.
     _nuevo(admin_client, producto_rollo, '1.5', comentario='primero')   # 2 -> 1,5
     _nuevo(admin_client, producto_rollo, '1', comentario='segundo')     # 1,5 -> 1
     primero = _conteos(app)[0].id
     admin_client.post(f'/inventario/conteos-semanales/eliminar/{primero}')
     # Revierte la diferencia del primero (0,5 u, 25 m): 1 -> 1,5 y 50 -> 75 m.
     assert _p(app, producto_rollo) == (1.5, 75.0)
-    assert _movs(app, producto_rollo) == [('merma', 0.5, 25.0, f'Conteo semanal {W10}: primero', 'conteo')]
+    assert _movs(app, producto_rollo) == [('merma', 0.5, 25.0, f'Conteo semanal {W10}: segundo', 'conteo')]
     assert [c.comentario for c in _conteos(app)] == ['segundo']
+
+
+def test_editar_el_primero_de_dos_conteos_cambia_solo_su_movimiento(app, admin_client, producto_rollo):
+    _nuevo(admin_client, producto_rollo, '1.5', comentario='primero')   # 2 -> 1,5 (merma 0,5)
+    _nuevo(admin_client, producto_rollo, '1', comentario='segundo')     # 1,5 -> 1 (merma 0,5)
+    primero = _conteos(app)[0].id
+    admin_client.post(f'/inventario/conteos-semanales/editar/{primero}',
+                      data={'stock_fisico_unidades': '1.8', 'comentario': 'primero bis'})
+    # Se revierte el del primero (1 + 0,5 = 1,5) y se ajusta otra vez con su
+    # stock de sistema (2): diferencia 0,2 u y 10 m; el stock queda en 1,8.
+    assert [m[3] for m in _movs(app, producto_rollo)] == [f'Conteo semanal {W10}: segundo',
+                                                          f'Conteo semanal {W10}: primero bis']
+    tipo, cantidad, metros = _movs(app, producto_rollo)[1][:3]
+    assert (tipo, cantidad, metros) == ('merma', pytest.approx(0.2), pytest.approx(10.0))
+    assert _p(app, producto_rollo) == (1.8, 90.0)
+
+
+def test_conteo_sin_diferencia_no_revierte_otro_movimiento(app, admin_client, producto_rollo):
+    _nuevo(admin_client, producto_rollo, '1.5', comentario='con diferencia')   # 2 -> 1,5
+    _nuevo(admin_client, producto_rollo, '1.5')                               # igual: sin movimiento
+    sin_dif = _conteos(app)[1].id
+    admin_client.post(f'/inventario/conteos-semanales/eliminar/{sin_dif}')
+    assert _p(app, producto_rollo) == (1.5, 75.0)
+    assert len(_movs(app, producto_rollo)) == 1
 
 
 def test_eliminar_semana(app, admin_client, producto_rollo, tinta):
     _nuevo(admin_client, producto_rollo, '1.5')
+    _nuevo(admin_client, producto_rollo, '1', comentario='otro')     # mismo producto y semana
     _nuevo(admin_client, tinta, '7')
     _nuevo(admin_client, tinta, '6', fecha='2026-03-10')      # W11: no se toca
     _flashes(admin_client)
