@@ -323,5 +323,5 @@ def _calcular_merma_operativa_semana(semana):
             params = json.loads(a.parametros_etiqueta) if a.parametros_etiqueta else {}
         except Exception:
             continue
-        total += float(params.get('merma_operativa_m2', 0) or 0)
+        total += float(params.get('merma_operativa_m2', params.get('merma_estimada_m2', 0)) or 0)
     return round(total, 4)

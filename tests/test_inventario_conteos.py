@@ -249,7 +249,7 @@ def semana_completa(app, cliente, producto_rollo, tinta):
                         'merma_operativa_pct': 30, 'ancho': 100, 'alto': 200, 'n_paños': 2, 'filas': 1,
                         'columnas': 2, 'largo_total_m': 2.1, 'gap_usado_cm': 5, 'desglose_paños': [PAÑO]}),
             (o1, 'L2', {'area_m2': 1.0, 'material_consumido_m2': 1.4, 'merma_operativa_m2': 0.4}),
-            (o1, 'L3', {'area_m2': 9.0, 'merma_estimada_m2': 9.0}),     # sin merma_operativa_m2: no cuenta
+            (o1, 'L3', {'area_m2': 9.0, 'merma_estimada_m2': 9.0}),     # clave antigua: también cuenta
             (o2, 'L4', {'area_m2': 3.0, 'material_consumido_m2': 4.5, 'merma_operativa_m2': 1.5}),
             (fuera, 'L5', {'area_m2': 9.0, 'merma_operativa_m2': 9.0}),  # lunes de la semana siguiente
         ]
@@ -298,11 +298,13 @@ def test_reporte_conteos_totales(app, admin_client, semana_completa, producto_ro
 
 def test_reporte_conteos_merma_por_orden_y_linea(app, admin_client, semana_completa):
     ordenes = _reporte(app, admin_client, W10)['ordenes_lista']
-    # Ordenadas por merma: la de 1,5 m² primero; la otra suma 0,6 + 0,4 = 1.
+    # Ordenadas por merma: S-1 suma 0,6 + 0,4 + 9 (clave antigua) = 10 y va
+    # primero; área 2 + 1 + 9 = 12; material 2,6 + 1,4 = 4. La otra, 1,5.
     assert [(o['orden_num'], o['total_area_m2'], o['total_material_m2'], o['total_merma_m2'], o['cliente'])
-            for o in ordenes] == [('Sin número', 3.0, 4.5, 1.5, 'Cliente de prueba'),
-                                  ('S-1', 3.0, 4.0, 1.0, 'Cliente de prueba')]
-    l1, l2 = ordenes[1]['lineas']
+            for o in ordenes] == [('S-1', 12.0, 4.0, 10.0, 'Cliente de prueba'),
+                                  ('Sin número', 3.0, 4.5, 1.5, 'Cliente de prueba')]
+    l1, l2, l3 = ordenes[0]['lineas']
+    assert (l3['nombre'], l3['merma_m2'], l3['area_m2']) == ('L3', 9.0, 9.0)
     assert l1 == {'nombre': 'L1', 'producto': 'Vinilo prueba', 'area_m2': 2.0, 'material_m2': 2.6, 'merma_m2': 0.6,
                   'merma_pct': 30.0, 'ancho_cm': 100, 'alto_cm': 200, 'n_paños': 2, 'filas': 1, 'columnas': 2,
                   'largo_total_m': 2.1, 'gap_usado_cm': 5, 'desglose_paños': [PAÑO]}

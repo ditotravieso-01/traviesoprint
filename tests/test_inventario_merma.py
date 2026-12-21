@@ -265,15 +265,16 @@ def _por_orden(app, client, query):
 
 def test_merma_por_orden(app, admin_client, base, lineas):
     ctx = _por_orden(app, admin_client, MARZO)
-    # Solo cuenta merma_operativa_m2 (Etiqueta 2, con la clave antigua, no entra).
+    # La clave antigua (Etiqueta 2) también cuenta.
     # S-2 (31 de marzo) primero: Suelta + Sin prod -> área 1, material 1,3, merma 0,3.
-    # S-1: Etiqueta 1 + Pancarta -> área 6, material 6,9, merma 0,9.
+    # S-1: Etiqueta 1 + Etiqueta 2 + Pancarta -> área 7, material 8,2, merma 1,2.
     resumen = [(o['orden_num'], o['estado'], [l['nombre'] for l in o['lineas']], round(o['total_area_m2'], 2),
                 round(o['total_material_m2'], 2), round(o['total_merma_m2'], 2)) for o in ctx['ordenes']]
     assert resumen == [('S-2', 'pendiente', ['Suelta', 'Sin prod'], 1.0, 1.3, 0.3),
-                       ('S-1', 'pendiente', ['Etiqueta 1', 'Pancarta'], 6.0, 6.9, 0.9)]
-    # Totales: área 7, material 8,2, merma 1,2; 1,2 / 7 = 17,14 %
-    assert (ctx['total_area'], ctx['total_material'], ctx['total_merma'], ctx['pct_global']) == (7.0, 8.2, 1.2, 17.14)
+                       ('S-1', 'pendiente', ['Etiqueta 1', 'Etiqueta 2', 'Pancarta'], 7.0, 8.2, 1.2)]
+    # Totales: área 8, material 9,5, merma 1,5; 1,5 / 8 = 18,75 %
+    assert (ctx['total_area'], ctx['total_material'], ctx['total_merma'], ctx['pct_global']) == (8.0, 9.5, 1.5, 18.75)
+    assert ctx['ordenes'][1]['lineas'][1]['merma_m2'] == 0.3
     assert (ctx['fecha_inicio'], ctx['fecha_fin']) == ('2026-03-01', '2026-03-31')
     e1 = ctx['ordenes'][1]['lineas'][0]
     assert (e1['producto'], e1['merma_pct'], e1['largo_total_m'], e1['largo_etiquetas_m'], e1['largo_gaps_m'],

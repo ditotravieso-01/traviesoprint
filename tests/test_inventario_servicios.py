@@ -83,12 +83,12 @@ def test_merma_operativa_semana_cuenta_ordenes_de_lunes_a_domingo(app, cliente, 
         despues = _orden(cliente, date(2026, 3, 9), 'S-4')
         _archivo(dentro_lunes, producto_rollo, {'merma_operativa_m2': 0.12344})
         _archivo(dentro_domingo, producto_rollo, {'merma_operativa_m2': 0.2})
-        _archivo(dentro_domingo, producto_rollo, {'merma_estimada_m2': 1.0})   # clave antigua: aquí no cuenta
+        _archivo(dentro_domingo, producto_rollo, {'merma_estimada_m2': 1.0})   # clave antigua: también cuenta
         _archivo(antes, producto_rollo, {'merma_operativa_m2': 5.0})
         _archivo(despues, producto_rollo, {'merma_operativa_m2': 5.0})
         db.session.commit()
-        # 0,12344 + 0,2 = 0,32344 -> redondeo a 4 decimales: 0,3234
-        assert inv._calcular_merma_operativa_semana('2026-W10') == 0.3234
+        # 0,12344 + 0,2 + 1 = 1,32344 -> redondeo a 4 decimales: 1,3234
+        assert inv._calcular_merma_operativa_semana('2026-W10') == 1.3234
         assert inv._calcular_merma_operativa_semana('2026-W11') == 5.0
         assert inv._calcular_merma_operativa_semana('semana mal') == 0.0
 

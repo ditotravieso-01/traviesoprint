@@ -465,7 +465,7 @@ def reporte_conteos():
                 params = json.loads(a.parametros_etiqueta) if a.parametros_etiqueta else {}
             except Exception:
                 continue
-            if 'merma_operativa_m2' not in params:
+            if 'merma_operativa_m2' not in params and 'merma_estimada_m2' not in params:
                 continue
             orden = a.orden
             if not orden:
@@ -487,7 +487,7 @@ def reporte_conteos():
                 'producto': a.producto.nombre if a.producto else '—',
                 'area_m2': float(params.get('area_m2', 0) or 0),
                 'material_m2': float(params.get('material_consumido_m2', 0) or 0),
-                'merma_m2': float(params.get('merma_operativa_m2', 0) or 0),
+                'merma_m2': float(params.get('merma_operativa_m2', params.get('merma_estimada_m2', 0)) or 0),
                 'merma_pct': float(params.get('merma_operativa_pct', 0) or 0),
                 'ancho_cm': params.get('ancho', '—'),
                 'alto_cm': params.get('alto', '—'),
@@ -500,7 +500,7 @@ def reporte_conteos():
             })
             merma_por_orden[key]['total_area_m2'] += float(params.get('area_m2', 0) or 0)
             merma_por_orden[key]['total_material_m2'] += float(params.get('material_consumido_m2', 0) or 0)
-            merma_por_orden[key]['total_merma_m2'] += float(params.get('merma_operativa_m2', 0) or 0)
+            merma_por_orden[key]['total_merma_m2'] += float(params.get('merma_operativa_m2', params.get('merma_estimada_m2', 0)) or 0)
 
         ordenes_lista = sorted(merma_por_orden.values(), key=lambda x: x['total_merma_m2'], reverse=True)
 
