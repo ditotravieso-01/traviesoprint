@@ -84,18 +84,27 @@ def test_eliminar_categoria_con_productos_no_se_borra(app, admin_client):
         assert db.session.get(Categoria, cid) is not None
 
 
-def test_eliminar_categoria_deja_a_los_hijos_sin_padre(app, admin_client):
-    # FALLO CONOCIDO (doc 34): el código intenta pasar los hijos al abuelo, pero
-    # la relación Categoria.children pone parent_id a NULL al borrar el padre.
-    # Esta prueba fija el comportamiento actual; no corregir sin Eduardo.
+def test_eliminar_categoria_pasa_los_hijos_al_abuelo(app, admin_client):
     abuelo = _crear(app, Categoria, nombre='A')
     padre = _crear(app, Categoria, nombre='B', parent_id=abuelo)
     hijo = _crear(app, Categoria, nombre='C', parent_id=padre)
+    hijo2 = _crear(app, Categoria, nombre='D', parent_id=padre)
+    nieto = _crear(app, Categoria, nombre='E', parent_id=hijo)
     admin_client.post(f'/inventario/categoria/eliminar/{padre}')
     assert _flashes(admin_client) == [('success', 'Categoría eliminada.')]
     with app.app_context():
         assert db.session.get(Categoria, padre) is None
-        assert db.session.get(Categoria, hijo).parent_id is None   # lo esperado sería == abuelo
+        assert (db.session.get(Categoria, hijo).parent_id, db.session.get(Categoria, hijo2).parent_id) == (abuelo, abuelo)
+        assert db.session.get(Categoria, nieto).parent_id == hijo          # los nietos no cambian
+
+
+def test_eliminar_categoria_raiz_deja_a_los_hijos_como_raiz(app, admin_client):
+    raiz = _crear(app, Categoria, nombre='A')
+    hijo = _crear(app, Categoria, nombre='B', parent_id=raiz)
+    admin_client.post(f'/inventario/categoria/eliminar/{raiz}')
+    with app.app_context():
+        assert db.session.get(Categoria, raiz) is None
+        assert db.session.get(Categoria, hijo).parent_id is None
 
 
 # ---------------------------------------------------------------- áreas (antiguas)

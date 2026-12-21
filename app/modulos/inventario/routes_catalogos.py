@@ -125,6 +125,9 @@ def eliminar_categoria(categoria_id):
     children = Categoria.query.filter_by(parent_id=cat.id).all()
     for child in children:
         child.parent_id = cat.parent_id
+    # Guardar antes de borrar: si no, la relación Categoria.children vuelve a
+    # poner parent_id a NULL en las hijas al borrar la categoría.
+    db.session.flush()
     db.session.delete(cat)
     db.session.commit()
     flash('Categoría eliminada.', 'success')
