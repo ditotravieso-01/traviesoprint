@@ -100,8 +100,8 @@ def test_importar_actualiza_y_crea(app, admin_client, producto_rollo):
         v = db.session.get(Producto, producto_rollo)
         # Coma decimal: '12,5' -> 12,5.
         assert (v.descripcion, v.costo, v.inversion_total) == ('nueva', 12.5, 30.0)
-        # FALLO CONOCIDO (doc 34): un 0 no se importa (el stock sigue en 2).
-        assert (v.stock, v.stock_metros, v.stock_minimo) == (2.0, 80.0, 1.0)
+        # Un 0 es un valor válido: el stock pasa a 0.
+        assert (v.stock, v.stock_metros, v.stock_minimo) == (0.0, 80.0, 1.0)
         assert (v.stock_comprometido, v.stock_comprometido_metros) == (0.5, 25.0)
         assert (v.fecha_vencimiento, v.ancho_rollo, v.largo_rollo, v.gap_panno_cm) == (date(2027, 1, 31), 1.5, 40.0, 5.0)
         assert (v.es_material_impresion, v.es_consumible, v.atributos_extra) == (False, True, {'acabado': 'mate'})
@@ -118,6 +118,18 @@ def test_importar_actualiza_y_crea(app, admin_client, producto_rollo):
         assert (Categoria.query.count(), Area.query.count(), Unidad.query.count()) == (1, 1, 1)
         # FALLO CONOCIDO (doc 34): cambiar el stock por importación no deja movimiento.
         assert Movimiento.query.count() == 0
+
+
+def test_importar_ceros(app, admin_client, producto_rollo):
+    with app.app_context():
+        p = db.session.get(Producto, producto_rollo)
+        p.stock_minimo, p.es_consumible = 3.0, True
+        db.session.commit()
+    _importar(admin_client, [['Nombre', 'Stock Minimo', 'Costo Unitario', 'Es Material Impresion', 'Es Consumible'],
+                             ['Vinilo prueba', 0, '0', 0, 0]])
+    with app.app_context():
+        v = db.session.get(Producto, producto_rollo)
+        assert (v.stock_minimo, v.costo, v.es_material_impresion, v.es_consumible) == (0.0, 0.0, False, False)
 
 
 def test_importar_cabeceras_con_tilde(app, admin_client, producto_rollo):
