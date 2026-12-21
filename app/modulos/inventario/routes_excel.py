@@ -412,6 +412,9 @@ def importar_productos():
                     if col_map.get('es_material_impresion') is not None and row[col_map['es_material_impresion']] not in (None, ''):
                         val = str(row[col_map['es_material_impresion']]).strip().lower()
                         nuevo.es_material_impresion = val in ['sí', 'si', 'yes', 'true', '1', 'x', 'on']
+                    if col_map.get('es_consumible') is not None and row[col_map['es_consumible']] not in (None, ''):
+                        val = str(row[col_map['es_consumible']]).strip().lower()
+                        nuevo.es_consumible = val in ['sí', 'si', 'yes', 'true', '1', 'x', 'on']
 
                     if col_map.get('categoria') is not None and row[col_map['categoria']]:
                         cat_nombre = str(row[col_map['categoria']]).strip()

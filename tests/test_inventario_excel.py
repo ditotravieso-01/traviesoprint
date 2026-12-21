@@ -111,8 +111,8 @@ def test_importar_actualiza_y_crea(app, admin_client, producto_rollo):
         n = Producto.query.filter_by(nombre='Lona').one()
         # 45658 es el número de serie de Excel del 1-1-2025
         assert (n.costo, n.stock, n.fecha_vencimiento, n.es_material_impresion) == (3.5, 4.0, date(2025, 1, 1), True)
-        # FALLO CONOCIDO (doc 34): al crear, "Consumible" no se lee.
-        assert n.es_consumible is False
+        # Al crear también se lee "Consumible".
+        assert n.es_consumible is True
         assert n.atributos_extra == {}                  # JSON roto: se ignora
         assert (n.categoria_id, n.unidad_id) == (v.categoria_id, v.unidad_id)   # se reutilizan
 
