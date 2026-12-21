@@ -159,13 +159,14 @@ def test_eliminar_producto_libre(app, admin_client, producto_rollo):
 
 # ---------------------------------------------------------------- duplicar
 
-def test_duplicar_producto_con_get(app, admin_client, cats, producto_rollo):
-    # FALLO CONOCIDO (doc 34): duplicar crea un producto con una petición GET.
+def test_duplicar_producto_con_post(app, admin_client, cats, producto_rollo):
     with app.app_context():
         p = db.session.get(Producto, producto_rollo)
         p.categoria_id, p.stock_minimo, p.inversion_total, p.atributos_extra = cats['B'], 1.5, 20.0, {'grosor': 2}
         db.session.commit()
-    r = admin_client.get(f'/inventario/duplicar/{producto_rollo}')
+    # Con GET ya no se crea nada.
+    assert admin_client.get(f'/inventario/duplicar/{producto_rollo}').status_code == 405
+    r = admin_client.post(f'/inventario/duplicar/{producto_rollo}')
     assert _flashes(admin_client) == [('success', 'Producto "Vinilo prueba" duplicado correctamente.')]
     with app.app_context():
         c = Producto.query.filter_by(nombre='Copia de Vinilo prueba').one()
@@ -176,13 +177,36 @@ def test_duplicar_producto_con_get(app, admin_client, cats, producto_rollo):
         assert Movimiento.query.count() == 0
 
 
-def test_duplicar_dos_veces_da_error_500(app, admin_client, producto_rollo):
-    # FALLO CONOCIDO (doc 34): la segunda copia repite el nombre (único) y da 500.
-    app.config['PROPAGATE_EXCEPTIONS'] = False
-    assert admin_client.get(f'/inventario/duplicar/{producto_rollo}').status_code == 302
-    assert admin_client.get(f'/inventario/duplicar/{producto_rollo}').status_code == 500
+def test_duplicar_varias_veces_busca_un_nombre_libre(app, admin_client, producto_rollo):
+    for _ in range(3):
+        assert admin_client.post(f'/inventario/duplicar/{producto_rollo}').status_code == 302
     with app.app_context():
-        assert Producto.query.count() == 2
+        assert sorted(p.nombre for p in Producto.query) == [
+            'Copia de Vinilo prueba', 'Copia de Vinilo prueba (2)', 'Copia de Vinilo prueba (3)', 'Vinilo prueba']
+
+
+def test_duplicar_exige_csrf(app, admin_client, producto_rollo):
+    app.config['WTF_CSRF_ENABLED'] = True
+    app.config['PROPAGATE_EXCEPTIONS'] = False
+    r = admin_client.post(f'/inventario/duplicar/{producto_rollo}')
+    assert not (r.status_code == 302 and '/inventario/editar/' in r.headers.get('Location', ''))
+    with app.app_context():
+        assert Producto.query.count() == 1
+
+
+@pytest.mark.parametrize('pantalla', ['detalle', 'todos', 'categoria'])
+def test_boton_duplicar_es_un_formulario_post_con_csrf(app, admin_client, cats, producto_rollo, pantalla):
+    with app.app_context():
+        db.session.get(Producto, producto_rollo).categoria_id = cats['C']
+        db.session.commit()
+    ruta = {'detalle': f'/inventario/producto/{producto_rollo}', 'todos': '/inventario/todos',
+            'categoria': f'/inventario/categoria/{cats["C"]}'}[pantalla]
+    html = admin_client.get(ruta).get_data(as_text=True)
+    accion = f'action="/inventario/duplicar/{producto_rollo}"'
+    assert f'href="/inventario/duplicar/{producto_rollo}"' not in html
+    i = html.index(accion)
+    formulario = html[html.rindex('<form', 0, i):html.index('</form>', i)]
+    assert 'method="POST"' in formulario and 'name="csrf_token"' in formulario
 
 
 # ---------------------------------------------------------------- detalle

@@ -559,13 +559,19 @@ def eliminar_producto(producto_id):
     flash(f'Producto "{nombre}" eliminado.', 'success')
     return redirect(url_for('inventario.index'))
 
-@inventario_bp.route('/duplicar/<int:producto_id>')
+@inventario_bp.route('/duplicar/<int:producto_id>', methods=['POST'])
 @login_required
 @economico_or_admin_required
 def duplicar_producto(producto_id):
     original = Producto.query.get_or_404(producto_id)
+    # El nombre es único: si la copia ya existe, "Copia de X (2)", "(3)"...
+    nombre_copia = f"Copia de {original.nombre}"
+    n = 2
+    while Producto.query.filter_by(nombre=nombre_copia).first():
+        nombre_copia = f"Copia de {original.nombre} ({n})"
+        n += 1
     nueva = Producto(
-        nombre=f"Copia de {original.nombre}",
+        nombre=nombre_copia,
         descripcion=original.descripcion,
         costo=original.costo,
         stock=0,
