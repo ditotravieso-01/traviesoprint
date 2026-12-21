@@ -7,6 +7,7 @@ import io
 from datetime import date, datetime
 
 import openpyxl
+import pytest
 
 from app import db
 from app.models import Area, Categoria, Movimiento, Producto, Unidad
@@ -132,16 +133,17 @@ def test_importar_ceros(app, admin_client, producto_rollo):
         assert (v.stock_minimo, v.costo, v.es_material_impresion, v.es_consumible) == (0.0, 0.0, False, False)
 
 
-def test_importar_cabeceras_con_tilde(app, admin_client, producto_rollo):
-    # FALLO CONOCIDO (doc 34): las tildes no se quitan al leer las cabeceras.
-    # "Stock Mínimo" no contiene "minimo" y se toma como la columna de stock;
-    # "Descripción" no se reconoce. Exportar tampoco escribe "Costo Unitario",
-    # así que la columna "Costo" de una exportación no se vuelve a importar.
-    _importar(admin_client, [['Nombre', 'Stock', 'Stock Mínimo', 'Descripción', 'Costo'],
+@pytest.mark.parametrize('minimo', ['Stock Mínimo', 'Stock Minimo', 'STOCK MÍNIMO'])
+def test_importar_cabeceras_con_tilde(app, admin_client, producto_rollo, minimo):
+    # Las tildes no cuentan al leer las cabeceras: "Stock Mínimo" es el stock
+    # mínimo (nunca el stock) y "Descripción" la descripción.
+    # FALLO CONOCIDO (doc 34): exportar no escribe "Costo Unitario", así que
+    # la columna "Costo" de una exportación no se vuelve a importar.
+    _importar(admin_client, [['Nombre', 'Stock', minimo, 'Descripción', 'Costo'],
                              ['Vinilo prueba', 5, 1, 'x', 99]])
     with app.app_context():
         v = db.session.get(Producto, producto_rollo)
-        assert (v.stock, v.stock_minimo, v.descripcion, v.costo) == (1.0, 0.0, None, 10.0)
+        assert (v.stock, v.stock_minimo, v.descripcion, v.costo) == (5.0, 1.0, 'x', 10.0)
 
 
 def test_importar_errores(app, admin_client, producto_rollo):

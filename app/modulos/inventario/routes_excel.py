@@ -11,6 +11,7 @@ Se importa al final de __init__.py, después de crear el blueprint.
 from datetime import datetime, timedelta, date
 import io
 import json
+import unicodedata
 
 import openpyxl
 from flask import render_template, request, redirect, url_for, flash, send_file, current_app
@@ -173,6 +174,8 @@ def importar_productos():
             col_map = {}
             for idx, h in enumerate(headers):
                 h_clean = h.lower().replace(' ', '_').replace('(', '').replace(')', '').replace('ñ', 'n')
+                # Sin tildes: "Stock Mínimo" y "Stock Minimo" son la misma columna.
+                h_clean = ''.join(c for c in unicodedata.normalize('NFKD', h_clean) if not unicodedata.combining(c))
                 if 'nombre' in h_clean:
                     col_map['nombre'] = idx
                 elif 'descripcion' in h_clean:
