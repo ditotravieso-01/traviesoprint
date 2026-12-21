@@ -98,8 +98,8 @@ def test_importar_actualiza_y_crea(app, admin_client, producto_rollo):
     assert _flashes(admin_client) == [('success', 'Importación completada: 1 nuevos, 1 actualizados.')]
     with app.app_context():
         v = db.session.get(Producto, producto_rollo)
-        # FALLO CONOCIDO (doc 34): '12,5' -> se quita la coma -> 125.
-        assert (v.descripcion, v.costo, v.inversion_total) == ('nueva', 125.0, 30.0)
+        # Coma decimal: '12,5' -> 12,5.
+        assert (v.descripcion, v.costo, v.inversion_total) == ('nueva', 12.5, 30.0)
         # FALLO CONOCIDO (doc 34): un 0 no se importa (el stock sigue en 2).
         assert (v.stock, v.stock_metros, v.stock_minimo) == (2.0, 80.0, 1.0)
         assert (v.stock_comprometido, v.stock_comprometido_metros) == (0.5, 25.0)

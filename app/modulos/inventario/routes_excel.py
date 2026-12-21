@@ -234,37 +234,37 @@ def importar_productos():
                         producto.descripcion = str(row[col_map['descripcion']]).strip()
                     if col_map.get('costo') is not None and row[col_map['costo']]:
                         try:
-                            producto.costo = float(str(row[col_map['costo']]).replace(',', ''))
+                            producto.costo = float(str(row[col_map['costo']]).replace(',', '.'))
                         except (ValueError, TypeError):
                             pass
                     if col_map.get('inversion_total') is not None and row[col_map['inversion_total']]:
                         try:
-                            producto.inversion_total = float(str(row[col_map['inversion_total']]).replace(',', ''))
+                            producto.inversion_total = float(str(row[col_map['inversion_total']]).replace(',', '.'))
                         except (ValueError, TypeError):
                             pass
                     if col_map.get('stock') is not None and row[col_map['stock']]:
                         try:
-                            producto.stock = float(str(row[col_map['stock']]).replace(',', ''))
+                            producto.stock = float(str(row[col_map['stock']]).replace(',', '.'))
                         except (ValueError, TypeError):
                             pass
                     if col_map.get('stock_metros') is not None and row[col_map['stock_metros']]:
                         try:
-                            producto.stock_metros = float(str(row[col_map['stock_metros']]).replace(',', ''))
+                            producto.stock_metros = float(str(row[col_map['stock_metros']]).replace(',', '.'))
                         except (ValueError, TypeError):
                             pass
                     if col_map.get('stock_minimo') is not None and row[col_map['stock_minimo']]:
                         try:
-                            producto.stock_minimo = float(str(row[col_map['stock_minimo']]).replace(',', ''))
+                            producto.stock_minimo = float(str(row[col_map['stock_minimo']]).replace(',', '.'))
                         except (ValueError, TypeError):
                             pass
                     if col_map.get('stock_comprometido') is not None and row[col_map['stock_comprometido']]:
                         try:
-                            producto.stock_comprometido = float(str(row[col_map['stock_comprometido']]).replace(',', ''))
+                            producto.stock_comprometido = float(str(row[col_map['stock_comprometido']]).replace(',', '.'))
                         except (ValueError, TypeError):
                             pass
                     if col_map.get('stock_comprometido_metros') is not None and row[col_map['stock_comprometido_metros']]:
                         try:
-                            producto.stock_comprometido_metros = float(str(row[col_map['stock_comprometido_metros']]).replace(',', ''))
+                            producto.stock_comprometido_metros = float(str(row[col_map['stock_comprometido_metros']]).replace(',', '.'))
                         except (ValueError, TypeError):
                             pass
                     if col_map.get('fecha_vencimiento') is not None and row[col_map['fecha_vencimiento']]:
@@ -280,17 +280,17 @@ def importar_productos():
                             pass
                     if col_map.get('ancho_rollo') is not None and row[col_map['ancho_rollo']]:
                         try:
-                            producto.ancho_rollo = float(str(row[col_map['ancho_rollo']]).replace(',', ''))
+                            producto.ancho_rollo = float(str(row[col_map['ancho_rollo']]).replace(',', '.'))
                         except (ValueError, TypeError):
                             pass
                     if col_map.get('largo_rollo') is not None and row[col_map['largo_rollo']]:
                         try:
-                            producto.largo_rollo = float(str(row[col_map['largo_rollo']]).replace(',', ''))
+                            producto.largo_rollo = float(str(row[col_map['largo_rollo']]).replace(',', '.'))
                         except (ValueError, TypeError):
                             pass
                     if col_map.get('gap_panno_cm') is not None and row[col_map['gap_panno_cm']]:
                         try:
-                            producto.gap_panno_cm = float(str(row[col_map['gap_panno_cm']]).replace(',', ''))
+                            producto.gap_panno_cm = float(str(row[col_map['gap_panno_cm']]).replace(',', '.'))
                         except (ValueError, TypeError):
                             pass
                     if col_map.get('es_material_impresion') is not None and row[col_map['es_material_impresion']]:
@@ -347,37 +347,37 @@ def importar_productos():
                         nuevo.descripcion = str(row[col_map['descripcion']]).strip()
                     if col_map.get('costo') is not None and row[col_map['costo']]:
                         try:
-                            nuevo.costo = float(str(row[col_map['costo']]).replace(',', ''))
+                            nuevo.costo = float(str(row[col_map['costo']]).replace(',', '.'))
                         except (ValueError, TypeError):
                             pass
                     if col_map.get('inversion_total') is not None and row[col_map['inversion_total']]:
                         try:
-                            nuevo.inversion_total = float(str(row[col_map['inversion_total']]).replace(',', ''))
+                            nuevo.inversion_total = float(str(row[col_map['inversion_total']]).replace(',', '.'))
                         except (ValueError, TypeError):
                             pass
                     if col_map.get('stock') is not None and row[col_map['stock']]:
                         try:
-                            nuevo.stock = float(str(row[col_map['stock']]).replace(',', ''))
+                            nuevo.stock = float(str(row[col_map['stock']]).replace(',', '.'))
                         except (ValueError, TypeError):
                             pass
                     if col_map.get('stock_metros') is not None and row[col_map['stock_metros']]:
                         try:
-                            nuevo.stock_metros = float(str(row[col_map['stock_metros']]).replace(',', ''))
+                            nuevo.stock_metros = float(str(row[col_map['stock_metros']]).replace(',', '.'))
                         except (ValueError, TypeError):
                             pass
                     if col_map.get('stock_minimo') is not None and row[col_map['stock_minimo']]:
                         try:
-                            nuevo.stock_minimo = float(str(row[col_map['stock_minimo']]).replace(',', ''))
+                            nuevo.stock_minimo = float(str(row[col_map['stock_minimo']]).replace(',', '.'))
                         except (ValueError, TypeError):
                             pass
                     if col_map.get('stock_comprometido') is not None and row[col_map['stock_comprometido']]:
                         try:
-                            nuevo.stock_comprometido = float(str(row[col_map['stock_comprometido']]).replace(',', ''))
+                            nuevo.stock_comprometido = float(str(row[col_map['stock_comprometido']]).replace(',', '.'))
                         except (ValueError, TypeError):
                             pass
                     if col_map.get('stock_comprometido_metros') is not None and row[col_map['stock_comprometido_metros']]:
                         try:
-                            nuevo.stock_comprometido_metros = float(str(row[col_map['stock_comprometido_metros']]).replace(',', ''))
+                            nuevo.stock_comprometido_metros = float(str(row[col_map['stock_comprometido_metros']]).replace(',', '.'))
                         except (ValueError, TypeError):
                             pass
                     if col_map.get('fecha_vencimiento') is not None and row[col_map['fecha_vencimiento']]:
@@ -393,17 +393,17 @@ def importar_productos():
                             pass
                     if col_map.get('ancho_rollo') is not None and row[col_map['ancho_rollo']]:
                         try:
-                            nuevo.ancho_rollo = float(str(row[col_map['ancho_rollo']]).replace(',', ''))
+                            nuevo.ancho_rollo = float(str(row[col_map['ancho_rollo']]).replace(',', '.'))
                         except (ValueError, TypeError):
                             pass
                     if col_map.get('largo_rollo') is not None and row[col_map['largo_rollo']]:
                         try:
-                            nuevo.largo_rollo = float(str(row[col_map['largo_rollo']]).replace(',', ''))
+                            nuevo.largo_rollo = float(str(row[col_map['largo_rollo']]).replace(',', '.'))
                         except (ValueError, TypeError):
                             pass
                     if col_map.get('gap_panno_cm') is not None and row[col_map['gap_panno_cm']]:
                         try:
-                            nuevo.gap_panno_cm = float(str(row[col_map['gap_panno_cm']]).replace(',', ''))
+                            nuevo.gap_panno_cm = float(str(row[col_map['gap_panno_cm']]).replace(',', '.'))
                         except (ValueError, TypeError):
                             pass
                     if col_map.get('es_material_impresion') is not None and row[col_map['es_material_impresion']]:
