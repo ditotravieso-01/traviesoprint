@@ -289,9 +289,9 @@ def test_movimientos_m2_y_valores_por_defecto(app, admin_client, escenario):
     assert ctx['tipos'] == ['entrada', 'consumo', 'reserva', 'merma', 'sobrante', 'correccion_baja', 'correccion_alta']
 
 
-def test_resumen_de_movimientos_solo_suma_la_pagina(app, admin_client, producto_rollo):
-    # FALLO CONOCIDO (doc 34): las cifras del resumen (movimientos.html) suman
-    # solo los 20 movimientos de la página visible, no todos los filtrados.
+def test_resumen_de_movimientos_suma_todo_el_filtro(app, admin_client, producto_rollo):
+    # Las cifras del resumen suman todos los movimientos filtrados, no solo
+    # los 20 de la página visible.
     with app.app_context():
         for i in range(45):     # 30 entradas (las más antiguas) y 15 consumos
             db.session.add(Movimiento(producto_id=producto_rollo, tipo='entrada' if i < 30 else 'consumo',
@@ -300,7 +300,13 @@ def test_resumen_de_movimientos_solo_suma_la_pagina(app, admin_client, producto_
     html = admin_client.get('/inventario/movimientos').get_data(as_text=True)
     resumen = html[html.index('class="resumen-card"'):]
     resumen = ' '.join(resumen[:resumen.index('</div>\n    </div>')].split())
-    # Página 1 (más recientes primero): 15 consumos y solo 5 entradas, de 30.
-    assert 'Entradas</span> <span class="value positivo"> +5.0 </span>' in resumen
+    # La página 1 solo muestra 5 de las 30 entradas, pero el resumen cuenta las 30.
+    assert 'Entradas</span> <span class="value positivo"> +30.0 </span>' in resumen
     assert 'Consumos</span> <span class="value negativo"> 15.0 </span>' in resumen
     assert 'Total movimientos</span> <span class="value">45</span>' in resumen
+    # Con filtro de tipo, solo cuenta ese tipo.
+    html = admin_client.get('/inventario/movimientos?tipo=consumo').get_data(as_text=True)
+    resumen = html[html.index('class="resumen-card"'):]
+    resumen = ' '.join(resumen[:resumen.index('</div>\n    </div>')].split())
+    assert 'Entradas</span> <span class="value neutral"> 0 </span>' in resumen
+    assert 'Consumos</span> <span class="value negativo"> 15.0 </span>' in resumen

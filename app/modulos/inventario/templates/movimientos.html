@@ -55,11 +55,11 @@
     </div>
 
     <!-- ============================================================
-         RESUMEN (con fix de -0)
+         RESUMEN (con fix de -0): totales de todo el filtro, calculados en la ruta
          ============================================================ -->
-    {% set total_entradas = movimientos|selectattr('tipo', 'equalto', 'entrada')|sum(attribute='cantidad') %}
-    {% set total_consumos = movimientos|selectattr('tipo', 'equalto', 'consumo')|sum(attribute='cantidad') %}
-    {% set total_merma = movimientos|selectattr('tipo', 'equalto', 'merma')|sum(attribute='cantidad') %}
+    {% set total_entradas = totales_por_tipo.get('entrada') or 0 %}
+    {% set total_consumos = totales_por_tipo.get('consumo') or 0 %}
+    {% set total_merma = totales_por_tipo.get('merma') or 0 %}
     {% set entradas_val = total_entradas|round(2) %}
     {% set consumos_val = total_consumos|round(2) %}
     {% set merma_val = total_merma|round(2) %}

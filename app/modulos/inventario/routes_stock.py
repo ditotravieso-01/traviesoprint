@@ -295,6 +295,13 @@ def movimientos():
 
     chart_data = generar_datos_graficos_movimientos(query_filtrada)
 
+    # Resumen (entradas, consumos, merma): suma todos los movimientos del
+    # filtro, no solo los de la página visible.
+    totales_por_tipo = dict(
+        query_filtrada.with_entities(Movimiento.tipo, db.func.sum(Movimiento.cantidad))
+        .group_by(Movimiento.tipo).all()
+    )
+
     productos = Producto.query.order_by(Producto.nombre).all()
     categorias = Categoria.query.order_by(Categoria.nombre).all()
     clientes = Client.query.order_by(Client.nombre).all()
@@ -316,6 +323,7 @@ def movimientos():
                            fecha_inicio=fecha_inicio_str or fecha_inicio_defecto,
                            fecha_fin=fecha_fin_str or fecha_fin_defecto,
                            chart_data=chart_data,
+                           totales_por_tipo=totales_por_tipo,
                            sort=sort,
                            order=order,
                            total_movimientos=total_movimientos,
