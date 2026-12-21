@@ -148,9 +148,13 @@ def test_editar_conteo_invalido_no_cambia_nada(app, admin_client, producto_rollo
 # ---------------------------------------------------------------- eliminar
 
 def test_url_de_eliminar_conteo_la_atiende_eliminar_conteo(app):
-    # Dos rutas comparten URL y método; responde la registrada primero.
+    # La URL la atiende eliminar_conteo; la ruta duplicada eliminar_conteo_admin
+    # (nunca se ejecutaba) ya no existe.
     ruta = '/inventario/conteos-semanales/eliminar/7'
     assert app.url_map.bind('localhost').match(ruta, method='POST')[0] == 'inventario.eliminar_conteo'
+    assert 'inventario.eliminar_conteo_admin' not in app.view_functions
+    assert [r.endpoint for r in app.url_map.iter_rules()
+            if r.rule == '/inventario/conteos-semanales/eliminar/<int:conteo_id>'] == ['inventario.eliminar_conteo']
 
 
 def test_eliminar_conteo_revierte_el_stock(app, admin_client, producto_rollo):
@@ -158,8 +162,7 @@ def test_eliminar_conteo_revierte_el_stock(app, admin_client, producto_rollo):
     cid = _conteos(app)[0].id
     _flashes(admin_client)
     r = admin_client.post(f'/inventario/conteos-semanales/eliminar/{cid}')
-    # Responde eliminar_conteo (redirige al reporte); eliminar_conteo_admin
-    # redirigiría a la misma URL de eliminar.
+    # Responde eliminar_conteo, que redirige al reporte.
     assert r.headers['Location'].endswith(f'/inventario/conteos-semanales/reporte?semana={W10}')
     assert _flashes(admin_client) == [('success', 'Conteo eliminado y stock revertido.')]
     assert _conteos(app) == [] and _movs(app, producto_rollo) == []

@@ -6,10 +6,6 @@ diferencia ajusta el stock y deja un movimiento 'merma' o 'sobrante'
 (tipo_ajuste='conteo'); editar y eliminar lo revierten. Pantallas:
 conteos_semanales, form_conteo_semanal y reporte_conteos.
 
-eliminar_conteo y eliminar_conteo_admin comparten URL y método: responde
-siempre eliminar_conteo, que se registra antes. Mantener las dos en este
-archivo y en este orden.
-
 Se importa al final de __init__.py, después de crear el blueprint.
 """
 from datetime import datetime, timedelta
@@ -22,7 +18,7 @@ from app import db
 from app.decorators import permission_required
 from app.models import ArchivoAdjunto, Movimiento, Order, Producto
 
-from . import inventario_bp, admin_required, economico_or_admin_required
+from . import inventario_bp, economico_or_admin_required
 from .services import get_productos_consumibles_para_conteo, _calcular_merma_operativa_semana
 
 
@@ -525,11 +521,3 @@ def reporte_conteos():
                            total_sobrante_unidades=round(total_sobrante_unidades, 2),
                            total_conteos_rollos=total_conteos_rollos,
                            total_conteos_tintas=total_conteos_tintas)
-
-
-@inventario_bp.route('/conteos-semanales/eliminar/<int:conteo_id>', methods=['POST'])
-@login_required
-@admin_required
-def eliminar_conteo_admin(conteo_id):
-    """Ruta antigua mantenida por compatibilidad. Redirige a la nueva."""
-    return redirect(url_for('inventario.eliminar_conteo', conteo_id=conteo_id))
