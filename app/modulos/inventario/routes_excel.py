@@ -15,11 +15,11 @@ import unicodedata
 
 import openpyxl
 from flask import render_template, request, redirect, url_for, flash, send_file, current_app
-from flask_login import login_required
+from flask_login import login_required, current_user
 from openpyxl.styles import Font, Alignment, PatternFill
 
 from app import db
-from app.models import Area, Categoria, Producto, Unidad
+from app.models import Area, Categoria, Movimiento, Producto, Unidad
 
 from . import inventario_bp, economico_or_admin_required
 from .services import get_categoria_options, get_all_subcategory_ids
@@ -233,6 +233,7 @@ def importar_productos():
 
                 producto = Producto.query.filter_by(nombre=nombre).first()
                 if producto:
+                    stock_antes, metros_antes = producto.stock or 0, producto.stock_metros or 0
                     if col_map.get('descripcion') is not None and row[col_map['descripcion']]:
                         producto.descripcion = str(row[col_map['descripcion']]).strip()
                     if col_map.get('costo') is not None and row[col_map['costo']] not in (None, ''):
@@ -341,6 +342,21 @@ def importar_productos():
                                 producto.atributos_extra = attr_val
                         except (ValueError, TypeError):
                             pass
+
+                    # Cambio de stock: queda un movimiento, como en un ajuste manual.
+                    dif = (producto.stock or 0) - stock_antes
+                    dif_metros = (producto.stock_metros or 0) - metros_antes
+                    if dif != 0 or dif_metros != 0:
+                        tipo = 'correccion_alta' if (dif if dif != 0 else dif_metros) > 0 else 'correccion_baja'
+                        db.session.add(Movimiento(
+                            producto_id=producto.id,
+                            tipo=tipo,
+                            cantidad=abs(dif),
+                            cantidad_metros=abs(dif_metros),
+                            comentario=f'Importación desde Excel ({tipo.replace("correccion_", "")})',
+                            usuario_id=current_user.id,
+                            tipo_ajuste='correccion'
+                        ))
 
                     producto.updated_at = datetime.now()
                     actualizados += 1
@@ -455,6 +471,17 @@ def importar_productos():
                             pass
 
                     db.session.add(nuevo)
+                    # Stock inicial: queda una entrada, como al crear el producto a mano.
+                    if nuevo.stock:
+                        db.session.flush()
+                        db.session.add(Movimiento(
+                            producto_id=nuevo.id,
+                            tipo='entrada',
+                            cantidad=nuevo.stock,
+                            cantidad_metros=nuevo.stock_metros or 0,
+                            comentario='Stock inicial (importación desde Excel)',
+                            usuario_id=current_user.id
+                        ))
                     contador += 1
 
             db.session.commit()

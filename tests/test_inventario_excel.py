@@ -82,7 +82,7 @@ CABECERAS = ['Nombre', 'Descripcion', 'Costo Unitario', 'Inversion Total', 'Stoc
              'Es Consumible', 'Unidad Medida', 'Simbolo Unidad', 'Atributos Extra']
 
 
-def test_importar_actualiza_y_crea(app, admin_client, producto_rollo):
+def test_importar_actualiza_y_crea(app, admin_client, admin_user, producto_rollo):
     filas = [
         CABECERAS,
         # Actualiza el existente
@@ -117,8 +117,26 @@ def test_importar_actualiza_y_crea(app, admin_client, producto_rollo):
         assert (n.categoria_id, n.unidad_id) == (v.categoria_id, v.unidad_id)   # se reutilizan
 
         assert (Categoria.query.count(), Area.query.count(), Unidad.query.count()) == (1, 1, 1)
-        # FALLO CONOCIDO (doc 34): cambiar el stock por importación no deja movimiento.
+        # Cada cambio de stock deja su movimiento. Al actualizar, como un ajuste
+        # manual: 2 -> 0 rollos y 100 -> 80 m = corrección a la baja de 2 u y 20 m.
+        # Al crear con stock, como el alta manual: entrada de stock inicial.
+        movs = [(m.producto_id, m.tipo, m.cantidad, m.cantidad_metros, m.comentario, m.tipo_ajuste, m.usuario_id)
+                for m in Movimiento.query.order_by(Movimiento.id)]
+        assert movs == [
+            (producto_rollo, 'correccion_baja', 2.0, 20.0, 'Importación desde Excel (baja)', 'correccion', admin_user),
+            (n.id, 'entrada', 4.0, 0.0, 'Stock inicial (importación desde Excel)', None, admin_user),
+        ]
+
+
+def test_importar_solo_metros_o_sin_cambio_de_stock(app, admin_client, producto_rollo):
+    # Mismo stock: sin movimiento. Solo cambian los metros (100 -> 130): alta de 0 u y 30 m.
+    _importar(admin_client, [['Nombre', 'Stock'], ['Vinilo prueba', 2]])
+    with app.app_context():
         assert Movimiento.query.count() == 0
+    _importar(admin_client, [['Nombre', 'Stock Metros'], ['Vinilo prueba', 130]])
+    with app.app_context():
+        m = Movimiento.query.one()
+        assert (m.tipo, m.cantidad, m.cantidad_metros) == ('correccion_alta', 0.0, 30.0)
 
 
 def test_importar_ceros(app, admin_client, producto_rollo):
