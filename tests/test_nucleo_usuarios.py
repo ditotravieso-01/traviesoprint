@@ -298,11 +298,15 @@ def test_perfil_vacio_no_borra_nada(app, client, crear_usuario, mensajes):
     assert por_nombre(app, 'ana').email == 'a@x.test'
 
 
-def test_perfil_dice_actualizado_pero_no_guarda_si_falla_la_contrasena(app, operario_client, mensajes):
-    """FALLO: avisa de «Nombre de usuario actualizado» y después no lo guarda."""
-    perfil(operario_client, username='nuevo', new_password='654321', current_password='mala')
-    assert mensajes == [('success', 'Nombre de usuario actualizado.'),
-                        ('danger', 'Contraseña actual incorrecta.')]
+@pytest.mark.parametrize('datos,mensaje', [
+    ({'new_password': '654321', 'current_password': 'mala'}, 'Contraseña actual incorrecta.'),
+    ({'email': 'eva@x.test'}, 'El email ya está en uso por otro usuario.'),
+])
+def test_perfil_con_un_error_no_guarda_ni_dice_que_guarda(
+        app, operario_client, crear_usuario, mensajes, datos, mensaje):
+    crear_usuario('eva', email='eva@x.test')
+    perfil(operario_client, username='nuevo', **datos)
+    assert mensajes == [('danger', mensaje)]
     assert por_nombre(app, 'nuevo') is None
 
 

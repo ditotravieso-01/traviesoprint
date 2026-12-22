@@ -344,6 +344,9 @@ def update_profile():
     new_password = request.form.get('new_password', '')
     confirm_password = request.form.get('confirm_password', '')
 
+    # Se avisa al final: si algo falla, no se guarda nada.
+    avisos = []
+
     # Validar y actualizar username
     if new_username and new_username != current_user.username:
         existing = User.query.filter(User.username == new_username, User.id != current_user.id).first()
@@ -351,7 +354,7 @@ def update_profile():
             flash('El nombre de usuario ya está en uso.', 'danger')
             return redirect(url_for('auth.profile'))
         current_user.username = new_username
-        flash('Nombre de usuario actualizado.', 'success')
+        avisos.append('Nombre de usuario actualizado.')
 
     # Validar y actualizar email (opcional)
     if new_email and new_email != current_user.email:
@@ -360,7 +363,7 @@ def update_profile():
             flash('El email ya está en uso por otro usuario.', 'danger')
             return redirect(url_for('auth.profile'))
         current_user.email = new_email
-        flash('Email actualizado.', 'success')
+        avisos.append('Email actualizado.')
 
     # Cambiar contraseña (solo si se proporciona)
     if new_password:
@@ -377,9 +380,11 @@ def update_profile():
             flash('La nueva contraseña debe tener al menos 6 caracteres.', 'danger')
             return redirect(url_for('auth.profile'))
         current_user.set_password(new_password)
-        flash('Contraseña actualizada correctamente.', 'success')
+        avisos.append('Contraseña actualizada correctamente.')
 
     db.session.commit()
+    for aviso in avisos:
+        flash(aviso, 'success')
     if new_password:
         _renovar_sesion()
     return redirect(url_for('auth.profile'))
