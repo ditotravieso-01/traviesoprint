@@ -21,12 +21,22 @@ def _quedaria_sin_admin(user):
     return otros == 0
 
 
-def _rechaza_tocar_admin(user):
-    """True (y avisa) si quien no es admin intenta modificar la cuenta de un admin."""
-    if user.role != 'admin' or current_user.role == 'admin':
+def _tiene_permisos_que_me_faltan(role):
+    """True si `role` tiene algún permiso que no tiene el usuario actual (el admin los tiene todos)."""
+    return not all(user_has_perm(p.modulo, p.permiso) for p in Permiso.query.filter_by(rol=role))
+
+
+def _rechaza_tocar_cuenta(user):
+    """True (y avisa) si la cuenta es de un admin o tiene más permisos que quien la modifica."""
+    if current_user.role == 'admin':
         return False
-    flash('Solo un administrador puede modificar a otro administrador.', 'danger')
-    return True
+    if user.role == 'admin':
+        flash('Solo un administrador puede modificar a otro administrador.', 'danger')
+        return True
+    if _tiene_permisos_que_me_faltan(user.role):
+        flash('No puedes modificar a un usuario con más permisos que tú.', 'danger')
+        return True
+    return False
 
 
 def _rechaza_dar_admin(role):
@@ -39,7 +49,7 @@ def _rechaza_dar_admin(role):
 
 def _rechaza_dar_mas_permisos(role):
     """True (y avisa) si `role` tiene algún permiso que no tiene quien lo asigna."""
-    if all(user_has_perm(p.modulo, p.permiso) for p in Permiso.query.filter_by(rol=role)):
+    if not _tiene_permisos_que_me_faltan(role):
         return False
     flash('No puedes asignar un rol con más permisos que el tuyo.', 'danger')
     return True
@@ -130,7 +140,7 @@ def admin_users():
 def admin_change_role(user_id):
     user = User.query.get_or_404(user_id)
     new_role = request.form.get('role')
-    if _rechaza_tocar_admin(user) or _rechaza_dar_admin(new_role):
+    if _rechaza_tocar_cuenta(user) or _rechaza_dar_admin(new_role):
         return redirect(url_for('auth.admin_users'))
     if not Rol.query.filter_by(nombre=new_role).first():
         flash('Rol no válido.', 'danger')
@@ -154,7 +164,7 @@ def admin_change_role(user_id):
 @permission_required('usuarios', 'edit')
 def admin_toggle_user(user_id):
     user = User.query.get_or_404(user_id)
-    if _rechaza_tocar_admin(user):
+    if _rechaza_tocar_cuenta(user):
         return redirect(url_for('auth.admin_users'))
     if user.id == current_user.id:
         flash('No puedes desactivarte a ti mismo.', 'warning')
@@ -220,7 +230,7 @@ def change_password():
 @permission_required('usuarios', 'edit')
 def admin_reset_password(user_id):
     user = User.query.get_or_404(user_id)
-    if _rechaza_tocar_admin(user):
+    if _rechaza_tocar_cuenta(user):
         return redirect(url_for('auth.admin_users'))
     if user.is_ldap_user():
         flash('No se puede resetear la contraseña de un usuario LDAP.', 'warning')
@@ -301,7 +311,7 @@ def admin_create_user():
 def admin_delete_user(user_id):
     user = User.query.get_or_404(user_id)
 
-    if _rechaza_tocar_admin(user):
+    if _rechaza_tocar_cuenta(user):
         return redirect(url_for('auth.admin_users'))
 
     if user.is_ldap_user():
@@ -391,7 +401,7 @@ def update_profile():
 @permission_required('usuarios', 'edit')
 def admin_update_email(user_id):
     user = User.query.get_or_404(user_id)
-    if _rechaza_tocar_admin(user):
+    if _rechaza_tocar_cuenta(user):
         return redirect(url_for('auth.admin_users'))
     if user.is_ldap_user():
         flash('No se puede modificar el email de un usuario LDAP.', 'warning')

@@ -166,6 +166,31 @@ def test_tener_solo_ver_no_permite_dar_gestionar(app, gestor, crear_usuario, men
     assert leer(app, uid).role == 'operario'
 
 
+@pytest.mark.parametrize('accion', ['role', 'toggle', 'reset-password', 'delete', 'update-email'])
+def test_un_gestor_no_toca_a_quien_tiene_mas_permisos(app, gestor, crear_usuario, mensajes, accion):
+    uid = crear_usuario('ana', role='economico')      # tiene empleados; el gestor no
+    mensajes.clear()
+    post(gestor, f'/auth/admin/user/{uid}/{accion}', role='operario', email='x@x.test',
+         new_password='Tomada-1', confirm_password='Tomada-1')
+    assert mensajes == [('danger', 'No puedes modificar a un usuario con más permisos que tú.')]
+    u = leer(app, uid)
+    assert (u.role, u.is_active, u.email) == ('economico', True, None)
+    assert u.check_password('Clave-Test-123')
+
+
+def test_un_gestor_no_ve_el_formulario_de_reseteo_de_quien_tiene_mas_permisos(gestor, crear_usuario):
+    uid = crear_usuario('ana', role='economico')
+    assert gestor.get(f'/auth/admin/user/{uid}/reset-password').headers['Location'] == LISTA
+
+
+def test_un_gestor_resetea_a_quien_tiene_los_mismos_permisos_o_menos(app, gestor, crear_usuario):
+    for nombre, rol in (('igual', 'manager'), ('menos', 'comercial')):
+        uid = crear_usuario(nombre, role=rol)
+        post(gestor, f'/auth/admin/user/{uid}/reset-password',
+             new_password='Nueva-1', confirm_password='Nueva-1')
+        assert leer(app, uid).check_password('Nueva-1')
+
+
 @pytest.mark.parametrize('rol', ['operario', 'manager', 'economico'])
 def test_nadie_cambia_su_propio_rol(app, gestor, mensajes, rol):
     uid = por_nombre(app, 'gestor').id
