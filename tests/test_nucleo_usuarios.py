@@ -71,13 +71,12 @@ def test_crear_usuario_rechazado(app, admin_client, mensajes, datos, mensaje):
         assert db.session.query(User).count() == 2
 
 
-def test_crear_usuario_con_email_repetido_da_500(app, admin_client, crear_usuario):
-    """FALLO: el email no se comprueba y salta la restricción de la BD."""
+def test_crear_usuario_con_email_repetido(app, admin_client, crear_usuario, mensajes):
     app.config['PROPAGATE_EXCEPTIONS'] = False
     crear_usuario('ana', email='a@x.test')
-    r = admin_client.post('/auth/admin/create-user', data={
-        'username': 'eva', 'email': 'a@x.test', 'password': '123456', 'role': 'operario'})
-    assert r.status_code == 500
+    post(admin_client, '/auth/admin/create-user',
+         username='eva', email='a@x.test', password='123456', role='operario')
+    assert mensajes == [('danger', 'El email ya está en uso por otro usuario.')]
     assert por_nombre(app, 'eva') is None
 
 

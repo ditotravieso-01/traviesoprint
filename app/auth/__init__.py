@@ -270,6 +270,10 @@ def admin_create_user():
         flash('El usuario ya existe.', 'danger')
         return redirect(url_for('auth.admin_users'))
 
+    if email and User.query.filter_by(email=email).first():
+        flash('El email ya está en uso por otro usuario.', 'danger')
+        return redirect(url_for('auth.admin_users'))
+
     # Crear usuario local
     user = User(username=username, email=email or None, role=role)
     user.set_password(password)
