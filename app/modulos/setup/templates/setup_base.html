@@ -1,3 +1,4 @@
+{# Setup · plantilla base del asistente de instalación. Estilos en static/: css/setup/setup_base.css #}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -11,9 +12,11 @@
     <!-- Font Awesome 6 -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/6.5.1/css/all.min.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/setup/setup_base.css') }}">
+    {# Diseño C1: piezas comunes (static/css/base/c1-*.css). Va después del CSS de la pantalla #}
+    {% from "macros/c1.html" import c1_css %}{{ c1_css() }}
 </head>
 <body>
-    <div class="setup-container">
+    <div class="setup-container c1">
         <div class="setup-card">
             <div class="setup-header">
                 <img src="{{ url_for('static', filename='img/logo_default.png') }}" alt="TraviesoPrint" style="max-height:60px;">
