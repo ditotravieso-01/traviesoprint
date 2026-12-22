@@ -1,62 +1,14 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app
-from flask_login import login_user, logout_user, login_required, current_user
-from app.services.auth_service import AuthService
+from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask_login import login_required, current_user
 from app.models import Client, Empleado, EtiquetaFavorita, Notificacion, Order, Rol, User
 from app.decorators import permission_required, user_has_perm
-from app import db, limiter
+from app import db
 from .reglas import (
-    _next_seguro, _quedaria_sin_admin, _rechaza_dar_admin, _rechaza_dar_mas_permisos,
+    _quedaria_sin_admin, _rechaza_dar_admin, _rechaza_dar_mas_permisos,
     _rechaza_tocar_cuenta, _renovar_sesion,
-    _tiene_permisos_que_me_faltan,  # noqa: F401 (solo la usa reglas.py)
 )
 
 auth_bp = Blueprint('auth', __name__, url_prefix='/auth', template_folder='templates')
-
-
-# ==========================================
-# LOGIN / LOGOUT
-# ==========================================
-@auth_bp.route('/login', methods=['GET', 'POST'])
-@limiter.limit(
-    lambda: current_app.config.get('LOGIN_RATE_LIMIT', '5 per minute'),
-    methods=['POST'],
-    # Solo cuenta los intentos fallidos: un login correcto responde con redirección.
-    deduct_when=lambda response: response.status_code != 302,
-)
-def login():
-    if current_user.is_authenticated:
-        return redirect(url_for('home.index'))
-
-    if request.method == 'POST':
-        username = request.form.get('username')
-        password = request.form.get('password')
-        remember = request.form.get('remember') == 'on'
-
-        user = AuthService.authenticate(username, password)
-
-        if user and user.is_active:
-            login_user(user, remember=remember)
-            next_page = _next_seguro(request.args.get('next'))
-            flash(f'Bienvenido {user.username}', 'success')
-            return redirect(next_page or url_for('home.index'))
-        else:
-            flash('Usuario o contraseña incorrectos, o cuenta desactivada.', 'danger')
-
-    return render_template('login.html')
-
-
-# ===== CAMBIO AQUÍ: se añaden métodos GET y POST =====
-@auth_bp.route('/logout', methods=['GET', 'POST'])
-@login_required
-def logout():
-    # El navegador indica de dónde viene la petición: un enlace o una imagen de otra
-    # web no cierra la sesión. Los POST ya los protege el token CSRF.
-    if request.method == 'GET' and request.headers.get('Sec-Fetch-Site') in ('cross-site', 'same-site'):
-        return redirect(url_for('home.index'))
-    username = current_user.username
-    logout_user()
-    flash(f'Sesión cerrada correctamente. Hasta luego, {username}.', 'success')
-    return redirect(url_for('auth.login'))
 
 
 # ==========================================
@@ -409,3 +361,6 @@ def admin_crear_empleado(user_id):
     
     flash(f'✅ Empleado {user.username} creado correctamente.', 'success')
     return redirect(url_for('auth.admin_users'))
+
+
+from . import sesion  # noqa: E402,F401
