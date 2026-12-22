@@ -6,7 +6,10 @@ dependen unas de otras.
 
 Ejecutar desde la raíz del proyecto:  venv/bin/pytest -q
 """
+import time
+
 import pytest
+from flask import message_flashed, template_rendered
 
 from app import create_app, db, limiter
 from app.models import (
@@ -118,3 +121,76 @@ def producto_rollo(app):
         db.session.add(p)
         db.session.commit()
         return p.id
+
+
+# ------------------------------------------------------------------
+# Ayudas para las pruebas del núcleo (tests/test_nucleo_*.py). Leen los
+# mensajes y las variables de las plantillas por señales, no del HTML, para
+# que un cambio de diseño no las rompa.
+# ------------------------------------------------------------------
+@pytest.fixture
+def mensajes(app):
+    """Lista de avisos flash (categoría, texto) en el orden en que se emiten."""
+    lista = []
+
+    def guardar(sender, message, category, **extra):
+        lista.append((category, message))
+
+    message_flashed.connect(guardar, app)
+    yield lista
+    message_flashed.disconnect(guardar, app)
+
+
+@pytest.fixture
+def plantillas(app):
+    """Lista de (nombre de plantilla, contexto) de cada página mostrada."""
+    lista = []
+
+    def guardar(sender, template, context, **extra):
+        lista.append((template.name, context))
+
+    template_rendered.connect(guardar, app)
+    yield lista
+    template_rendered.disconnect(guardar, app)
+
+
+@pytest.fixture
+def crear_usuario(app):
+    """Crea un usuario y devuelve su id. Sin contraseña si `password` es None."""
+    def crear(username, role='operario', password='Clave-Test-123', **campos):
+        with app.app_context():
+            user = User(username=username, role=role, **{'is_active': True, **campos})
+            if password:
+                user.set_password(password)
+            db.session.add(user)
+            db.session.commit()
+            return user.id
+    return crear
+
+
+@pytest.fixture
+def avanzar_reloj(monkeypatch):
+    """Adelanta time.time() los segundos indicados (firmas de sesión y límite de login)."""
+    real = time.time
+
+    def avanzar(segundos):
+        monkeypatch.setattr(time, 'time', lambda: real() + segundos)
+    return avanzar
+
+
+@pytest.fixture
+def sin_actualizar(monkeypatch):
+    """Impide que una prueba ejecute git o deploy.sh. Devuelve las llamadas que se intentaron."""
+    from app.modulos.configuracion import updates
+    llamadas = []
+
+    def comprobar(canal='estable', fetch=True):
+        llamadas.append(('comprobar', canal))
+        return {'disponible': False, 'error': 'simulado', 'canal': canal, 'ramas': {},
+                'objetivo': {'existe': False}, 'commits_nuevos': []}
+
+    monkeypatch.setattr(updates, 'comprobar_actualizaciones', comprobar)
+    monkeypatch.setattr(updates, 'leer_log', lambda limite=40: '')
+    monkeypatch.setattr(updates, 'aplicar_actualizacion', lambda canal: llamadas.append(('aplicar', canal)))
+    monkeypatch.setattr(updates, 'programar_recarga_gunicorn', lambda: False)
+    return llamadas
