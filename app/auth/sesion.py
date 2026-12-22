@@ -42,10 +42,13 @@ def login():
     return render_template('login.html')
 
 
-# ===== CAMBIO AQUÍ: se añaden métodos GET y POST =====
 @auth_bp.route('/logout', methods=['GET', 'POST'])
 @login_required
 def logout():
+    """Cierra la sesión. Acepta POST (con token CSRF) y también GET, por los enlaces antiguos.
+
+    Un GET que llega desde otra web no cierra la sesión: solo lleva al inicio.
+    """
     # El navegador indica de dónde viene la petición: un enlace o una imagen de otra
     # web no cierra la sesión. Los POST ya los protege el token CSRF.
     if request.method == 'GET' and request.headers.get('Sec-Fetch-Site') in ('cross-site', 'same-site'):
