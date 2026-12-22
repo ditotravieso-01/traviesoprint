@@ -1,4 +1,5 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, current_app
+from werkzeug.security import generate_password_hash
 from app.models import User, db
 from app.modulos.configuracion import uploads
 from app.modulos.configuracion.settings import (
@@ -142,7 +143,8 @@ def paso2():
         session['setup_admin'] = {
             'username': username,
             'email': email,
-            'password': password
+            # La cookie de sesión se puede leer: solo guarda el hash.
+            'password_hash': generate_password_hash(password)
         }
         return redirect(url_for('setup.paso3'))
 
@@ -182,17 +184,17 @@ def paso3():
         # Crear usuario admin
         existing = User.query.filter_by(username=admin['username']).first()
         if existing:
-            existing.set_password(admin['password'])
+            existing.password_hash = admin['password_hash']
             existing.role = 'admin'
-            existing.email = admin['email']
+            existing.email = admin['email'] or None
         else:
             new_admin = User(
                 username=admin['username'],
-                email=admin['email'],
+                email=admin['email'] or None,
                 role='admin',
                 is_active=True
             )
-            new_admin.set_password(admin['password'])
+            new_admin.password_hash = admin['password_hash']
             db.session.add(new_admin)
         db.session.commit()
 

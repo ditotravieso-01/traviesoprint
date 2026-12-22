@@ -155,6 +155,13 @@ def test_logout_por_get_y_por_post(admin_client, mensajes, metodo):
     assert not con_sesion(admin_client)
 
 
+@pytest.mark.parametrize('origen,sigue', [
+    ('cross-site', True), ('same-site', True), ('same-origin', False), ('none', False)])
+def test_logout_por_get_desde_otra_web_no_cierra_la_sesion(admin_client, origen, sigue):
+    admin_client.get('/auth/logout', headers={'Sec-Fetch-Site': origen})
+    assert con_sesion(admin_client) is sigue
+
+
 def test_logout_sin_sesion_manda_al_login(client):
     assert '/auth/login' in client.get('/auth/logout').headers['Location']
 
@@ -307,11 +314,14 @@ def test_sesion_sin_huella_valida_no_entra(client, valor):
     assert not con_sesion(client)
 
 
-def test_cambiar_contrasena_sin_los_campos_nuevos_da_500(app, admin_client):
-    """FALLO: sin new_password se hace len(None)."""
+@pytest.mark.parametrize('datos,mensaje', [
+    ({'current_password': ADMIN[1]}, 'La contraseña debe tener al menos 6 caracteres.'),
+    ({}, 'Contraseña actual incorrecta.'),
+])
+def test_cambiar_contrasena_sin_campos(app, admin_client, mensajes, datos, mensaje):
     app.config['PROPAGATE_EXCEPTIONS'] = False
-    r = admin_client.post('/auth/change-password', data={'current_password': ADMIN[1]})
-    assert r.status_code == 500
+    assert admin_client.post('/auth/change-password', data=datos).status_code == 200
+    assert mensajes == [('danger', mensaje)]
 
 
 def test_usuario_ldap_no_cambia_la_contrasena_aqui(app, client, crear_usuario, mensajes):

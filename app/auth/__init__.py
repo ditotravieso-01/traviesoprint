@@ -2,7 +2,7 @@ from urllib.parse import urlparse
 from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app
 from flask_login import login_user, logout_user, login_required, current_user
 from app.services.auth_service import AuthService
-from app.models import User, Empleado, Permiso, Rol
+from app.models import Client, Empleado, EtiquetaFavorita, Notificacion, Order, Permiso, Rol, User
 from app.decorators import permission_required, user_has_perm
 from app import db, limiter
 
@@ -108,6 +108,10 @@ def login():
 @auth_bp.route('/logout', methods=['GET', 'POST'])
 @login_required
 def logout():
+    # El navegador indica de dónde viene la petición: un enlace o una imagen de otra
+    # web no cierra la sesión. Los POST ya los protege el token CSRF.
+    if request.method == 'GET' and request.headers.get('Sec-Fetch-Site') in ('cross-site', 'same-site'):
+        return redirect(url_for('home.index'))
     username = current_user.username
     logout_user()
     flash(f'Sesión cerrada correctamente. Hasta luego, {username}.', 'success')
@@ -197,9 +201,9 @@ def change_password():
         return redirect(url_for('auth.profile'))
 
     if request.method == 'POST':
-        current_password = request.form.get('current_password')
-        new_password = request.form.get('new_password')
-        confirm_password = request.form.get('confirm_password')
+        current_password = request.form.get('current_password', '')
+        new_password = request.form.get('new_password', '')
+        confirm_password = request.form.get('confirm_password', '')
 
         if not current_user.check_password(current_password):
             flash('Contraseña actual incorrecta.', 'danger')
@@ -237,8 +241,8 @@ def admin_reset_password(user_id):
         return redirect(url_for('auth.admin_users'))
 
     if request.method == 'POST':
-        new_password = request.form.get('new_password')
-        confirm_password = request.form.get('confirm_password')
+        new_password = request.form.get('new_password', '')
+        confirm_password = request.form.get('confirm_password', '')
 
         if new_password != confirm_password:
             flash('Las contraseñas no coinciden.', 'danger')
@@ -292,6 +296,10 @@ def admin_create_user():
         flash('El usuario ya existe.', 'danger')
         return redirect(url_for('auth.admin_users'))
 
+    if email and User.query.filter_by(email=email).first():
+        flash('El email ya está en uso por otro usuario.', 'danger')
+        return redirect(url_for('auth.admin_users'))
+
     # Crear usuario local
     user = User(username=username, email=email or None, role=role)
     user.set_password(password)
@@ -326,7 +334,7 @@ def admin_delete_user(user_id):
         flash('No se puede eliminar al último administrador activo.', 'warning')
         return redirect(url_for('auth.admin_users'))
 
-    if user.empleado is not None:
+    if user.empleado:  # es una lista (vacía si no tiene empleado)
         flash(
             'Este usuario tiene un empleado asociado. '
             'Ve a Empleados → Administración para desmarcarlo o eliminarlo primero.',
@@ -335,6 +343,13 @@ def admin_delete_user(user_id):
         return redirect(url_for('auth.admin_users'))
 
     username = user.username
+    # Lo que creó se conserva sin autor y sus avisos se borran. Si no, como SQLite
+    # reutiliza los ids, pasarían al siguiente usuario que se cree. Movimientos,
+    # conteos y eventos ya los deja sin usuario la propia relación.
+    for modelo in (Order, Client, EtiquetaFavorita):
+        modelo.query.filter_by(created_by_id=user.id).update(
+            {'created_by_id': None, 'updated_at': modelo.updated_at}, synchronize_session=False)
+    Notificacion.query.filter_by(usuario_id=user.id).delete(synchronize_session=False)
     db.session.delete(user)
     db.session.commit()
     flash(f'Usuario {username} eliminado correctamente.', 'success')
@@ -355,6 +370,9 @@ def update_profile():
     new_password = request.form.get('new_password', '')
     confirm_password = request.form.get('confirm_password', '')
 
+    # Se avisa al final: si algo falla, no se guarda nada.
+    avisos = []
+
     # Validar y actualizar username
     if new_username and new_username != current_user.username:
         existing = User.query.filter(User.username == new_username, User.id != current_user.id).first()
@@ -362,7 +380,7 @@ def update_profile():
             flash('El nombre de usuario ya está en uso.', 'danger')
             return redirect(url_for('auth.profile'))
         current_user.username = new_username
-        flash('Nombre de usuario actualizado.', 'success')
+        avisos.append('Nombre de usuario actualizado.')
 
     # Validar y actualizar email (opcional)
     if new_email and new_email != current_user.email:
@@ -371,7 +389,7 @@ def update_profile():
             flash('El email ya está en uso por otro usuario.', 'danger')
             return redirect(url_for('auth.profile'))
         current_user.email = new_email
-        flash('Email actualizado.', 'success')
+        avisos.append('Email actualizado.')
 
     # Cambiar contraseña (solo si se proporciona)
     if new_password:
@@ -388,9 +406,11 @@ def update_profile():
             flash('La nueva contraseña debe tener al menos 6 caracteres.', 'danger')
             return redirect(url_for('auth.profile'))
         current_user.set_password(new_password)
-        flash('Contraseña actualizada correctamente.', 'success')
+        avisos.append('Contraseña actualizada correctamente.')
 
     db.session.commit()
+    for aviso in avisos:
+        flash(aviso, 'success')
     if new_password:
         _renovar_sesion()
     return redirect(url_for('auth.profile'))

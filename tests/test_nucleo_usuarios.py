@@ -1,8 +1,10 @@
 """Núcleo B1: administración de usuarios (/auth/admin/...) y perfil propio."""
+from datetime import date, datetime
+
 import pytest
 
 from app import db
-from app.models import Empleado, User
+from app.models import Client, Empleado, EtiquetaFavorita, Notificacion, Order, User
 from tests.conftest import ADMIN, OPERARIO, login
 
 LISTA = '/auth/admin/users'
@@ -69,13 +71,12 @@ def test_crear_usuario_rechazado(app, admin_client, mensajes, datos, mensaje):
         assert db.session.query(User).count() == 2
 
 
-def test_crear_usuario_con_email_repetido_da_500(app, admin_client, crear_usuario):
-    """FALLO: el email no se comprueba y salta la restricción de la BD."""
+def test_crear_usuario_con_email_repetido(app, admin_client, crear_usuario, mensajes):
     app.config['PROPAGATE_EXCEPTIONS'] = False
     crear_usuario('ana', email='a@x.test')
-    r = admin_client.post('/auth/admin/create-user', data={
-        'username': 'eva', 'email': 'a@x.test', 'password': '123456', 'role': 'operario'})
-    assert r.status_code == 500
+    post(admin_client, '/auth/admin/create-user',
+         username='eva', email='a@x.test', password='123456', role='operario')
+    assert mensajes == [('danger', 'El email ya está en uso por otro usuario.')]
     assert por_nombre(app, 'eva') is None
 
 
@@ -229,11 +230,11 @@ def test_resetear_contrasena(app, admin_client, crear_usuario, mensajes, plantil
     assert login(app.test_client(), ('ana', '654321')).status_code == 302
 
 
-def test_resetear_contrasena_sin_campos_da_500(app, admin_client, crear_usuario):
-    """FALLO: como en change-password, len(None)."""
+def test_resetear_contrasena_sin_campos(app, admin_client, crear_usuario, mensajes):
     app.config['PROPAGATE_EXCEPTIONS'] = False
     uid = crear_usuario('ana')
-    assert admin_client.post(f'/auth/admin/user/{uid}/reset-password').status_code == 500
+    assert admin_client.post(f'/auth/admin/user/{uid}/reset-password').status_code == 200
+    assert mensajes == [('danger', 'La contraseña debe tener al menos 6 caracteres.')]
 
 
 def test_cambiar_email_de_otro(app, admin_client, crear_usuario, mensajes):
@@ -250,13 +251,35 @@ def test_cambiar_email_de_otro(app, admin_client, crear_usuario, mensajes):
 
 # ---------- eliminar y empleado ----------
 
-def test_eliminar_usuario_no_funciona_nunca(app, admin_client, crear_usuario, mensajes):
-    """FALLO: User.empleado es una lista; vacía no es None, y siempre dice que tiene empleado."""
+def test_eliminar_usuario(app, admin_client, crear_usuario, mensajes):
     uid = crear_usuario('ana')
     post(admin_client, f'/auth/admin/user/{uid}/delete')
-    assert leer(app, uid) is not None
-    assert mensajes == [('warning', 'Este usuario tiene un empleado asociado. Ve a Empleados → '
-                                    'Administración para desmarcarlo o eliminarlo primero.')]
+    assert leer(app, uid) is None
+    assert mensajes == [('success', 'Usuario ana eliminado correctamente.')]
+
+
+def test_eliminar_usuario_conserva_su_trabajo_sin_autor(app, admin_client, crear_usuario, cliente):
+    """SQLite reutiliza el id: nada del usuario eliminado puede pasar al siguiente que se cree."""
+    uid = crear_usuario('ana')
+    antes = datetime(2026, 1, 2, 3, 4)
+    with app.app_context():
+        db.session.get(Client, cliente).created_by_id = uid
+        db.session.add_all([
+            Order(date=date.today(), client_id=cliente, created_by_id=uid),
+            EtiquetaFavorita(client_id=cliente, nombre='E', ancho_cm=1, alto_cm=1, created_by_id=uid),
+            Notificacion(usuario_id=uid, mensaje='privado', tipo='x'),
+            Notificacion(usuario_id=1, mensaje='del admin', tipo='x')])
+        db.session.commit()
+        for modelo in (Order, Client, EtiquetaFavorita):
+            modelo.query.update({'updated_at': antes})
+        db.session.commit()
+    post(admin_client, f'/auth/admin/user/{uid}/delete')
+    assert crear_usuario('eva') == uid
+    with app.app_context():
+        for modelo in (Order, Client, EtiquetaFavorita):
+            fila = modelo.query.one()
+            assert (fila.created_by_id, fila.updated_at) == (None, antes)
+        assert [n.mensaje for n in Notificacion.query.all()] == ['del admin']
 
 
 def test_no_puede_eliminarse_a_si_mismo(app, admin_client, admin_user, mensajes):
@@ -340,11 +363,15 @@ def test_perfil_vacio_no_borra_nada(app, client, crear_usuario, mensajes):
     assert por_nombre(app, 'ana').email == 'a@x.test'
 
 
-def test_perfil_dice_actualizado_pero_no_guarda_si_falla_la_contrasena(app, operario_client, mensajes):
-    """FALLO: avisa de «Nombre de usuario actualizado» y después no lo guarda."""
-    perfil(operario_client, username='nuevo', new_password='654321', current_password='mala')
-    assert mensajes == [('success', 'Nombre de usuario actualizado.'),
-                        ('danger', 'Contraseña actual incorrecta.')]
+@pytest.mark.parametrize('datos,mensaje', [
+    ({'new_password': '654321', 'current_password': 'mala'}, 'Contraseña actual incorrecta.'),
+    ({'email': 'eva@x.test'}, 'El email ya está en uso por otro usuario.'),
+])
+def test_perfil_con_un_error_no_guarda_ni_dice_que_guarda(
+        app, operario_client, crear_usuario, mensajes, datos, mensaje):
+    crear_usuario('eva', email='eva@x.test')
+    perfil(operario_client, username='nuevo', **datos)
+    assert mensajes == [('danger', mensaje)]
     assert por_nombre(app, 'nuevo') is None
 
 

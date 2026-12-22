@@ -1,0 +1,69 @@
+# pantalla | sin sesión | admin | manager | operario | disenador | comercial | economico
+/ | 302 /auth/login | 302 /dashboard/ | 302 /dashboard/ | 302 /dashboard/ | 302 /dashboard/ | 302 /dashboard/ | 302 /dashboard/
+/admin/configuracion | 307 /configuracion | 307 /configuracion | 307 /configuracion | 307 /configuracion | 307 /configuracion | 307 /configuracion | 307 /configuracion
+/auth/admin/users | 302 /auth/login | 200 | 302 / | 302 / | 302 / | 302 / | 302 /
+/auth/change-password | 302 /auth/login | 200 | 200 | 200 | 200 | 200 | 200
+/auth/login | 200 | 302 / | 302 / | 302 / | 302 / | 302 / | 302 /
+/auth/profile | 302 /auth/login | 200 | 200 | 200 | 200 | 200 | 200
+/calendario/ | 302 /auth/login | 200 | 302 / | 302 / | 302 / | 302 / | 302 /
+/calendario/eventos | 302 /auth/login | 200 | 302 / | 302 / | 302 / | 302 / | 302 /
+/carteles/ | 302 /auth/login | 200 | 200 | 200 | 200 | 200 | 200
+/carteles/favoritos | 302 /auth/login | 200 | 200 | 200 | 200 | 200 | 200
+/carteles/historial | 302 /auth/login | 200 | 200 | 200 | 200 | 200 | 200
+/clientes/ | 302 /auth/login | 200 | 200 | 302 / | 302 / | 200 | 200
+/clientes/admin | 302 /auth/login | 200 | 302 / | 302 / | 302 / | 302 / | 302 /
+/clientes/admin/uso-favoritos | 302 /auth/login | 200 | 302 / | 302 / | 302 / | 302 / | 302 /
+/clientes/batch/ids | 302 /auth/login | 200 | 200 | 302 / | 302 / | 200 | 200
+/clientes/configuracion | 302 /auth/login | 200 | 302 / | 302 / | 302 / | 302 / | 302 /
+/clientes/crear | 302 /auth/login | 200 | 200 | 302 / | 302 / | 200 | 302 /
+/clientes/descargar-plantilla | 302 /auth/login | 200 | 200 | 302 / | 302 / | 200 | 302 /
+/clientes/exportar | 302 /auth/login | 200 | 200 | 302 / | 302 / | 200 | 302 /
+/clientes/importar | 302 /auth/login | 200 | 200 | 302 / | 302 / | 200 | 302 /
+/configuracion | 302 /auth/login | 200 | 302 / | 302 / | 302 / | 302 / | 302 /
+/dashboard/ | 302 /auth/login | 200 | 200 | 200 | 200 | 200 | 200
+/dashboard/data | 302 /auth/login | 200 | 200 | 200 | 200 | 200 | 200
+/empleados/ | 302 /auth/login | 302 /empleados/panel/economico | 302 / | 302 / | 302 / | 302 / | 302 /empleados/panel/economico
+/empleados/admin | 302 /auth/login | 200 | 302 / | 302 / | 302 / | 302 / | 200
+/empleados/api/exportar | 302 /auth/login | 200 | 302 / | 302 / | 302 / | 302 / | 200
+/empleados/panel/economico | 302 /auth/login | 200 | 302 / | 302 / | 302 / | 302 / | 200
+/empleados/panel/empleado | 302 /auth/login | 302 /empleados/panel/economico | 302 / | 302 / | 302 / | 302 / | 302 /empleados/panel/economico
+/etiquetas/ | 302 /auth/login | 200 | 200 | 200 | 200 | 200 | 200
+/inventario/ | 302 /auth/login | 200 | 200 | 302 / | 302 / | 302 / | 200
+/inventario/admin | 302 /auth/login | 200 | 200 | 302 / | 302 / | 302 / | 200
+/inventario/admin/help | 302 /auth/login | 200 | 200 | 302 / | 302 / | 302 / | 200
+/inventario/area/crear | 302 /auth/login | 302 /inventario/categoria/crear | 302 /inventario/categoria/crear | 302 / | 302 / | 302 / | 302 /inventario/categoria/crear
+/inventario/areas | 302 /auth/login | 302 /inventario/admin | 302 /inventario/admin | 302 / | 302 / | 302 / | 302 /inventario/admin
+/inventario/categoria/crear | 302 /auth/login | 200 | 200 | 302 / | 302 / | 302 / | 200
+/inventario/categorias | 302 /auth/login | 200 | 200 | 302 / | 302 / | 302 / | 200
+/inventario/conteos-semanales | 302 /auth/login | 200 | 200 | 302 / | 302 / | 302 / | 200
+/inventario/conteos-semanales/nuevo | 302 /auth/login | 200 | 200 | 302 / | 302 / | 302 / | 200
+/inventario/conteos-semanales/reporte | 302 /auth/login | 200 | 200 | 302 / | 302 / | 302 / | 200
+/inventario/crear | 302 /auth/login | 200 | 200 | 302 / | 302 / | 302 / | 200
+/inventario/exportar | 302 /auth/login | 200 | 200 | 302 / | 302 / | 302 / | 200
+/inventario/grupo-atributos/crear | 302 /auth/login | 200 | 200 | 302 / | 302 / | 302 / | 200
+/inventario/grupos-atributos | 302 /auth/login | 200 | 200 | 302 / | 302 / | 302 / | 200
+/inventario/importar | 302 /auth/login | 200 | 200 | 302 / | 302 / | 302 / | 200
+/inventario/merma | 302 /auth/login | 200 | 200 | 302 / | 302 / | 302 / | 200
+/inventario/merma-por-orden | 302 /auth/login | 200 | 200 | 302 / | 302 / | 302 / | 200
+/inventario/movimientos | 302 /auth/login | 200 | 200 | 302 / | 302 / | 302 / | 200
+/inventario/proveedor/crear | 302 /auth/login | 200 | 200 | 302 / | 302 / | 302 / | 200
+/inventario/proveedores | 302 /auth/login | 200 | 200 | 302 / | 302 / | 302 / | 200
+/inventario/proveedores/estadisticas | 302 /auth/login | 200 | 200 | 302 / | 302 / | 302 / | 200
+/inventario/todos | 302 /auth/login | 200 | 200 | 302 / | 302 / | 302 / | 200
+/inventario/ubicacion/crear | 302 /auth/login | 200 | 200 | 302 / | 302 / | 302 / | 200
+/inventario/ubicaciones | 302 /auth/login | 200 | 200 | 302 / | 302 / | 302 / | 200
+/inventario/unidad/crear | 302 /auth/login | 200 | 200 | 302 / | 302 / | 302 / | 200
+/inventario/unidades | 302 /auth/login | 200 | 200 | 302 / | 302 / | 302 / | 200
+/notificaciones/contar | 302 /auth/login | 200 | 200 | 200 | 200 | 200 | 200
+/notificaciones/historial | 302 /auth/login | 200 | 200 | 200 | 200 | 200 | 200
+/notificaciones/lista | 302 /auth/login | 200 | 200 | 200 | 200 | 200 | 200
+/ordenes/ | 302 /auth/login | 200 | 200 | 302 / | 200 | 200 | 200
+/ordenes/crear | 302 /auth/login | 200 | 200 | 302 / | 302 / | 200 | 302 /
+/ordenes/odoo-sync/estado | 302 /auth/login | 200 | 403 | 403 | 403 | 403 | 403
+/setup/ | 302 /auth/login | 302 /auth/login | 302 /auth/login | 302 /auth/login | 302 /auth/login | 302 /auth/login | 302 /auth/login
+/setup/paso1 | 302 /auth/login | 302 /auth/login | 302 /auth/login | 302 /auth/login | 302 /auth/login | 302 /auth/login | 302 /auth/login
+/setup/paso2 | 302 /auth/login | 302 /auth/login | 302 /auth/login | 302 /auth/login | 302 /auth/login | 302 /auth/login | 302 /auth/login
+/setup/paso3 | 302 /auth/login | 302 /auth/login | 302 /auth/login | 302 /auth/login | 302 /auth/login | 302 /auth/login | 302 /auth/login
+/workflow/ | 302 /auth/login | 200 | 200 | 200 | 200 | 200 | 200
+/workflow/admin | 302 /auth/login | 200 | 302 / | 302 / | 302 / | 302 / | 302 /
+/workflow/dashboard-data | 302 /auth/login | 200 | 200 | 200 | 200 | 200 | 200
