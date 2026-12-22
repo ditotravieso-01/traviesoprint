@@ -134,13 +134,12 @@ def test_la_contrasena_del_admin_no_viaja_legible_en_la_cookie(nueva, client):
     assert b'setup_admin' in contenido and b'Clave-9' not in contenido
 
 
-def test_sin_email_se_guarda_vacio_y_no_nulo(nueva, client):
-    """FALLO: queda '' en lugar de NULL, y el email es único."""
+def test_sin_email_se_guarda_nulo(nueva, client):
     client.post('/setup/paso1', data=EMPRESA)
     client.post('/setup/paso2', data={**JEFE, 'email': ''})
     client.post('/setup/paso3')
     with nueva.app_context():
-        assert db.session.query(User).one().email == ''
+        assert db.session.query(User).one().email is None
 
 
 # ---------- ya instalado ----------

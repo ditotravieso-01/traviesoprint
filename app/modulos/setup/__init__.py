@@ -186,11 +186,11 @@ def paso3():
         if existing:
             existing.password_hash = admin['password_hash']
             existing.role = 'admin'
-            existing.email = admin['email']
+            existing.email = admin['email'] or None
         else:
             new_admin = User(
                 username=admin['username'],
-                email=admin['email'],
+                email=admin['email'] or None,
                 role='admin',
                 is_active=True
             )
