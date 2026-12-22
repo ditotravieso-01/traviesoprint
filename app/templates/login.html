@@ -17,11 +17,12 @@
             --color-secondary: {{ color_secundario|default('#62a0ea') }};
         }
         body {
-            background-image: url('{{ url_for('static', filename=login_bg_url if login_bg_url else 'img/login_bg_default.jpg') }}');
+            --login-bg: url('{{ url_for('static', filename=login_bg_url if login_bg_url else 'img/login_bg_default.jpg') }}');
+            background-image: var(--login-bg);
         }
     </style>
 </head>
-<body>
+<body class="login-bg-{{ login_bg_estilo|default('normal') }}">
     <div class="login-wrapper">
         <div class="login-container">
             <div class="login-card">

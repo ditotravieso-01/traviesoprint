@@ -134,7 +134,7 @@ def index():
 def guardar_configuracion():
     destino_tab = 'general' if request.form.get('origen') == 'general' else 'apariencia'
     valores = {}
-    for clave in ('empresa_nombre', 'empresa_subtitulo', 'color_primario', 'color_secundario'):
+    for clave in ('empresa_nombre', 'empresa_subtitulo', 'color_primario', 'color_secundario', 'login_bg_estilo'):
         if clave in request.form:
             valores[clave] = request.form.get(clave, '')
 

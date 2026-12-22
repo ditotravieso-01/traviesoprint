@@ -235,7 +235,7 @@ def test_init_db_en_una_bd_vacia(app, init_db):
     salida = init_db()
     assert 'Configuración inicial creada.' in salida and 'Roles y permisos por defecto creados.' in salida
     with app.app_context():
-        assert Configuracion.query.count() == 29
+        assert Configuracion.query.count() == 30
         assert (Rol.query.count(), Permiso.query.filter_by(rol='admin').count()) == (6, 0)
         assert User.query.count() == 0                # el admin lo crea el asistente
         assert get_setting('instalacion_completada') is False

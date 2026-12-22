@@ -102,6 +102,17 @@
     if (nameInput) nameInput.addEventListener('input', updateTextPreviews);
     if (subtitleInput) subtitleInput.addEventListener('input', updateTextPreviews);
 
+    // Estilo del fondo de login: se ve al momento y se guarda con "Guardar", sin subir otra imagen.
+    var bgEstilo = root.querySelector('[data-bg-estilo]');
+    if (bgEstilo) {
+        bgEstilo.addEventListener('change', function () {
+            var bg = root.querySelector('[data-preview-bg]');
+            if (!bg) return;
+            bg.classList.remove('login-bg-normal', 'login-bg-degradado', 'login-bg-borroso');
+            bg.classList.add('login-bg-' + bgEstilo.value);
+        });
+    }
+
     // Previsualización local de archivos de imagen
     root.querySelectorAll('[data-file-preview]').forEach(function (input) {
         input.addEventListener('change', function () {

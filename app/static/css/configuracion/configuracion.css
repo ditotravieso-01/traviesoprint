@@ -1295,3 +1295,18 @@
     }
     .cfg-hub-card:hover { transform: none; }
 }
+
+/* Vista previa del estilo del fondo de login (login_bg_estilo). */
+.cfg-upload-bg.login-bg-normal::after { background: none; }
+.cfg-upload-bg.login-bg-degradado::after {
+    background: linear-gradient(135deg,
+        color-mix(in srgb, var(--cfg-dark, #1565C0) 75%, transparent) 0%,
+        color-mix(in srgb, var(--cfg-dark, #1565C0) 25%, transparent) 55%,
+        rgba(0, 0, 0, 0.15) 100%);
+}
+.cfg-upload-bg.login-bg-borroso::after {
+    background: rgba(0, 0, 0, 0.2);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+.cfg-inline-label { display: block; margin-top: .75rem; font-weight: 500; }

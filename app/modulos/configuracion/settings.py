@@ -404,6 +404,7 @@ GENERAL_KEYS = (
 APARIENCIA_KEYS = (
     'logo_url',
     'login_bg_url',
+    'login_bg_estilo',
     'favicon_url',
     'color_primario',
     'color_secundario',
@@ -452,6 +453,16 @@ register_settings([
         group='apariencia',
         required=True,
         max_length=255,
+    ),
+    SettingDefinition(
+        key='login_bg_estilo',
+        type='select',
+        default='normal',
+        label='Estilo del fondo',
+        description='Cómo se muestra el fondo del inicio de sesión: tal cual, con degradado del color principal o desenfocado.',
+        group='apariencia',
+        required=True,
+        choices=(('normal', 'Normal'), ('degradado', 'Con degradado'), ('borroso', 'Borroso')),
     ),
     SettingDefinition(
         key='favicon_url',

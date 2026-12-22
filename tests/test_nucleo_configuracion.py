@@ -176,6 +176,7 @@ def test_catalogo_de_ajustes(app):
         'empresa_subtitulo': ('text', 'apariencia'),
         'logo_url': ('image', 'apariencia'),
         'login_bg_url': ('image', 'apariencia'),
+        'login_bg_estilo': ('select', 'apariencia'),
         'favicon_url': ('image', 'apariencia'),
         'color_primario': ('color', 'apariencia'),
         'color_secundario': ('color', 'apariencia'),
@@ -586,3 +587,19 @@ def test_actualizar_es_solo_para_el_rol_admin(app, client, crear_usuario, mensaj
 def test_urls_antiguas_redirigen_conservando_el_post(client, antigua, nueva):
     r = client.post(antigua)
     assert (r.status_code, r.headers['Location']) == (307, nueva)
+
+
+def test_estilo_del_fondo_se_guarda_sin_subir_imagen(app, admin_client, mensajes):
+    assert leer(app, 'login_bg_estilo') == 'normal'
+    guardar(admin_client, login_bg_estilo='borroso')
+    assert mensajes == [('success', 'Configuración actualizada correctamente.')]
+    assert leer(app, 'login_bg_estilo') == 'borroso'
+    assert leer(app, 'login_bg_url') == 'img/login_bg_default.jpg'   # la imagen no cambia
+    admin_client.post('/auth/logout')
+    assert b'class="login-bg-borroso"' in admin_client.get('/auth/login').data
+
+
+def test_estilo_del_fondo_invalido_no_se_guarda(app, admin_client, mensajes):
+    guardar(admin_client, login_bg_estilo='neon')
+    assert mensajes[0][0] == 'danger'
+    assert leer(app, 'login_bg_estilo') == 'normal'

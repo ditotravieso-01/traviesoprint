@@ -224,3 +224,23 @@
             .login-header h1 { font-size: 22px; }
             .login-header img { max-height: 58px; }
         }
+
+/* Estilo del fondo elegido en Configuración → Apariencia (login_bg_estilo). */
+body.login-bg-normal::before {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+body.login-bg-degradado::before {
+    background: linear-gradient(135deg,
+        color-mix(in srgb, var(--color-primary) 75%, transparent) 0%,
+        color-mix(in srgb, var(--color-primary) 25%, transparent) 55%,
+        rgba(0, 0, 0, 0.15) 100%);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+body.login-bg-borroso::before {
+    background: rgba(0, 0, 0, 0.2);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}

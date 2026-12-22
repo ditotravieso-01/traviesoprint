@@ -1,5 +1,6 @@
 {% set color_primario_raw = valores_form.get('color_primario', color_primario) %}
 {% set color_secundario_raw = valores_form.get('color_secundario', color_secundario) %}
+{% set login_bg_estilo_actual = valores_form.get('login_bg_estilo', login_bg_estilo) %}
 <form method="POST" enctype="multipart/form-data" class="cfg-form-layout" id="aparienciaForm">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="origen" value="apariencia">
@@ -55,8 +56,8 @@
                     </div>
 
                     <div class="cfg-upload-tile cfg-upload-tile-bg {% if errores.get('login_bg') %}cfg-upload-tile-error{% endif %}">
-                        <div class="cfg-upload-preview cfg-upload-bg"
-                             style="background-image:url('{{ url_for('static', filename=login_bg_url) }}');"
+                        <div class="cfg-upload-preview cfg-upload-bg login-bg-{{ login_bg_estilo_actual }}"
+                             style="background-image:url('{{ url_for('static', filename=login_bg_url) }}'); --login-bg:url('{{ url_for('static', filename=login_bg_url) }}');"
                              data-preview-bg>
                             <span>Fondo de login</span>
                         </div>
@@ -66,6 +67,12 @@
                             <input type="file" class="cfg-file {% if errores.get('login_bg') %}cfg-input-error{% endif %}" id="login_bg" name="login_bg" accept="image/png,image/jpeg,image/webp" data-file-preview="login_bg"
                                    {% if errores.get('login_bg') %}aria-invalid="true" aria-describedby="err_login_bg"{% endif %}>
                             <span class="cfg-file-selected" data-file-name="login_bg" aria-live="polite"></span>
+                            <label for="login_bg_estilo" class="cfg-inline-label">Estilo del fondo</label>
+                            <select class="cfg-input" id="login_bg_estilo" name="login_bg_estilo" data-bg-estilo>
+                                {% for valor, texto in (('normal', 'Normal'), ('degradado', 'Con degradado'), ('borroso', 'Borroso')) %}
+                                <option value="{{ valor }}" {% if login_bg_estilo_actual == valor %}selected{% endif %}>{{ texto }}</option>
+                                {% endfor %}
+                            </select>
                             {% if errores.get('login_bg') %}
                             <p class="cfg-field-error" id="err_login_bg">{{ errores.login_bg }}</p>
                             {% endif %}

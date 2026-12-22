@@ -297,6 +297,7 @@ def create_app(config_overrides=None):
         empresa_subtitulo = branding['empresa_subtitulo']
         logo_url = branding['logo_url']
         login_bg_url = branding['login_bg_url']
+        login_bg_estilo = branding['login_bg_estilo']
         favicon_url = branding['favicon_url']
         color_primario = branding['color_primario']
         color_secundario = branding['color_secundario']
@@ -325,6 +326,7 @@ def create_app(config_overrides=None):
             'empresa_subtitulo': empresa_subtitulo,
             'logo_url': logo_url,
             'login_bg_url': login_bg_url,
+            'login_bg_estilo': login_bg_estilo,
             'favicon_url': favicon_url,
             'version': version,
             'color_primario': color_primario,
