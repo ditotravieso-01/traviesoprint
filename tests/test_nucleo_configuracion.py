@@ -9,6 +9,7 @@ from app import db
 from app.models import Configuracion, Permiso, Rol, User
 from app.modulos.configuracion import settings as ajustes
 from app.modulos.configuracion import updates
+from app.modulos.configuracion.roles_service import RoleServiceError, guardar_permisos_rol
 from app.modulos.configuracion.settings import (
     SettingDefinition, SettingValidationError, get_json_setting, get_setting, is_module_enabled,
     register_setting, set_setting, set_settings, validate_settings,
@@ -448,14 +449,14 @@ def test_rol_admin_protegido(app, admin_client, mensajes):
         ('warning', 'Los roles de sistema no se pueden eliminar.')]
 
 
-def test_nadie_se_quita_a_si_mismo_configuracion(app, admin_client, client, jefe, crear_usuario, mensajes):
-    post_rol(app, admin_client, 'permisos', 'jefe', permisos=['configuracion:edit'])
-    crear_usuario('ana', role='jefe')
-    login(client, ('ana', 'Clave-Test-123'))
-    mensajes.clear()
-    post_rol(app, client, 'permisos', 'jefe', permisos=['configuracion:view'])
-    assert mensajes[0][0] == 'danger' and 'No puedes quitarte a ti mismo' in mensajes[0][1]
-    assert permisos(app, 'jefe') == {'configuracion:edit', 'configuracion:view'}
+def test_nadie_se_quita_a_si_mismo_configuracion(app, jefe):
+    """Desde la web solo llega el admin; el servicio conserva la protección."""
+    with app.app_context():
+        rol = db.session.get(Rol, jefe)
+        with pytest.raises(RoleServiceError, match='No puedes quitarte a ti mismo'):
+            guardar_permisos_rol(rol, ['configuracion:view'], User(username='ana', role='jefe'))
+        assert guardar_permisos_rol(rol, ['configuracion:edit'], User(username='ana', role='jefe')) == {
+            ('configuracion', 'edit'), ('configuracion', 'view')}
 
 
 def test_renombrar_rol_arrastra_usuarios_permisos_y_workflow(app, admin_client, jefe, crear_usuario):
