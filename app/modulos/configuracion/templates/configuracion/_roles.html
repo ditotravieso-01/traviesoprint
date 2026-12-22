@@ -98,6 +98,12 @@
         </div>
         {% endif %}
 
+        {% if current_user.role != 'admin' and selected_role.nombre != 'admin' %}
+        <div class="cfg-hint-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>Solo el administrador puede cambiar los permisos de los roles.</span>
+        </div>
+        {% endif %}
         <form method="POST" action="{{ url_for('configuracion.guardar_permisos_rol', rol_id=selected_role.id) }}" id="permisosForm">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="cfg-perms-toolbar">
@@ -105,7 +111,7 @@
                     <span class="cfg-perms-count"><strong data-perms-count>{{ selected_perms|length }}</strong> permisos activos</span>
                     <span class="cfg-perms-note">«Gestionar» incluye automáticamente «Ver».</span>
                 </div>
-                {% if puede_editar and selected_role.nombre != 'admin' %}
+                {% if puede_editar and current_user.role == 'admin' and selected_role.nombre != 'admin' %}
                 <div class="cfg-perms-tools">
                     <button type="button" class="cfg-btn cfg-btn-ghost cfg-btn-xs" data-perms-all>Marcar todo</button>
                     <button type="button" class="cfg-btn cfg-btn-ghost cfg-btn-xs" data-perms-none>Vaciar</button>
@@ -145,7 +151,7 @@
                                     <input type="checkbox" name="permisos" value="{{ key }}"
                                            data-module="{{ modulo.id }}" data-action="{{ accion.id }}"
                                            {% if key in selected_perms %}checked{% endif %}
-                                           {% if selected_role.nombre == 'admin' or not puede_editar %}disabled{% endif %}>
+                                           {% if selected_role.nombre == 'admin' or not puede_editar or current_user.role != 'admin' %}disabled{% endif %}>
                                     <span class="cfg-check-box" aria-hidden="true">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                                     </span>
@@ -159,7 +165,7 @@
                 </table>
             </div>
 
-            {% if puede_editar and selected_role.nombre != 'admin' %}
+            {% if puede_editar and current_user.role == 'admin' and selected_role.nombre != 'admin' %}
             <div class="cfg-save-bar">
                 <span class="cfg-save-hint">Los usuarios con este rol verán los cambios reflejados inmediatamente.</span>
                 <button type="submit" class="cfg-btn cfg-btn-primary">
