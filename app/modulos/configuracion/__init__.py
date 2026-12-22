@@ -343,6 +343,10 @@ def aplicar_actualizacion():
         return redirect(url_for('configuracion.index', tab='general'))
 
     canal = updates.normalizar_canal(get_setting('actualizacion_canal'))
+    estado = updates.comprobar_actualizaciones(canal, fetch=False)
+    if estado.get('disponible') and not estado.get('actualizacion_disponible'):
+        flash('No hay nada que actualizar: la instalación no va por detrás del repositorio.', 'info')
+        return redirect(url_for('configuracion.index', tab='actualizaciones'))
     try:
         updates.aplicar_actualizacion(canal)
     except updates.UpdateError as exc:

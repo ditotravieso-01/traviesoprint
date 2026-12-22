@@ -137,6 +137,7 @@ def comprobar_actualizaciones(canal='estable', fetch=True):
         'actualizacion_disponible': False,
         'cambio_de_rama': False,
         'al_dia': False,
+        'por_delante': False,
         'commits_nuevos': [],
     }
     if not base.get('disponible'):
@@ -180,8 +181,14 @@ def comprobar_actualizaciones(canal='estable', fetch=True):
         mismo_commit = bool(head and objetivo_sha and head == objetivo_sha)
         detras = objetivo.get('detras') or 0
         resultado['cambio_de_rama'] = cambio_rama
-        resultado['actualizacion_disponible'] = bool(cambio_rama or not mismo_commit)
+        # Solo hay actualización si la instalación va por detrás del remoto
+        # (o hay que cambiar de rama). Si solo va por delante, actualizar
+        # descartaría cambios locales: no se ofrece.
+        resultado['actualizacion_disponible'] = bool(cambio_rama or (not mismo_commit and detras > 0))
         resultado['al_dia'] = not resultado['actualizacion_disponible']
+        resultado['por_delante'] = bool(
+            not cambio_rama and detras == 0 and (objetivo.get('adelante') or 0) > 0
+        )
         if detras > 0:
             log = _git([
                 'log',

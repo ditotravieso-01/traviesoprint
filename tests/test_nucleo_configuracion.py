@@ -531,7 +531,7 @@ def test_aplicar_actualizacion_usa_el_canal_guardado(app, admin_client, mensajes
         set_setting('actualizacion_canal', 'beta')
     url = f'{URL}/actualizaciones/aplicar'
     guardar(admin_client, url, destino='actualizaciones', actualizacion_canal='estable')
-    assert sin_actualizar == [('aplicar', 'beta')]
+    assert sin_actualizar == [('comprobar', 'beta'), ('aplicar', 'beta')]
     assert mensajes[-1][0] == 'success' and 'Reinicia el servidor' in mensajes[-1][1]
 
     def falla(canal):
@@ -539,6 +539,25 @@ def test_aplicar_actualizacion_usa_el_canal_guardado(app, admin_client, mensajes
     monkeypatch.setattr(updates, 'aplicar_actualizacion', falla)
     guardar(admin_client, url, destino='actualizaciones')
     assert mensajes[-1] == ('danger', 'No se pudo actualizar: sin red')
+
+
+def test_no_actualiza_si_la_instalacion_va_por_delante(app, admin_client, mensajes, sin_actualizar, monkeypatch):
+    # Con commits locales sin subir y nada nuevo en el remoto, actualizar
+    # descartaría esos cambios: ni se ofrece el botón ni se ejecuta deploy.sh.
+    estado = {'disponible': True, 'canal': 'beta', 'rama': 'beta', 'rama_objetivo': 'beta',
+              'etiqueta_canal': 'Beta', 'ramas': {}, 'commits_nuevos': [],
+              'objetivo': {'existe': True, 'adelante': 3, 'detras': 0,
+                           'commit': {'short': 'abc1234', 'titulo': 't', 'fecha': 'f', 'sha': 'abc'}},
+              'cambio_de_rama': False, 'actualizacion_disponible': False,
+              'al_dia': True, 'por_delante': True}
+    monkeypatch.setattr(updates, 'comprobar_actualizaciones', lambda canal='estable', fetch=True: estado)
+    with app.app_context():
+        set_setting('actualizacion_canal', 'beta')
+    html = admin_client.get(URL, query_string={'tab': 'actualizaciones'}).get_data(as_text=True)
+    assert 'va por delante' in html and 'Actualizar a Beta' not in html
+    guardar(admin_client, f'{URL}/actualizaciones/aplicar', destino='actualizaciones')
+    assert sin_actualizar == []
+    assert mensajes[-1][0] == 'info'
 
 
 def test_actualizar_es_solo_para_el_rol_admin(app, client, crear_usuario, mensajes, plantillas, sin_actualizar):
