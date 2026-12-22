@@ -232,15 +232,14 @@ def create_app(config_overrides=None):
             stamp()
             click.echo('Base de datos inicializada correctamente.')
 
-        # Crear usuario admin solo si ya está instalado
+        # Nunca se crea un admin con contraseña conocida: si falta, se avisa.
         from .modulos.configuracion.settings import get_setting
         instalado = get_setting('instalacion_completada')
         if instalado:
-            from .services.auth_service import AuthService
-            admin = models.User.query.filter_by(username='admin').first()
+            admin = models.User.query.filter_by(role='admin', is_active=True).first()
             if not admin:
-                AuthService.create_local_admin('admin', 'admin')
-                click.echo('Usuario admin creado por defecto (admin/admin)')
+                click.echo('No hay ningún administrador activo. '
+                           'Crea uno con: python scripts/create_admin.py')
 
     # Registrar blueprints
     from app.modulos.dashboard import dashboard_bp

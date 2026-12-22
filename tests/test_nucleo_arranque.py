@@ -241,10 +241,12 @@ def test_init_db_en_una_bd_vacia(app, init_db):
         assert get_setting('instalacion_completada') is False
 
 
-def test_init_db_ya_instalada_crea_admin_admin(app, init_db):
-    """FALLO: si nadie se llama «admin», aparece un administrador con contraseña «admin»."""
-    assert 'admin/admin' in init_db()
+def test_init_db_ya_instalada_no_crea_usuarios(app, init_db):
+    assert 'create_admin.py' not in init_db()         # hay un admin, aunque no se llame «admin»
     with app.app_context():
-        u = User.query.filter_by(username='admin').one()
-        assert u.role == 'admin' and u.check_password('admin')
-    assert 'admin/admin' not in init_db()             # la segunda vez no hace nada
+        assert User.query.count() == 2
+        User.query.filter_by(role='admin').one().is_active = False
+        db.session.commit()
+    assert 'python scripts/create_admin.py' in init_db()
+    with app.app_context():
+        assert User.query.count() == 2
