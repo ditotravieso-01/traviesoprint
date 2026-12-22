@@ -242,6 +242,10 @@ def admin_update_email(user_id):
 @permission_required('usuarios', 'edit')
 def admin_crear_empleado(user_id):
     user = User.query.get_or_404(user_id)
+    # Como el resto de acciones sobre cuentas ajenas: un no admin no toca a un admin
+    # ni a alguien con más permisos que él.
+    if _rechaza_tocar_cuenta(user):
+        return redirect(url_for('auth.admin_users'))
 
     if not Rol.query.filter_by(nombre=user.role).first():
         flash('Solo se pueden crear empleados para usuarios con un rol válido.', 'warning')

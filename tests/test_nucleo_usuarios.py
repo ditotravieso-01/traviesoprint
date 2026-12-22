@@ -382,3 +382,10 @@ def test_perfil_ldap_no_se_modifica(app, client, crear_usuario, mensajes):
     perfil(client, username='nuevo')
     assert mensajes == [('warning', 'No puedes modificar el perfil de un usuario LDAP.')]
     assert por_nombre(app, 'nuevo') is None
+
+
+def test_un_gestor_no_puede_crear_el_empleado_de_un_admin(app, gestor, admin_user, mensajes):
+    post(gestor, f'/auth/admin/crear-empleado/{admin_user}')
+    assert mensajes == [('danger', 'Solo un administrador puede modificar a otro administrador.')]
+    with app.app_context():
+        assert db.session.query(Empleado).filter_by(user_id=admin_user).count() == 0
