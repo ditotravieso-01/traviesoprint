@@ -90,6 +90,10 @@ def login():
 @auth_bp.route('/logout', methods=['GET', 'POST'])
 @login_required
 def logout():
+    # El navegador indica de dónde viene la petición: un enlace o una imagen de otra
+    # web no cierra la sesión. Los POST ya los protege el token CSRF.
+    if request.method == 'GET' and request.headers.get('Sec-Fetch-Site') in ('cross-site', 'same-site'):
+        return redirect(url_for('home.index'))
     username = current_user.username
     logout_user()
     flash(f'Sesión cerrada correctamente. Hasta luego, {username}.', 'success')

@@ -155,6 +155,13 @@ def test_logout_por_get_y_por_post(admin_client, mensajes, metodo):
     assert not con_sesion(admin_client)
 
 
+@pytest.mark.parametrize('origen,sigue', [
+    ('cross-site', True), ('same-site', True), ('same-origin', False), ('none', False)])
+def test_logout_por_get_desde_otra_web_no_cierra_la_sesion(admin_client, origen, sigue):
+    admin_client.get('/auth/logout', headers={'Sec-Fetch-Site': origen})
+    assert con_sesion(admin_client) is sigue
+
+
 def test_logout_sin_sesion_manda_al_login(client):
     assert '/auth/login' in client.get('/auth/logout').headers['Location']
 
