@@ -37,6 +37,11 @@ def _rechaza_dar_admin(role):
     return True
 
 
+def _renovar_sesion():
+    """Tras cambiar la contraseña propia, mantiene abierta solo la sesión actual."""
+    login_user(current_user._get_current_object(), remember='remember_token' in request.cookies)
+
+
 def _next_seguro(next_page):
     """Devuelve `next_page` solo si es una ruta interna; si no, None."""
     if not next_page or '\\' in next_page:
@@ -187,6 +192,7 @@ def change_password():
 
         current_user.set_password(new_password)
         db.session.commit()
+        _renovar_sesion()
         flash('Contraseña actualizada correctamente.', 'success')
         return redirect(url_for('auth.profile'))
 
@@ -221,6 +227,8 @@ def admin_reset_password(user_id):
 
         user.set_password(new_password)
         db.session.commit()
+        if user.id == current_user.id:
+            _renovar_sesion()
         flash(f'Contraseña de {user.username} reseteada correctamente.', 'success')
         return redirect(url_for('auth.admin_users'))
 
@@ -364,6 +372,8 @@ def update_profile():
         flash('Contraseña actualizada correctamente.', 'success')
 
     db.session.commit()
+    if new_password:
+        _renovar_sesion()
     return redirect(url_for('auth.profile'))
 
 
