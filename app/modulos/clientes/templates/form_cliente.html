@@ -1,10 +1,13 @@
+{# Clientes · formulario de cliente
+   Estilos en static/css/clientes/form_cliente.css; scripts inline en la propia plantilla #}
 {% extends "base.html" %}
 
 {% block title %}{% if cliente %}Editar {{ cliente.nombre }}{% else %}Nuevo Cliente{% endif %} · CairoStudio{% endblock %}
 
 {% block page_title %}
-<div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;">
+<div class="c1-titulo">
     <span class="page-main-title">{% if cliente %}Editar cliente{% else %}Nuevo cliente{% endif %}</span>
+    <span class="c1-acento"></span>
     {% if cliente %}
     <span class="page-subtitle">{{ cliente.nombre }} · Ref: {{ cliente.referencia }}</span>
     {% else %}
@@ -15,10 +18,12 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/clientes/form_cliente.css') }}">
+{# Diseño C1: piezas comunes (static/css/base/c1-*.css). Va después del CSS de la pantalla #}
+{% from "macros/c1.html" import c1_css %}{{ c1_css() }}
 {% endblock %}
 
 {% block content %}
-<div class="cli-form-container">
+<div class="cli-form-container c1">
 
     <!-- ============================================================
          HEADER

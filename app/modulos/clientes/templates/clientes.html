@@ -1,16 +1,21 @@
+{# Clientes · listado de clientes
+   Estilos en static/css/clientes/clientes.css; scripts inline en la propia plantilla #}
 {% extends "base.html" %}
 
 {% block title %}Clientes · CairoStudio{% endblock %}
 
 {% block page_title %}
-<div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;">
+<div class="c1-titulo">
     <span class="page-main-title">Clientes</span>
+    <span class="c1-acento"></span>
     <span class="page-subtitle">Gestión · {{ total }} registros</span>
 </div>
 {% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/clientes/clientes.css') }}">
+{# Diseño C1: piezas comunes (static/css/base/c1-*.css). Va después del CSS de la pantalla #}
+{% from "macros/c1.html" import c1_css %}{{ c1_css() }}
 {% endblock %}
 
 {% block content %}
@@ -34,7 +39,7 @@
 {% endif %}
 {% endmacro %}
 
-<div class="content-card">
+<div class="content-card c1">
 
     <div class="batch-banner" id="batchBanner">
         <span id="batchBannerText"></span>

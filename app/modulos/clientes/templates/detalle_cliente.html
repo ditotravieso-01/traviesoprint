@@ -1,10 +1,13 @@
+{# Clientes · detalle de cliente
+   Estilos en static/css/clientes/detalle_cliente.css; scripts inline en la propia plantilla #}
 {% extends "base.html" %}
 
 {% block title %}{{ cliente.nombre }} · CairoStudio{% endblock %}
 
 {% block page_title %}
-<div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;">
+<div class="c1-titulo">
     <span class="page-main-title">{{ cliente.nombre }}</span>
+    <span class="c1-acento"></span>
     <span class="page-subtitle">Ref: {{ cliente.referencia }} · {{ total_ordenes }} pedidos · {{ total_metros }} m</span>
 </div>
 {% endblock %}
@@ -12,10 +15,12 @@
 {% block extra_css %}
 <script src="{{ url_for('static', filename='vendor/pdfjs/2.16.105/pdf.min.js') }}"></script>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/clientes/detalle_cliente.css') }}">
+{# Diseño C1: piezas comunes (static/css/base/c1-*.css). Va después del CSS de la pantalla #}
+{% from "macros/c1.html" import c1_css %}{{ c1_css() }}
 {% endblock %}
 
 {% block content %}
-<div class="cli-det-container">
+<div class="cli-det-container c1">
 
     <!-- ============================================================
          HEADER

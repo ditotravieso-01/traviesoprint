@@ -1,20 +1,25 @@
+{# Clientes · administración de clientes
+   Estilos y funcionamiento en static/: css/clientes/admin_clientes.css, js/clientes/admin_clientes.js #}
 {% extends "base.html" %}
 
 {% block title %}Administración de Clientes · CairoStudio{% endblock %}
 
 {% block page_title %}
-<div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;">
+<div class="c1-titulo">
     <span class="page-main-title">Administración de Clientes</span>
+    <span class="c1-acento"></span>
     <span class="page-subtitle">Configuración y estadísticas</span>
 </div>
 {% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/clientes/admin_clientes.css') }}">
+{# Diseño C1: piezas comunes (static/css/base/c1-*.css). Va después del CSS de la pantalla #}
+{% from "macros/c1.html" import c1_css %}{{ c1_css() }}
 {% endblock %}
 
 {% block content %}
-<div class="cli-admin-container">
+<div class="cli-admin-container c1">
 
     <div class="cli-admin-header">
         <div>

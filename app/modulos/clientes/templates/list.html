@@ -1,20 +1,25 @@
+{# Clientes · vista temporal de listado
+   Estilos en static/css/clientes/list.css #}
 {% extends "base.html" %}
 
 {% block title %}Clientes · CairoStudio{% endblock %}
 
 {% block page_title %}
-<div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;">
+<div class="c1-titulo">
     <span class="page-main-title">Clientes</span>
+    <span class="c1-acento"></span>
     <span class="page-subtitle">Listado</span>
 </div>
 {% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/clientes/list.css') }}">
+{# Diseño C1: piezas comunes (static/css/base/c1-*.css). Va después del CSS de la pantalla #}
+{% from "macros/c1.html" import c1_css %}{{ c1_css() }}
 {% endblock %}
 
 {% block content %}
-<div class="cli-list-container">
+<div class="cli-list-container c1">
     <div class="cli-list-card">
         <div class="empty-ico">
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
