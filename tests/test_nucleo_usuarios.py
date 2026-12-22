@@ -1,8 +1,10 @@
 """Núcleo B1: administración de usuarios (/auth/admin/...) y perfil propio."""
+from datetime import date, datetime
+
 import pytest
 
 from app import db
-from app.models import Empleado, User
+from app.models import Client, Empleado, EtiquetaFavorita, Notificacion, Order, User
 from tests.conftest import ADMIN, OPERARIO, login
 
 LISTA = '/auth/admin/users'
@@ -185,13 +187,35 @@ def test_cambiar_email_de_otro(app, admin_client, crear_usuario, mensajes):
 
 # ---------- eliminar y empleado ----------
 
-def test_eliminar_usuario_no_funciona_nunca(app, admin_client, crear_usuario, mensajes):
-    """FALLO: User.empleado es una lista; vacía no es None, y siempre dice que tiene empleado."""
+def test_eliminar_usuario(app, admin_client, crear_usuario, mensajes):
     uid = crear_usuario('ana')
     post(admin_client, f'/auth/admin/user/{uid}/delete')
-    assert leer(app, uid) is not None
-    assert mensajes == [('warning', 'Este usuario tiene un empleado asociado. Ve a Empleados → '
-                                    'Administración para desmarcarlo o eliminarlo primero.')]
+    assert leer(app, uid) is None
+    assert mensajes == [('success', 'Usuario ana eliminado correctamente.')]
+
+
+def test_eliminar_usuario_conserva_su_trabajo_sin_autor(app, admin_client, crear_usuario, cliente):
+    """SQLite reutiliza el id: nada del usuario eliminado puede pasar al siguiente que se cree."""
+    uid = crear_usuario('ana')
+    antes = datetime(2026, 1, 2, 3, 4)
+    with app.app_context():
+        db.session.get(Client, cliente).created_by_id = uid
+        db.session.add_all([
+            Order(date=date.today(), client_id=cliente, created_by_id=uid),
+            EtiquetaFavorita(client_id=cliente, nombre='E', ancho_cm=1, alto_cm=1, created_by_id=uid),
+            Notificacion(usuario_id=uid, mensaje='privado', tipo='x'),
+            Notificacion(usuario_id=1, mensaje='del admin', tipo='x')])
+        db.session.commit()
+        for modelo in (Order, Client, EtiquetaFavorita):
+            modelo.query.update({'updated_at': antes})
+        db.session.commit()
+    post(admin_client, f'/auth/admin/user/{uid}/delete')
+    assert crear_usuario('eva') == uid
+    with app.app_context():
+        for modelo in (Order, Client, EtiquetaFavorita):
+            fila = modelo.query.one()
+            assert (fila.created_by_id, fila.updated_at) == (None, antes)
+        assert [n.mensaje for n in Notificacion.query.all()] == ['del admin']
 
 
 def test_no_puede_eliminarse_a_si_mismo(app, admin_client, admin_user, mensajes):

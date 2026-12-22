@@ -2,7 +2,7 @@ from urllib.parse import urlparse
 from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app
 from flask_login import login_user, logout_user, login_required, current_user
 from app.services.auth_service import AuthService
-from app.models import User, Empleado, Rol
+from app.models import Client, Empleado, EtiquetaFavorita, Notificacion, Order, Rol, User
 from app.decorators import permission_required, user_has_perm
 from app import db, limiter
 
@@ -292,7 +292,7 @@ def admin_delete_user(user_id):
         flash('No se puede eliminar al último administrador activo.', 'warning')
         return redirect(url_for('auth.admin_users'))
 
-    if user.empleado is not None:
+    if user.empleado:  # es una lista (vacía si no tiene empleado)
         flash(
             'Este usuario tiene un empleado asociado. '
             'Ve a Empleados → Administración para desmarcarlo o eliminarlo primero.',
@@ -301,6 +301,13 @@ def admin_delete_user(user_id):
         return redirect(url_for('auth.admin_users'))
 
     username = user.username
+    # Lo que creó se conserva sin autor y sus avisos se borran. Si no, como SQLite
+    # reutiliza los ids, pasarían al siguiente usuario que se cree. Movimientos,
+    # conteos y eventos ya los deja sin usuario la propia relación.
+    for modelo in (Order, Client, EtiquetaFavorita):
+        modelo.query.filter_by(created_by_id=user.id).update(
+            {'created_by_id': None, 'updated_at': modelo.updated_at}, synchronize_session=False)
+    Notificacion.query.filter_by(usuario_id=user.id).delete(synchronize_session=False)
     db.session.delete(user)
     db.session.commit()
     flash(f'Usuario {username} eliminado correctamente.', 'success')
