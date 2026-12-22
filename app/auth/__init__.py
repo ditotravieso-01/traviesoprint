@@ -1,75 +1,16 @@
-from urllib.parse import urlparse
 from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app
 from flask_login import login_user, logout_user, login_required, current_user
 from app.services.auth_service import AuthService
-from app.models import Client, Empleado, EtiquetaFavorita, Notificacion, Order, Permiso, Rol, User
+from app.models import Client, Empleado, EtiquetaFavorita, Notificacion, Order, Rol, User
 from app.decorators import permission_required, user_has_perm
 from app import db, limiter
+from .reglas import (
+    _next_seguro, _quedaria_sin_admin, _rechaza_dar_admin, _rechaza_dar_mas_permisos,
+    _rechaza_tocar_cuenta, _renovar_sesion,
+    _tiene_permisos_que_me_faltan,  # noqa: F401 (solo la usa reglas.py)
+)
 
 auth_bp = Blueprint('auth', __name__, url_prefix='/auth', template_folder='templates')
-
-
-def _quedaria_sin_admin(user):
-    """True si quitar/desactivar/eliminar a `user` dejaría el sistema sin admin activo."""
-    if user.role != 'admin':
-        return False
-    otros = User.query.filter(
-        User.role == 'admin',
-        User.id != user.id,
-        User.is_active == True,  # noqa: E712
-    ).count()
-    return otros == 0
-
-
-def _tiene_permisos_que_me_faltan(role):
-    """True si `role` tiene algún permiso que no tiene el usuario actual (el admin los tiene todos)."""
-    return not all(user_has_perm(p.modulo, p.permiso) for p in Permiso.query.filter_by(rol=role))
-
-
-def _rechaza_tocar_cuenta(user):
-    """True (y avisa) si la cuenta es de un admin o tiene más permisos que quien la modifica."""
-    if current_user.role == 'admin':
-        return False
-    if user.role == 'admin':
-        flash('Solo un administrador puede modificar a otro administrador.', 'danger')
-        return True
-    if _tiene_permisos_que_me_faltan(user.role):
-        flash('No puedes modificar a un usuario con más permisos que tú.', 'danger')
-        return True
-    return False
-
-
-def _rechaza_dar_admin(role):
-    """True (y avisa) si quien no es admin intenta asignar el rol admin."""
-    if role != 'admin' or current_user.role == 'admin':
-        return False
-    flash('Solo un administrador puede asignar el rol admin.', 'danger')
-    return True
-
-
-def _rechaza_dar_mas_permisos(role):
-    """True (y avisa) si `role` tiene algún permiso que no tiene quien lo asigna."""
-    if not _tiene_permisos_que_me_faltan(role):
-        return False
-    flash('No puedes asignar un rol con más permisos que el tuyo.', 'danger')
-    return True
-
-
-def _renovar_sesion():
-    """Tras cambiar la contraseña propia, mantiene abierta solo la sesión actual."""
-    login_user(current_user._get_current_object(), remember='remember_token' in request.cookies)
-
-
-def _next_seguro(next_page):
-    """Devuelve `next_page` solo si es una ruta interna; si no, None."""
-    if not next_page or '\\' in next_page:
-        return None
-    if not next_page.startswith('/') or next_page.startswith('//'):
-        return None
-    parsed = urlparse(next_page)
-    if parsed.scheme or parsed.netloc:
-        return None
-    return next_page
 
 
 # ==========================================
