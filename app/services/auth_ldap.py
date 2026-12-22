@@ -29,7 +29,8 @@ def authenticate_ldap(username, password):
     """Devuelve el User si el directorio acepta la contraseña; si no, o si LDAP falla, None.
 
     Los fallos del directorio se registran y también devuelven None: así AuthService prueba
-    la cuenta local y una caída de AD no deja fuera a quien tiene contraseña local.
+    la cuenta local y una caída de AD no deja fuera a quien tiene contraseña local. Antes se
+    hace rollback, porque con la sesión rota esa segunda comprobación también fallaría.
     """
     cfg = current_app.config
     ldap_server = cfg.get('LDAP_SERVER')
@@ -108,7 +109,13 @@ def authenticate_ldap(username, password):
 
             # Refrescar datos desde AD
             if entry.mail:
-                user.email = entry.mail.value
+                correo = entry.mail.value
+                # users.email es único: copiar uno ocupado haría fallar el commit y el login.
+                if User.query.filter(User.email == correo, User.id != user.id).first():
+                    current_app.logger.warning(
+                        f'LDAP: el correo de {sam} ya lo usa otra cuenta; no se actualiza')
+                else:
+                    user.email = correo
             if entry.distinguishedName:
                 user.ldap_dn = entry.distinguishedName.value
 
@@ -119,11 +126,14 @@ def authenticate_ldap(username, password):
             conn.unbind()
 
     except ldap3.core.exceptions.LDAPSocketOpenError as e:
+        db.session.rollback()
         current_app.logger.error(f'No se pudo conectar a LDAPS {ldap_server}:{ldap_port}: {e}')
         return None
     except ldap3.core.exceptions.LDAPException as e:
+        db.session.rollback()
         current_app.logger.error(f'Error LDAP: {e}')
         return None
     except Exception as e:
+        db.session.rollback()
         current_app.logger.error(f'Error inesperado en LDAP: {e}', exc_info=True)
         return None
