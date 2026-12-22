@@ -407,13 +407,19 @@ def test_ldap_no_reactiva_una_cuenta_desactivada(app, client, crear_usuario, lda
     assert ldap.conexiones[0].cerrada
 
 
-def test_ldap_se_queda_con_la_cuenta_local_del_mismo_nombre(app, client, ldap):
-    """FALLO: quien se llame igual en AD entra con el rol de la cuenta local y la pasa a LDAP."""
-    ldap.alta(ADMIN[0], 'Clave-AD')
-    assert login(client, (ADMIN[0], 'Clave-AD')).status_code == 302
-    u = usuario(app, ADMIN[0])
-    assert u.role == 'admin' and u.is_ldap_user()
-    assert u.check_password(ADMIN[1])                 # la contraseña local sigue valiendo
+@pytest.mark.parametrize('cuenta', [ADMIN, OPERARIO])
+def test_ldap_no_entra_en_una_cuenta_local_del_mismo_nombre(app, client, ldap, cuenta):
+    ldap.alta(cuenta[0], 'Clave-AD', mail='otro@x.test')
+    assert login(client, (cuenta[0], 'Clave-AD')).status_code == 200
+    assert login(client, cuenta).status_code == 302   # el dueño entra con su contraseña local
+    u = usuario(app, cuenta[0])
+    assert not u.is_ldap_user() and u.email is None
+
+
+def test_ldap_sigue_entrando_en_una_cuenta_ya_vinculada_con_contrasena(client, crear_usuario, ldap):
+    crear_usuario('ana', ldap_dn='CN=ana')
+    ldap.alta('ana', 'Clave-AD')
+    assert login(client, ('ana', 'Clave-AD')).status_code == 302
 
 
 def test_create_local_admin(app):

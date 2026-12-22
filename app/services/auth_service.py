@@ -127,6 +127,11 @@ class AuthService:
                     current_app.logger.warning(f'LDAP: la cuenta {sam} está desactivada')
                     return None
 
+                elif user.password_hash and not user.is_ldap_user():
+                    # Cuenta local con el mismo nombre: puede ser de otra persona.
+                    current_app.logger.warning(f'LDAP: {sam} ya existe como cuenta local; no se vincula')
+                    return None
+
                 # Refrescar datos desde AD
                 if entry.mail:
                     user.email = entry.mail.value
