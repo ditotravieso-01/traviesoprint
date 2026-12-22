@@ -165,11 +165,11 @@ def test_resetear_contrasena(app, admin_client, crear_usuario, mensajes, plantil
     assert login(app.test_client(), ('ana', '654321')).status_code == 302
 
 
-def test_resetear_contrasena_sin_campos_da_500(app, admin_client, crear_usuario):
-    """FALLO: como en change-password, len(None)."""
+def test_resetear_contrasena_sin_campos(app, admin_client, crear_usuario, mensajes):
     app.config['PROPAGATE_EXCEPTIONS'] = False
     uid = crear_usuario('ana')
-    assert admin_client.post(f'/auth/admin/user/{uid}/reset-password').status_code == 500
+    assert admin_client.post(f'/auth/admin/user/{uid}/reset-password').status_code == 200
+    assert mensajes == [('danger', 'La contraseña debe tener al menos 6 caracteres.')]
 
 
 def test_cambiar_email_de_otro(app, admin_client, crear_usuario, mensajes):

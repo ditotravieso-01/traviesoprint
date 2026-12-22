@@ -314,11 +314,14 @@ def test_sesion_sin_huella_valida_no_entra(client, valor):
     assert not con_sesion(client)
 
 
-def test_cambiar_contrasena_sin_los_campos_nuevos_da_500(app, admin_client):
-    """FALLO: sin new_password se hace len(None)."""
+@pytest.mark.parametrize('datos,mensaje', [
+    ({'current_password': ADMIN[1]}, 'La contraseña debe tener al menos 6 caracteres.'),
+    ({}, 'Contraseña actual incorrecta.'),
+])
+def test_cambiar_contrasena_sin_campos(app, admin_client, mensajes, datos, mensaje):
     app.config['PROPAGATE_EXCEPTIONS'] = False
-    r = admin_client.post('/auth/change-password', data={'current_password': ADMIN[1]})
-    assert r.status_code == 500
+    assert admin_client.post('/auth/change-password', data=datos).status_code == 200
+    assert mensajes == [('danger', mensaje)]
 
 
 def test_usuario_ldap_no_cambia_la_contrasena_aqui(app, client, crear_usuario, mensajes):

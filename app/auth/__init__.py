@@ -178,9 +178,9 @@ def change_password():
         return redirect(url_for('auth.profile'))
 
     if request.method == 'POST':
-        current_password = request.form.get('current_password')
-        new_password = request.form.get('new_password')
-        confirm_password = request.form.get('confirm_password')
+        current_password = request.form.get('current_password', '')
+        new_password = request.form.get('new_password', '')
+        confirm_password = request.form.get('confirm_password', '')
 
         if not current_user.check_password(current_password):
             flash('Contraseña actual incorrecta.', 'danger')
@@ -218,8 +218,8 @@ def admin_reset_password(user_id):
         return redirect(url_for('auth.admin_users'))
 
     if request.method == 'POST':
-        new_password = request.form.get('new_password')
-        confirm_password = request.form.get('confirm_password')
+        new_password = request.form.get('new_password', '')
+        confirm_password = request.form.get('confirm_password', '')
 
         if new_password != confirm_password:
             flash('Las contraseñas no coinciden.', 'danger')

@@ -239,7 +239,6 @@ def test_post_del_nucleo_sin_sesion_o_sin_gestionar(app, client, entrar, mensaje
 
 def test_post_del_nucleo_cada_uno_con_su_permiso(app, entrar, mensajes, sin_actualizar):
     """Con «Gestionar» de un módulo se pasa solo en los POST de ese módulo."""
-    app.config['PROPAGATE_EXCEPTIONS'] = False    # reset-password sin campos da 500
     with app.app_context():
         Permiso.set_permission('manager', 'usuarios', 'edit', True)
         Permiso.set_permission('comercial', 'configuracion', 'edit', True)
