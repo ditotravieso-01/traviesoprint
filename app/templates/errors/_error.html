@@ -2,14 +2,21 @@
 {% extends "base.html" %}
 
 {% block title %}{% block error_titulo %}{% endblock %} · {{ empresa_nombre }}{% endblock %}
-{% block page_title %}{{ self.error_titulo() }}{% endblock %}
+{% block page_title %}
+<div class="c1-titulo">
+    <span class="page-main-title">{{ self.error_titulo() }}</span>
+    <span class="c1-acento"></span>
+</div>
+{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/errors/errors.css') }}">
+{# Diseño C1: piezas comunes (static/css/base/c1-*.css). Va después del CSS de la pantalla #}
+{% from "macros/c1.html" import c1_css %}{{ c1_css() }}
 {% endblock %}
 
 {% block content %}
-<section class="error-page">
+<section class="error-page c1">
     <div class="error-card">
         <div class="error-code">{% block error_codigo %}{% endblock %}</div>
         <h2 class="error-title">{{ self.error_titulo() }}</h2>
