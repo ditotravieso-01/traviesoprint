@@ -258,13 +258,53 @@ def test_cambiar_contrasena_rechazada(app, admin_client, mensajes, plantillas, d
     assert login(app.test_client(), ADMIN).status_code == 302
 
 
-def test_cambiar_contrasena_no_cierra_las_otras_sesiones(app, admin_client):
-    """FALLO: quien tuviera otra sesión abierta sigue dentro tras el cambio."""
-    otro = app.test_client()
-    login(otro, ADMIN)
+def con_recordarme(app, credenciales):
+    c = app.test_client()
+    c.post('/auth/login', data={'username': credenciales[0], 'password': credenciales[1], 'remember': 'on'})
+    return c
+
+
+def por_pantalla(cliente):
+    return cambiar(cliente)
+
+
+def por_perfil(cliente):
+    return cliente.post('/auth/update-profile', data={
+        'current_password': ADMIN[1], 'new_password': NUEVA, 'confirm_password': NUEVA})
+
+
+def por_reseteo(cliente):
+    return cliente.post('/auth/admin/user/1/reset-password', data={
+        'new_password': NUEVA, 'confirm_password': NUEVA})
+
+
+@pytest.mark.parametrize('cambio', [por_pantalla, por_perfil, por_reseteo])
+def test_cambiar_contrasena_cierra_las_otras_sesiones(app, cambio):
+    yo, otro = con_recordarme(app, ADMIN), con_recordarme(app, ADMIN)
+    cambio(yo)
+    assert con_sesion(yo)
+    assert not con_sesion(otro)                       # ni con su cookie de recordarme
+    yo.delete_cookie('session')
+    assert con_sesion(yo)                             # la suya se ha renovado
+
+
+def test_cambiar_contrasena_no_activa_recordarme(admin_client):
     cambiar(admin_client)
-    assert con_sesion(admin_client)
-    assert con_sesion(otro)
+    assert con_sesion(admin_client) and not admin_client.get_cookie('remember_token')
+
+
+def test_resetear_la_contrasena_de_otro_cierra_sus_sesiones(app, admin_client, operario_client):
+    uid = usuario(app, OPERARIO[0]).id
+    admin_client.post(f'/auth/admin/user/{uid}/reset-password', data={
+        'new_password': NUEVA, 'confirm_password': NUEVA})
+    assert con_sesion(admin_client) and not con_sesion(operario_client)
+
+
+@pytest.mark.parametrize('valor', ['1', '1:', '1:falsa', 'x', ''])
+def test_sesion_sin_huella_valida_no_entra(client, valor):
+    with client.session_transaction() as s:
+        s['_user_id'] = valor
+    assert not con_sesion(client)
 
 
 def test_cambiar_contrasena_sin_los_campos_nuevos_da_500(app, admin_client):

@@ -1,5 +1,7 @@
+import hmac
 import json
 from datetime import datetime, timedelta
+from flask import current_app
 from flask_login import UserMixin, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from app import db, login_manager
@@ -28,6 +30,15 @@ class User(UserMixin, db.Model):
             return check_password_hash(self.password_hash, password)
         return False
 
+    def huella_sesion(self):
+        """Cambia con la contraseña: así las sesiones abiertas con la anterior dejan de valer."""
+        clave = current_app.config['SECRET_KEY'].encode()
+        return hmac.new(clave, (self.password_hash or '').encode(), 'sha256').hexdigest()[:32]
+
+    def get_id(self):
+        """Lo que se guarda en la sesión y en «recordarme»: id y huella."""
+        return f'{self.id}:{self.huella_sesion()}'
+
     def is_ldap_user(self):
         return self.ldap_dn is not None
 
@@ -36,7 +47,13 @@ class User(UserMixin, db.Model):
 
 @login_manager.user_loader
 def load_user(user_id):
-    return User.query.get(int(user_id))
+    numero, _, huella = str(user_id).partition(':')
+    if not numero.isdecimal():
+        return None
+    user = User.query.get(int(numero))
+    if user is None or not hmac.compare_digest(user.huella_sesion().encode(), huella.encode()):
+        return None
+    return user
 
 # ==========================================
 # MODELO DE CATEGORÍA (JERÁRQUICA)
