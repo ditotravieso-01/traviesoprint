@@ -2,7 +2,7 @@
    Estilos en static/css/clientes/form_cliente.css; scripts inline en la propia plantilla #}
 {% extends "base.html" %}
 
-{% block title %}{% if cliente %}Editar {{ cliente.nombre }}{% else %}Nuevo Cliente{% endif %} · CairoStudio{% endblock %}
+{% block title %}{% if cliente %}Editar {{ cliente.nombre }}{% else %}Nuevo Cliente{% endif %} · {{ empresa_nombre }}{% endblock %}
 
 {% block page_title %}
 <div class="c1-titulo">

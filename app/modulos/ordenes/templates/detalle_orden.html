@@ -4,7 +4,7 @@
 {% set volver_url = url_for('ordenes.list_orders') if puede_ver_ordenes else url_for('workflow.board') %}
 {% set volver_label = 'Órdenes' if puede_ver_ordenes else 'Workflow' %}
 
-{% block title %}Orden {{ order.order_num or 'sin número' }} · CairoStudio{% endblock %}
+{% block title %}Orden {{ order.order_num or 'sin número' }} · {{ empresa_nombre }}{% endblock %}
 
 {% block page_title %}
 <nav class="breadcrumb">

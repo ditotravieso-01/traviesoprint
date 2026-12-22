@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Calculadora de Carteles · CairoStudio{% endblock %}
+{% block title %}Calculadora de Carteles · {{ empresa_nombre }}{% endblock %}
 
 {% block page_title %}
 <div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;">
@@ -2284,7 +2284,7 @@
         const content = (resultDiv ? resultDiv.innerText : '') + '\n\n' + (detallesDiv ? detallesDiv.innerText : '');
         const docDefinition = {
             content: [
-                { text: 'Calculadora de Carteles · CairoStudio', style: 'header' },
+                { text: 'Calculadora de Carteles · ' + {{ empresa_nombre|tojson }}, style: 'header' },
                 { text: 'Resultado del cálculo', style: 'subheader' },
                 { text: content.trim() || 'Sin datos', style: 'body' },
                 { text: `Fecha: ${new Date().toLocaleString()}`, style: 'footer' }

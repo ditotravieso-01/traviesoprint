@@ -5,7 +5,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <script src="{{ url_for('static', filename='js/comun/csrf.js') }}"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Iniciar Sesión · CairoStudio</title>
+    <title>Iniciar Sesión · {{ empresa_nombre }}</title>
     <!-- Fuentes locales (app/static/fonts) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/base/fonts.css') }}">
     <!-- Font Awesome 6 -->
@@ -197,8 +197,8 @@
     <div class="login-page">
         <div class="login-card">
             <div class="login-logo">
-                <img src="{{ url_for('static', filename=logo_url if logo_url else 'img/logo_default.png') }}" alt="CairoStudio Grupo Creativo">
-                <h1>CAIROSTUDIOKIT</h1>
+                <img src="{{ url_for('static', filename=logo_url if logo_url else 'img/logo_default.png') }}" alt="{{ empresa_nombre }}">
+                <h1>{{ empresa_nombre }}</h1>
                 <p>HERRAMIENTAS DE GESTIÓN CREATIVA</p>
             </div>
 
