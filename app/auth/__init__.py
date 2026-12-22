@@ -2,7 +2,7 @@ from urllib.parse import urlparse
 from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app
 from flask_login import login_user, logout_user, login_required, current_user
 from app.services.auth_service import AuthService
-from app.models import User, Empleado, Rol
+from app.models import User, Empleado, Permiso, Rol
 from app.decorators import permission_required, user_has_perm
 from app import db, limiter
 
@@ -34,6 +34,14 @@ def _rechaza_dar_admin(role):
     if role != 'admin' or current_user.role == 'admin':
         return False
     flash('Solo un administrador puede asignar el rol admin.', 'danger')
+    return True
+
+
+def _rechaza_dar_mas_permisos(role):
+    """True (y avisa) si `role` tiene algún permiso que no tiene quien lo asigna."""
+    if all(user_has_perm(p.modulo, p.permiso) for p in Permiso.query.filter_by(rol=role)):
+        return False
+    flash('No puedes asignar un rol con más permisos que el tuyo.', 'danger')
     return True
 
 
@@ -126,6 +134,11 @@ def admin_change_role(user_id):
         return redirect(url_for('auth.admin_users'))
     if not Rol.query.filter_by(nombre=new_role).first():
         flash('Rol no válido.', 'danger')
+        return redirect(url_for('auth.admin_users'))
+    if user.id == current_user.id and current_user.role != 'admin':
+        flash('No puedes cambiar tu propio rol.', 'danger')
+        return redirect(url_for('auth.admin_users'))
+    if _rechaza_dar_mas_permisos(new_role):
         return redirect(url_for('auth.admin_users'))
     if new_role != 'admin' and _quedaria_sin_admin(user):
         flash('No se puede quitar el rol admin al último administrador activo.', 'warning')
@@ -252,6 +265,9 @@ def admin_create_user():
 
     if not Rol.query.filter_by(nombre=role).first():
         flash('Rol no válido.', 'danger')
+        return redirect(url_for('auth.admin_users'))
+
+    if _rechaza_dar_mas_permisos(role):
         return redirect(url_for('auth.admin_users'))
 
     if not username or not password:

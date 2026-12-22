@@ -142,6 +142,46 @@ def test_un_gestor_no_puede_tocar_a_un_admin(app, gestor, admin_user, crear_usua
     assert (u.role, u.is_active, u.email) == ('admin', True, None) and u.check_password(ADMIN[1])
 
 
+MAS_PERMISOS = ('danger', 'No puedes asignar un rol con más permisos que el tuyo.')
+
+
+def test_nadie_da_un_rol_con_permisos_que_no_tiene(app, gestor, crear_usuario, mensajes):
+    """«economico» tiene empleados y el gestor no; basta un permiso de más para rechazarlo."""
+    uid = crear_usuario('ana')
+    mensajes.clear()
+    post(gestor, f'/auth/admin/user/{uid}/role', role='economico')
+    post(gestor, '/auth/admin/create-user', username='nuevo', password='123456', role='economico')
+    assert mensajes == [MAS_PERMISOS] * 2
+    assert leer(app, uid).role == 'operario' and por_nombre(app, 'nuevo') is None
+
+
+def test_tener_solo_ver_no_permite_dar_gestionar(app, gestor, crear_usuario, mensajes):
+    from app.models import Permiso
+    uid = crear_usuario('ana')
+    with app.app_context():
+        Permiso.set_permission('manager', 'clientes', 'edit', False)
+    mensajes.clear()
+    post(gestor, f'/auth/admin/user/{uid}/role', role='comercial')
+    assert mensajes == [MAS_PERMISOS]
+    assert leer(app, uid).role == 'operario'
+
+
+@pytest.mark.parametrize('rol', ['operario', 'manager', 'economico'])
+def test_nadie_cambia_su_propio_rol(app, gestor, mensajes, rol):
+    uid = por_nombre(app, 'gestor').id
+    mensajes.clear()
+    post(gestor, f'/auth/admin/user/{uid}/role', role=rol)
+    assert mensajes == [('danger', 'No puedes cambiar tu propio rol.')]
+    assert leer(app, uid).role == 'manager'
+
+
+def test_el_admin_da_cualquier_rol(app, admin_client, crear_usuario):
+    uid = crear_usuario('ana')
+    for rol in ('economico', 'admin'):
+        post(admin_client, f'/auth/admin/user/{uid}/role', role=rol)
+        assert leer(app, uid).role == rol
+
+
 def test_un_gestor_sigue_gestionando_al_resto(app, gestor, crear_usuario):
     uid = crear_usuario('ana')
     post(gestor, f'/auth/admin/user/{uid}/role', role='comercial')
