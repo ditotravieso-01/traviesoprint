@@ -424,6 +424,46 @@ def test_ldap_conserva_el_rol_y_actualiza_el_email(app, client, crear_usuario, l
     assert (u.role, u.email, u.ldap_dn) == ('comercial', 'nueva@x.test', 'CN=nuevo')
 
 
+@pytest.mark.parametrize('correo_previo', [None, 'ana@x.test'])
+def test_ldap_entra_aunque_su_correo_lo_tenga_otra_cuenta(
+        app, client, crear_usuario, ldap, caplog, correo_previo):
+    crear_usuario('otro', email='repetido@x.test')
+    crear_usuario('ana', password=None, ldap_dn='CN=viejo', email=correo_previo)
+    ldap.alta('ana', 'Clave-AD', mail='repetido@x.test', dn='CN=nuevo')
+    assert login(client, ('ana', 'Clave-AD')).status_code == 302
+    assert con_sesion(client)
+    u = usuario(app, 'ana')
+    assert (u.email, u.ldap_dn) == (correo_previo, 'CN=nuevo')
+    assert usuario(app, 'otro').email == 'repetido@x.test'
+    assert 'LDAP: el correo de ana ya lo usa otra cuenta; no se actualiza' in caplog.messages
+    assert 'Clave-AD' not in caplog.text
+
+
+def test_ldap_crea_sin_correo_al_usuario_nuevo_si_esta_ocupado(app, client, crear_usuario, ldap):
+    crear_usuario('otro', email='repetido@x.test')
+    ldap.alta('ana', 'Clave-AD', mail='repetido@x.test')
+    assert login(client, ('ana', 'Clave-AD')).status_code == 302
+    u = usuario(app, 'ana')
+    assert (u.role, u.email, u.is_ldap_user()) == ('operario', None, True)
+
+
+def test_ldap_copia_el_correo_libre_y_lo_conserva_al_volver_a_entrar(
+        app, client, crear_usuario, ldap, caplog):
+    crear_usuario('otro', email='otro@x.test')
+    ldap.alta('ana', 'Clave-AD', mail='ana@x.test')
+    for _ in range(2):   # la segunda vez el correo ya es suyo: no cuenta como repetido
+        assert login(app.test_client(), ('ana', 'Clave-AD')).status_code == 302
+        assert usuario(app, 'ana').email == 'ana@x.test'
+    assert 'ya lo usa otra cuenta' not in caplog.text
+
+
+def test_ldap_un_error_al_guardar_no_rompe_el_login(app, client, ldap, mensajes):
+    ldap.alta('ana', 'Clave-AD', dn=['no', 'se', 'puede', 'guardar'])
+    assert login(client, ('ana', 'Clave-AD')).status_code == 200
+    assert mensajes == [MAL]
+    assert usuario(app, 'ana') is None
+
+
 @pytest.mark.parametrize('fallo', [
     None,
     ldap3.core.exceptions.LDAPSocketOpenError('sin red'),
