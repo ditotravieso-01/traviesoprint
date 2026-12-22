@@ -123,15 +123,15 @@ def test_paso2_rechazado(nueva, client, crear_usuario, mensajes, datos, mensaje)
     va_a(client.get('/setup/paso3'), '/setup/paso1')
 
 
-def test_la_contrasena_del_admin_viaja_legible_en_la_cookie(nueva, client):
-    """FALLO: entre el paso 2 y el 3 la contraseña va sin cifrar en la cookie (solo firmada)."""
+def test_la_contrasena_del_admin_no_viaja_legible_en_la_cookie(nueva, client):
     client.post('/setup/paso1', data=EMPRESA)
     client.post('/setup/paso2', data=JEFE)
     datos = client.get_cookie('session').value
     comprimida = datos.startswith('.')
     datos = datos.lstrip('.').split('.')[0]
     crudo = base64.urlsafe_b64decode(datos + '=' * (-len(datos) % 4))
-    assert b'Clave-9' in (zlib.decompress(crudo) if comprimida else crudo)
+    contenido = zlib.decompress(crudo) if comprimida else crudo
+    assert b'setup_admin' in contenido and b'Clave-9' not in contenido
 
 
 def test_sin_email_se_guarda_vacio_y_no_nulo(nueva, client):
