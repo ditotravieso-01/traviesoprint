@@ -294,18 +294,16 @@ def test_subida_rechazada(app, admin_client, mensajes, plantillas, campo, archiv
     assert plantillas[-1][1]['errores'] == {campo: mensaje}
 
 
-@pytest.mark.parametrize('weasyprint_cargado,errores', [
-    (False, {'login_bg': 'El fondo de inicio de sesión está dañado o no se pudo procesar. '
-                         'Usa JPG, PNG o WEBP.'}),
-    (True, {}),
-])
-def test_imagen_cortada(app, admin_client, plantillas, monkeypatch, weasyprint_cargado, errores):
-    """FALLO: WeasyPrint, al cargarse, hace que Pillow acepte imágenes incompletas en todo el proceso."""
-    monkeypatch.setattr(ImageFile, 'LOAD_TRUNCATED_IMAGES', weasyprint_cargado)
-    cortada = io.BytesIO(png((400, 400)).getvalue()[:200])
-    guardar(admin_client, login_bg=(cortada, 'f.png'))
+@pytest.mark.parametrize('formato', ['PNG', 'JPEG'])
+def test_imagen_cortada_se_rechaza(app, admin_client, plantillas, formato):
+    """WeasyPrint hace que Pillow las acepte en todo el proceso; aquí no, y a él no se le cambia."""
+    assert ImageFile.LOAD_TRUNCATED_IMAGES is True
+    entera = png((400, 400), formato).getvalue()
+    guardar(admin_client, login_bg=(io.BytesIO(entera[:len(entera) // 2]), f'f.{formato.lower()}'))
     admin_client.get(URL)
-    assert plantillas[-1][1]['errores'] == errores
+    assert plantillas[-1][1]['errores'] == {
+        'login_bg': 'El fondo de inicio de sesión está dañado o no se pudo procesar. Usa JPG, PNG o WEBP.'}
+    assert ImageFile.LOAD_TRUNCATED_IMAGES is True
 
 
 def test_subir_favicon_borra_los_anteriores(app, admin_client):

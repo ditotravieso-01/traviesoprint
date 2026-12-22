@@ -11,7 +11,7 @@ import os
 from dataclasses import dataclass
 from io import BytesIO
 
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageFile, ImageOps, UnidentifiedImageError
 
 
 class UploadError(ValueError):
@@ -95,12 +95,18 @@ def _abrir_imagen(data: bytes, campo: str):
     if imagen.width * imagen.height > MAX_PIXELS:
         raise UploadError(f'{etiqueta} tiene una resolución demasiado grande.')
 
+    # WeasyPrint activa esta opción de Pillow en todo el proceso, y con ella se
+    # aceptarían imágenes cortadas. Se quita solo mientras se comprueba la subida.
+    aceptar_cortadas = ImageFile.LOAD_TRUNCATED_IMAGES
+    ImageFile.LOAD_TRUNCATED_IMAGES = False
     try:
         imagen.load()
     except Exception as exc:
         raise UploadError(
             f'{etiqueta} está dañado o no se pudo procesar. Usa {DESCRIPCION_FORMATOS[campo]}.'
         ) from exc
+    finally:
+        ImageFile.LOAD_TRUNCATED_IMAGES = aceptar_cortadas
     return imagen
 
 
