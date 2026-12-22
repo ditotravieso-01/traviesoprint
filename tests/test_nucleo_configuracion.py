@@ -57,6 +57,7 @@ def ajuste(monkeypatch):
     ({'type': 'bool'}, 1, True),
     ({'type': 'int'}, ' 7 ', 7),
     ({'type': 'int'}, 7, 7),
+    ({'type': 'int'}, 7.0, 7),
     ({'type': 'float', 'max_value': 10}, '2.5', 2.5),
     ({'type': 'color'}, ' #ABCDEF ', '#abcdef'),
     ({'type': 'json'}, '{"a": [1]}', {'a': [1]}),
@@ -81,8 +82,7 @@ def test_valores_que_se_aceptan(app, ajuste, campos, valor, guardado):
     ({'type': 'bool'}, 2, 'Debe ser verdadero o falso.'),
     ({'type': 'int'}, '1.5', 'Debe ser un número entero.'),
     ({'type': 'int'}, True, 'Debe ser un número entero.'),
-    # FALLO: el código comprueba is_integer(), pero después hace int('7.0').
-    ({'type': 'int'}, 7.0, 'Debe ser un número entero.'),
+    ({'type': 'int'}, 7.5, 'Debe ser un número entero.'),
     ({'type': 'int', 'min_value': 1}, 0, 'Debe ser mayor o igual que 1.'),
     ({'type': 'float'}, '2,5', 'Debe ser un número.'),
     ({'type': 'float'}, 'nan', 'Debe ser un número válido.'),

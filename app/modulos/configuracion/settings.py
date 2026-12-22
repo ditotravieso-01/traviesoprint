@@ -205,7 +205,7 @@ def _normalize(definicion: SettingDefinition, value: Any) -> Any:
         try:
             if isinstance(value, float) and not value.is_integer():
                 raise ValueError
-            numero = int(str(value).strip()) if not isinstance(value, int) else value
+            numero = int(value) if isinstance(value, (int, float)) else int(str(value).strip())
         except (TypeError, ValueError):
             raise ValueError('Debe ser un número entero.')
         _validar_rango(definicion, numero)
