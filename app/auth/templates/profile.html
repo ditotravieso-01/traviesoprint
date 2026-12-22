@@ -1,15 +1,24 @@
+{# Auth · mi perfil
+   Estilos en static/: css/auth/profile.css #}
 {% extends "base.html" %}
 
 {% block title %}Mi Perfil · CairoStudio{% endblock %}
 
-{% block page_title %}Mi Perfil{% endblock %}
+{% block page_title %}
+<div class="c1-titulo">
+    <span class="page-main-title">Mi Perfil</span>
+    <span class="c1-acento"></span>
+</div>
+{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/auth/profile.css') }}">
+{# Diseño C1: piezas comunes (static/css/base/c1-*.css). Va después del CSS de la pantalla #}
+{% from "macros/c1.html" import c1_css %}{{ c1_css() }}
 {% endblock %}
 
 {% block content %}
-<div class="profile-card">
+<div class="profile-card c1">
     <div class="avatar"><i class="fas fa-user-circle"></i></div>
     <h2 class="serif" style="text-align:center; font-size:24px; margin-bottom:4px;">{{ current_user.username }}</h2>
     <p style="text-align:center; color:#8e8e93; margin-bottom:20px;">{{ role_label(current_user.role) }}</p>
