@@ -110,16 +110,6 @@ def test_activar_y_desactivar(app, admin_client, admin_user, crear_usuario, mens
                         ('warning', 'No puedes desactivarte a ti mismo.')]
 
 
-@pytest.mark.parametrize('accion,mensaje', [
-    ('toggle', 'No se puede desactivar al último administrador activo.'),
-    ('delete', 'No se puede eliminar al último administrador activo.'),
-])
-def test_un_gestor_no_quita_al_ultimo_admin(app, admin_user, gestor, mensajes, accion, mensaje):
-    post(gestor, f'/auth/admin/user/{admin_user}/{accion}')
-    assert mensajes == [('warning', mensaje)]
-    assert leer(app, admin_user).is_active is True
-
-
 @pytest.fixture
 def gestor(app, crear_usuario):
     """Usuario no admin cuyo rol tiene el permiso de gestionar usuarios."""
@@ -132,18 +122,31 @@ def gestor(app, crear_usuario):
     return c
 
 
-def test_un_gestor_puede_hacerse_admin(app, gestor):
-    """FALLO: «gestionar usuarios» basta para darse a uno mismo el rol admin."""
+def test_un_gestor_no_puede_dar_el_rol_admin(app, gestor, mensajes):
+    mensajes.clear()
     uid = por_nombre(app, 'gestor').id
     post(gestor, f'/auth/admin/user/{uid}/role', role='admin')
-    assert leer(app, uid).role == 'admin'
+    post(gestor, '/auth/admin/create-user', username='nuevo', password='123456', role='admin')
+    assert leer(app, uid).role == 'manager' and por_nombre(app, 'nuevo') is None
+    assert mensajes == [('danger', 'Solo un administrador puede asignar el rol admin.')] * 2
 
 
-def test_un_gestor_puede_cambiar_la_contrasena_del_admin(app, gestor, admin_user):
-    """FALLO: misma causa que el anterior."""
-    post(gestor, f'/auth/admin/user/{admin_user}/reset-password',
+@pytest.mark.parametrize('accion', ['role', 'toggle', 'reset-password', 'delete', 'update-email'])
+def test_un_gestor_no_puede_tocar_a_un_admin(app, gestor, admin_user, crear_usuario, mensajes, accion):
+    crear_usuario('otro_admin', role='admin')         # no es por ser el último
+    mensajes.clear()
+    post(gestor, f'/auth/admin/user/{admin_user}/{accion}', role='operario', email='x@x.test',
          new_password='Tomada-1', confirm_password='Tomada-1')
-    assert login(app.test_client(), (ADMIN[0], 'Tomada-1')).status_code == 302
+    assert mensajes == [('danger', 'Solo un administrador puede modificar a otro administrador.')]
+    u = leer(app, admin_user)
+    assert (u.role, u.is_active, u.email) == ('admin', True, None) and u.check_password(ADMIN[1])
+
+
+def test_un_gestor_sigue_gestionando_al_resto(app, gestor, crear_usuario):
+    uid = crear_usuario('ana')
+    post(gestor, f'/auth/admin/user/{uid}/role', role='comercial')
+    post(gestor, f'/auth/admin/user/{uid}/toggle')
+    assert (leer(app, uid).role, leer(app, uid).is_active) == ('comercial', False)
 
 
 def test_resetear_contrasena(app, admin_client, crear_usuario, mensajes, plantillas):
