@@ -285,6 +285,9 @@ def editar_rol(rol_id):
 @permission_required('configuracion', 'edit')
 def guardar_permisos_rol(rol_id):
     rol = Rol.query.get_or_404(rol_id)
+    if current_user.role != 'admin':
+        flash('Solo el administrador puede cambiar los permisos de los roles.', 'danger')
+        return redirect(url_for('configuracion.index', tab='roles', rol=rol.id))
     try:
         roles_service.guardar_permisos_rol(rol, request.form.getlist('permisos'), current_user)
     except roles_service.RoleServiceError as exc:
