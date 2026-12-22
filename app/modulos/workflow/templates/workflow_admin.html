@@ -1,20 +1,25 @@
+{# Workflow · panel de administración (columnas, permisos y notificaciones)
+   Estilos en static/css/workflow/workflow_admin.css; scripts en línea al final de esta plantilla #}
 {% extends "base.html" %}
 
 {% block title %}Configuración del Workflow · CairoStudio{% endblock %}
 
 {% block page_title %}
-<div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;">
+<div class="c1-titulo">
     <span class="page-main-title">Configuración del Workflow</span>
+    <span class="c1-acento"></span>
     <span class="page-subtitle">Personaliza columnas, permisos y notificaciones</span>
 </div>
 {% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/workflow/workflow_admin.css') }}">
+{# Diseño C1: piezas comunes (static/css/base/c1-*.css). Va después del CSS de la pantalla #}
+{% from "macros/c1.html" import c1_css %}{{ c1_css() }}
 {% endblock %}
 
 {% block content %}
-<div class="admin-container">
+<div class="admin-container c1">
     <div id="toast" class="toast-message"></div>
 
     <!-- ============================================================ -->

@@ -1,10 +1,13 @@
+{# Workflow · tablero Kanban y dashboard de órdenes
+   Estilos en static/css/workflow/board.css; scripts en static/js/workflow/board_inicio.js y static/js/workflow/board.js #}
 {% extends "base.html" %}
 
 {% block title %}Workflow · CairoStudio{% endblock %}
 
 {% block page_title %}
-<div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;">
+<div class="c1-titulo">
     <span class="page-main-title">Workflow</span>
+    <span class="c1-acento"></span>
     <span class="page-subtitle">
         Flujo de trabajo · <span class="num-mont" id="totalActivasBadge">{{ total_activas }}</span> activas, <span class="num-mont" id="totalEntregadasBadge">{{ total_entregadas }}</span> entregadas
     </span>
@@ -16,10 +19,12 @@
 <script src="{{ url_for('static', filename='js/workflow/board_inicio.js') }}"></script>
 
 </style>
+{# Diseño C1: piezas comunes (static/css/base/c1-*.css). Va después del CSS de la pantalla #}
+{% from "macros/c1.html" import c1_css %}{{ c1_css() }}
 {% endblock %}
 
 {% block content %}
-<div class="content-card">
+<div class="content-card c1">
 
     <!-- FILTROS GLOBALES -->
     <div class="filters-bar">
