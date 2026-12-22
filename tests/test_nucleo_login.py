@@ -398,12 +398,13 @@ def test_ldap_no_se_llama_sin_contrasena(client, ldap):
     assert ldap.conexiones == []
 
 
-def test_ldap_reactiva_una_cuenta_desactivada(app, client, crear_usuario, ldap):
-    """FALLO: desactivar desde la web a un usuario de AD no sirve; al entrar se reactiva."""
+def test_ldap_no_reactiva_una_cuenta_desactivada(app, client, crear_usuario, ldap, mensajes):
     crear_usuario('ana', password=None, ldap_dn='CN=ana', is_active=False)
     ldap.alta('ana', 'Clave-AD')
-    assert login(client, ('ana', 'Clave-AD')).status_code == 302
-    assert usuario(app, 'ana').is_active is True
+    assert login(client, ('ana', 'Clave-AD')).status_code == 200
+    assert mensajes == [MAL]
+    assert usuario(app, 'ana').is_active is False
+    assert ldap.conexiones[0].cerrada
 
 
 def test_ldap_se_queda_con_la_cuenta_local_del_mismo_nombre(app, client, ldap):

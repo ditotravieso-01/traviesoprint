@@ -122,13 +122,16 @@ class AuthService:
                 if not user:
                     user = User(username=sam, role='operario', is_active=True)
                     db.session.add(user)
+                elif not user.is_active:
+                    # Desactivado desde la web: AD no lo reactiva.
+                    current_app.logger.warning(f'LDAP: la cuenta {sam} está desactivada')
+                    return None
 
                 # Refrescar datos desde AD
                 if entry.mail:
                     user.email = entry.mail.value
                 if entry.distinguishedName:
                     user.ldap_dn = entry.distinguishedName.value
-                user.is_active = True
 
                 db.session.commit()
                 return user
