@@ -1,95 +1,123 @@
+{# Notificaciones · historial de notificaciones #}
 {% extends "base.html" %}
 
-{% block page_title %}Historial de Notificaciones{% endblock %}
+{% block page_title %}
+<div class="c1-titulo">
+    <span class="page-main-title">Historial de Notificaciones</span>
+    <span class="c1-acento"></span>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/notificaciones/historial.css') }}">
+{# Diseño C1: piezas comunes (static/css/base/c1-*.css). Va después del CSS de la pantalla #}
+{% from "macros/c1.html" import c1_css %}{{ c1_css() }}
+{% endblock %}
 
 {% block content %}
-<div class="card">
-    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
-        <h2 class="playfair" style="font-size: 24px;">📜 Historial de Notificaciones</h2>
-        <div class="btn-group" role="group">
-            <a href="{{ url_for('notificaciones.historial') }}?filtro=todas" class="btn btn-sm {% if filtro_actual == 'todas' %}btn-primary{% else %}btn-outline{% endif %}">Todas</a>
-            <a href="{{ url_for('notificaciones.historial') }}?filtro=no_leidas" class="btn btn-sm {% if filtro_actual == 'no_leidas' %}btn-primary{% else %}btn-outline{% endif %}">No leídas</a>
-            <a href="{{ url_for('notificaciones.historial') }}?filtro=leidas" class="btn btn-sm {% if filtro_actual == 'leidas' %}btn-primary{% else %}btn-outline{% endif %}">Leídas</a>
+<div class="c1 nt-historial">
+
+    <!-- ============================================================
+         RESUMEN
+         ============================================================ -->
+    <div class="resumen-card">
+        <div class="resumen-item">
+            <span class="label">Total notificaciones</span>
+            <span class="value">{{ paginacion.total }}</span>
+        </div>
+        <div class="resumen-item">
+            <span class="label">Filtro activo</span>
+            <span class="value nt-filtro-activo">
+                {% if filtro_actual == 'no_leidas' %}No leídas{% elif filtro_actual == 'leidas' %}Leídas{% else %}Todas{% endif %}
+            </span>
         </div>
     </div>
 
-    {% if notificaciones %}
-        <div class="table-responsive">
-            <table class="table table-hover">
-                <thead>
-                    <tr>
-                        <th>Mensaje</th>
-                        <th>Fecha</th>
-                        <th>Estado</th>
-                        <th>Acción</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for notif in notificaciones %}
-                    <tr class="{% if not notif.leida %}table-warning{% endif %}">
-                        <td>
-                            {% if notif.enlace %}
-                                <a href="{{ notif.enlace }}" class="text-decoration-none">{{ notif.mensaje }}</a>
-                            {% else %}
-                                {{ notif.mensaje }}
-                            {% endif %}
-                        </td>
-                        <td>{{ notif.fecha_creacion.strftime('%d/%m/%Y %H:%M') }}</td>
-                        <td>
-                            {% if notif.leida %}
-                                <span class="badge bg-success">Leída</span>
-                            {% else %}
-                                <span class="badge bg-warning text-dark">No leída</span>
-                            {% endif %}
-                        </td>
-                        <td>
-                            {% if not notif.leida %}
-                                <form action="{{ url_for('notificaciones.marcar_leida', notif_id=notif.id) }}" method="POST" style="display:inline;">
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <button type="submit" class="btn btn-sm btn-primary">Marcar como leída</button>
-                                </form>
-                            {% else %}
-                                <span class="text-muted">—</span>
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+    <!-- ============================================================
+         BARRA DE HERRAMIENTAS · FILTROS
+         ============================================================ -->
+    <div class="card nt-barra">
+        <div class="view-toggle nt-filtros" role="group" aria-label="Filtrar notificaciones">
+            <a href="{{ url_for('notificaciones.historial') }}?filtro=todas" class="view-btn {% if filtro_actual == 'todas' %}active{% endif %}">Todas</a>
+            <a href="{{ url_for('notificaciones.historial') }}?filtro=no_leidas" class="view-btn {% if filtro_actual == 'no_leidas' %}active{% endif %}">No leídas</a>
+            <a href="{{ url_for('notificaciones.historial') }}?filtro=leidas" class="view-btn {% if filtro_actual == 'leidas' %}active{% endif %}">Leídas</a>
         </div>
+    </div>
 
-        <!-- Paginación -->
-        <nav aria-label="Paginación">
-            <ul class="pagination justify-content-center">
+    <!-- ============================================================
+         TABLA + PAGINACIÓN
+         ============================================================ -->
+    <div class="card nt-tabla-card">
+        {% if notificaciones %}
+            <div class="tabla-datos nt-tabla">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Mensaje</th>
+                            <th>Fecha</th>
+                            <th>Estado</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for notif in notificaciones %}
+                        <tr class="{% if not notif.leida %}nt-fila-no-leida{% endif %}">
+                            <td data-label="Mensaje">
+                                {% if notif.enlace %}
+                                    <a href="{{ notif.enlace }}" class="nt-enlace">{{ notif.mensaje }}</a>
+                                {% else %}
+                                    {{ notif.mensaje }}
+                                {% endif %}
+                            </td>
+                            <td data-label="Fecha">{{ notif.fecha_creacion.strftime('%d/%m/%Y %H:%M') }}</td>
+                            <td data-label="Estado">
+                                {% if notif.leida %}
+                                    <span class="badge-estado badge-normal">Leída</span>
+                                {% else %}
+                                    <span class="badge-estado badge-bajo">No leída</span>
+                                {% endif %}
+                            </td>
+                            <td data-label="Acción">
+                                {% if not notif.leida %}
+                                    <form action="{{ url_for('notificaciones.marcar_leida', notif_id=notif.id) }}" method="POST" class="nt-form-accion">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-outline">Marcar como leída</button>
+                                    </form>
+                                {% else %}
+                                    <span class="nt-sin-accion">—</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Paginación -->
+            <nav aria-label="Paginación" class="pagination">
                 {% if paginacion.has_prev %}
-                <li class="page-item">
-                    <a class="page-link" href="{{ url_for('notificaciones.historial', page=paginacion.prev_num, filtro=filtro_actual) }}">&laquo;</a>
-                </li>
+                <a href="{{ url_for('notificaciones.historial', page=paginacion.prev_num, filtro=filtro_actual) }}" class="btn">&laquo;</a>
                 {% else %}
-                <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
+                <span class="btn disabled">&laquo;</span>
                 {% endif %}
 
                 {% for p in paginacion.iter_pages(left_edge=2, right_edge=2, left_current=2, right_current=2) %}
                     {% if p %}
-                        <li class="page-item {% if p == paginacion.page %}active{% endif %}">
-                            <a class="page-link" href="{{ url_for('notificaciones.historial', page=p, filtro=filtro_actual) }}">{{ p }}</a>
-                        </li>
+                        <a href="{{ url_for('notificaciones.historial', page=p, filtro=filtro_actual) }}" class="btn{% if p == paginacion.page %} active{% endif %}">{{ p }}</a>
                     {% else %}
-                        <li class="page-item disabled"><span class="page-link">…</span></li>
+                        <span class="btn disabled">…</span>
                     {% endif %}
                 {% endfor %}
 
                 {% if paginacion.has_next %}
-                <li class="page-item">
-                    <a class="page-link" href="{{ url_for('notificaciones.historial', page=paginacion.next_num, filtro=filtro_actual) }}">&raquo;</a>
-                </li>
+                <a href="{{ url_for('notificaciones.historial', page=paginacion.next_num, filtro=filtro_actual) }}" class="btn">&raquo;</a>
                 {% else %}
-                <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
+                <span class="btn disabled">&raquo;</span>
                 {% endif %}
-            </ul>
-        </nav>
-    {% else %}
-        <div class="alert alert-info">No hay notificaciones.</div>
-    {% endif %}
+            </nav>
+        {% else %}
+            <div class="nt-vacio">No hay notificaciones.</div>
+        {% endif %}
+    </div>
 </div>
 {% endblock %}

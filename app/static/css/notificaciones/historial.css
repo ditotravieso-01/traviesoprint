@@ -1,0 +1,105 @@
+/* ============================================================
+   NOTIFICACIONES · HISTORIAL
+   Estilos propios de la pantalla de historial de notificaciones
+   (plantilla: modulos/notificaciones/templates/historial_notificaciones.html).
+   La tarjeta de resumen, la barra de filtros (view-toggle), la tabla
+   (.tabla-datos), las etiquetas (.badge-estado) y la paginación (.pagination
+   con .btn) vienen de las piezas comunes static/css/base/c1-*.css.
+   En móvil (≤700px) la tabla se convierte en tarjetas compactas.
+   ============================================================ */
+
+.c1.nt-historial { font-family: 'Inter', sans-serif; }
+
+/* ---- Resumen ---- */
+.c1 .nt-filtro-activo { white-space: nowrap; }
+
+/* ---- Barra de herramientas y filtro segmentado ---- */
+.c1 .nt-barra {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+}
+.c1 .nt-filtros .view-btn { text-decoration: none; }
+
+/* ---- Tabla ---- */
+.c1 .nt-tabla .nt-enlace {
+    color: #3b82f6;
+    font-weight: 600;
+    text-decoration: none;
+}
+.c1 .nt-tabla .nt-enlace:hover { text-decoration: underline; }
+
+/* Fila no leída: fondo suave y barra lateral del color primario */
+.c1 .nt-tabla.tabla-datos tbody tr.nt-fila-no-leida td { background: var(--c1-dorado-suave); }
+.c1 .nt-tabla.tabla-datos tbody tr.nt-fila-no-leida td:first-child {
+    box-shadow: inset 3px 0 0 var(--color-primary);
+}
+.c1 .nt-tabla.tabla-datos tbody tr.nt-fila-no-leida:hover td { background: #f5f1e9; }
+
+/* ---- Acción ---- */
+.c1 .nt-form-accion { display: inline; margin: 0; }
+.c1 .nt-sin-accion { color: var(--c1-texto-2); }
+
+/* ---- Paginación ---- */
+.c1.nt-historial .pagination .btn.active { pointer-events: none; }
+
+/* ---- Estado vacío ---- */
+.c1.nt-historial .nt-vacio {
+    padding: 42px 16px;
+    text-align: center;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    color: var(--c1-texto-2);
+}
+
+/* ---- Móvil: cada notificación es una tarjeta compacta ----
+   Fila 1: mensaje. Fila 2: fecha (izquierda) y estado (derecha).
+   Fila 3: botón "Marcar como leída", solo en las no leídas. Sin etiquetas de campo. */
+@media (max-width: 700px) {
+    .c1 .nt-barra { justify-content: stretch; }
+    .c1 .card.nt-barra { padding: 14px 16px; }
+    .c1 .view-toggle.nt-filtros { display: flex; width: 100%; }
+    .c1 .view-toggle.nt-filtros .view-btn { flex: 1; justify-content: center; padding: 8px 10px; }
+
+    .c1.nt-historial .nt-tabla.tabla-datos { overflow-x: visible; }
+    .c1.nt-historial .nt-tabla.tabla-datos table,
+    .c1.nt-historial .nt-tabla.tabla-datos tbody { display: block; width: 100%; }
+    .c1.nt-historial .nt-tabla.tabla-datos thead { display: none; }
+    .c1.nt-historial .nt-tabla.tabla-datos tbody { display: flex; flex-direction: column; gap: 8px; }
+    .c1.nt-historial .nt-tabla.tabla-datos tbody tr {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 4px 10px;
+        background: #fff;
+        border: .5px solid var(--c1-borde);
+        border-radius: 12px;
+        box-shadow: none;
+        padding: 10px 14px;
+    }
+    .c1.nt-historial .nt-tabla.tabla-datos tbody tr:hover { background: #fff; }
+    .c1.nt-historial .nt-tabla.tabla-datos tbody tr.nt-fila-no-leida {
+        background: var(--c1-dorado-suave);
+        border-left: 3px solid var(--color-primary);
+        padding-left: 11px;
+    }
+    .c1.nt-historial .nt-tabla.tabla-datos tbody tr.nt-fila-no-leida:hover { background: var(--c1-dorado-suave); }
+    .c1.nt-historial .nt-tabla.tabla-datos tbody tr.nt-fila-no-leida:hover td { background: var(--c1-dorado-suave); }
+    .c1.nt-historial .nt-tabla.tabla-datos tbody tr.nt-fila-no-leida td:first-child { box-shadow: none; }
+    .c1.nt-historial .nt-tabla.tabla-datos td {
+        display: block;
+        border: none;
+        padding: 0;
+        text-align: left;
+        white-space: normal;
+        word-break: break-word;
+    }
+    .c1.nt-historial .nt-tabla.tabla-datos td::before { content: none; display: none; }
+    .c1.nt-historial .nt-tabla.tabla-datos td:nth-child(1) { grid-column: 1 / -1; font-size: 14px; line-height: 1.35; }
+    .c1.nt-historial .nt-tabla.tabla-datos td:nth-child(2) { font-size: 12px; color: var(--c1-texto-2); }
+    .c1.nt-historial .nt-tabla.tabla-datos td:nth-child(3) { justify-self: end; }
+    .c1.nt-historial .nt-tabla.tabla-datos td:nth-child(4) { grid-column: 1 / -1; }
+    .c1.nt-historial .nt-tabla.tabla-datos td:has(.nt-sin-accion) { display: none; }
+    .c1 .nt-form-accion { display: block; margin-top: 4px; }
+    .c1 .nt-form-accion .btn { width: 100%; }
+}
