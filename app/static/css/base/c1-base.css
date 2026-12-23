@@ -31,7 +31,7 @@
     letter-spacing: -0.2px;
 }
 .c1,
-.c1 *:not(code) { font-family: 'Inter', sans-serif; }
+.c1 *:not(code):not(i):not([class*="fa-"]) { font-family: 'Inter', sans-serif; }
 
 /* ---- Título de pantalla (va en {% block page_title %}, fuera de .c1) ---- */
 .c1-titulo { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
