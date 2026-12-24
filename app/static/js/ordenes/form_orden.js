@@ -2364,6 +2364,22 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
                 return false;
             }
+            // Las casillas de las líneas nuevas viajan en listas por posición
+            // (mesa_etiqueta[], girar_cartel[]...). Una casilla desmarcada no se envía,
+            // así que la lista se corría y la opción caía en la línea siguiente.
+            // Se añade un "0" oculto junto a cada casilla desmarcada para mantener la posición.
+            orderForm.querySelectorAll('input.cb-cero').forEach(function(h) { h.remove(); });
+            const NOMBRES_POSICIONALES = ['mesa_etiqueta[]', 'girar_etiqueta[]', 'auto_girar_etiqueta[]',
+                'centrar_etiqueta[]', 'girar_cartel[]', 'auto_girar_cartel[]', 'centrar_cartel[]'];
+            orderForm.querySelectorAll('input[type="checkbox"]').forEach(function(cb) {
+                if (cb.checked || cb.disabled || NOMBRES_POSICIONALES.indexOf(cb.name) === -1) return;
+                const h = document.createElement('input');
+                h.type = 'hidden';
+                h.name = cb.name;
+                h.value = '0';
+                h.className = 'cb-cero';
+                cb.insertAdjacentElement('afterend', h);
+            });
         });
     }
 });
