@@ -34,6 +34,9 @@ def app(tmp_path):
         'ODOO_ENABLED': False,
         'SERVER_NAME': 'localhost',
         'LOG_FOLDER': str(tmp_path / 'logs'),
+        # Nombres por defecto aunque el .env local use otros (tp_session/tp_remember).
+        'SESSION_COOKIE_NAME': 'session',
+        'REMEMBER_COOKIE_NAME': 'remember_token',
     })
     # create_app fija UPLOAD_FOLDER dentro de app/static: en pruebas, carpeta temporal.
     app.config['UPLOAD_FOLDER'] = str(uploads)

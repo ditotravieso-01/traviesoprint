@@ -24,10 +24,10 @@ class Config:
     # ===== Cookies de sesión =====
     # Por HTTPS la cookie de sesión es Secure aunque esto sea False (app/proteccion.py).
     # True la hace Secure siempre: por http:// no se podría iniciar sesión.
-    # Nombres propios para que no choquen con otras apps Flask en el mismo host
-    # (p. ej. T-Flow en localhost:5001: el navegador comparte cookies entre puertos).
-    SESSION_COOKIE_NAME = os.environ.get('SESSION_COOKIE_NAME', 'tp_session')
-    REMEMBER_COOKIE_NAME = os.environ.get('REMEMBER_COOKIE_NAME', 'tp_remember')
+    # Nombres de las cookies. Por defecto los de siempre (cambiarlos cierra todas las sesiones);
+    # en local, el .env usa tp_session/tp_remember para no chocar con T-Flow en localhost:5001.
+    SESSION_COOKIE_NAME = os.environ.get('SESSION_COOKIE_NAME', 'session')
+    REMEMBER_COOKIE_NAME = os.environ.get('REMEMBER_COOKIE_NAME', 'remember_token')
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = 'Lax'
     SESSION_COOKIE_SECURE = os.environ.get('SESSION_COOKIE_SECURE', 'False').lower() in ('true', '1', 't', 'yes')

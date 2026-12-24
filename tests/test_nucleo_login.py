@@ -168,9 +168,9 @@ def test_logout_sin_sesion_manda_al_login(client):
 
 def test_logout_borra_tambien_el_recordarme(client):
     client.post('/auth/login', data={'username': ADMIN[0], 'password': ADMIN[1], 'remember': 'on'})
-    assert client.get_cookie('tp_remember')
+    assert client.get_cookie('remember_token')
     client.post('/auth/logout')
-    assert not client.get_cookie('tp_remember')
+    assert not client.get_cookie('remember_token')
     assert not con_sesion(client)
 
 
@@ -179,7 +179,7 @@ def test_logout_borra_tambien_el_recordarme(client):
 def test_la_sesion_dura_hasta_cerrar_el_navegador(client):
     r = login(client, ADMIN)
     cookies = r.headers.getlist('Set-Cookie')
-    assert len(cookies) == 1 and cookies[0].startswith('tp_session=')
+    assert len(cookies) == 1 and cookies[0].startswith('session=')
     assert 'Expires' not in cookies[0] and 'Max-Age' not in cookies[0]
 
 
@@ -193,18 +193,18 @@ def test_la_sesion_caduca_a_los_31_dias(admin_client, avanzar_reloj):
 
 def test_usar_la_app_sin_cambiar_la_sesion_no_la_renueva(admin_client, avanzar_reloj):
     admin_client.get('/auth/profile')                 # consume el saludo pendiente
-    antes = admin_client.get_cookie('tp_session').value
+    antes = admin_client.get_cookie('session').value
     avanzar_reloj(20 * DIA)
     assert 'Set-Cookie' not in admin_client.get('/auth/profile').headers
-    assert admin_client.get_cookie('tp_session').value == antes
+    assert admin_client.get_cookie('session').value == antes
 
 
 def test_recordarme_abre_una_sesion_nueva(client, avanzar_reloj):
     r = client.post('/auth/login', data={
         'username': ADMIN[0], 'password': ADMIN[1], 'remember': 'on'})
-    recordar = next(c for c in r.headers.getlist('Set-Cookie') if c.startswith('tp_remember='))
+    recordar = next(c for c in r.headers.getlist('Set-Cookie') if c.startswith('remember_token='))
     assert 'Expires' in recordar and 'HttpOnly' in recordar and 'SameSite=Lax' in recordar
-    client.delete_cookie('tp_session')
+    client.delete_cookie('session')
     assert con_sesion(client)
     with client.session_transaction() as s:
         assert s['_fresh'] is False                   # entró por la cookie, no por contraseña
@@ -214,7 +214,7 @@ def test_recordarme_abre_una_sesion_nueva(client, avanzar_reloj):
 
 def test_solo_recordarme_con_valor_on(client):
     client.post('/auth/login', data={'username': ADMIN[0], 'password': ADMIN[1], 'remember': '1'})
-    assert not client.get_cookie('tp_remember')
+    assert not client.get_cookie('remember_token')
 
 
 @pytest.mark.parametrize('cambio', ['desactivar', 'eliminar'])
@@ -291,13 +291,13 @@ def test_cambiar_contrasena_cierra_las_otras_sesiones(app, cambio):
     cambio(yo)
     assert con_sesion(yo)
     assert not con_sesion(otro)                       # ni con su cookie de recordarme
-    yo.delete_cookie('tp_session')
+    yo.delete_cookie('session')
     assert con_sesion(yo)                             # la suya se ha renovado
 
 
 def test_cambiar_contrasena_no_activa_recordarme(admin_client):
     cambiar(admin_client)
-    assert con_sesion(admin_client) and not admin_client.get_cookie('tp_remember')
+    assert con_sesion(admin_client) and not admin_client.get_cookie('remember_token')
 
 
 def test_resetear_la_contrasena_de_otro_cierra_sus_sesiones(app, admin_client, operario_client):
