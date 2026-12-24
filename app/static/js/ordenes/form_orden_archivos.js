@@ -124,6 +124,7 @@
         };
     }
 
+    var RESTAURANDO = false;
     function restoreEdit(){
         for (var i=0;i<LINEAS_EDIT.length;i++){
             var e = LINEAS_EDIT[i];
@@ -137,7 +138,9 @@
                 }
                 if (has){
                     sel.value = String(e.pid);
-                    sel.dispatchEvent(new Event('change', { bubbles:true }));
+                    RESTAURANDO = true;
+                    try { sel.dispatchEvent(new Event('change', { bubbles:true })); }
+                    finally { RESTAURANDO = false; }
                 }
             }
         }
@@ -561,6 +564,15 @@
         if(e.target.matches && e.target.matches(REL)) schedule(ownerSelect(e.target));
     },true);
     document.addEventListener('change',function(e){
+        // Si el usuario cambia el material de una línea ya guardada, se recuerda su
+        // elección: si no, restoreEdit() volvía a poner el material original en cuanto
+        // el DOM cambiaba y no se podía cambiar el material en "editar orden".
+        // (El desplegable personalizado cs-select lanza el change por código, así que no
+        // sirve e.isTrusted: se ignoran solo los change que lanza el propio restoreEdit.)
+        if(!RESTAURANDO && e.target.matches && e.target.matches('select[name^="producto_"]')){
+            var ed=editData(e.target);
+            if(ed) ed.pid = e.target.value ? e.target.value : null;
+        }
         if(e.target.matches && e.target.matches(REL)) schedule(ownerSelect(e.target));
     },true);
 

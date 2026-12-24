@@ -340,7 +340,8 @@
                                                 data-formato="{{ p.formato or 'rollo' }}"
                                                 data-ancho-util-hoja="{{ p.ancho_util_hoja or 0.96 }}"
                                                 data-area-por-hoja="{{ p.area_por_hoja or 0.44 }}"
-                                                {{ p.gap_panno_cm or 6.5 }}>
+                                                data-gap="{{ p.gap_panno_cm or 6.5 }}"
+                                                {% if archivo.producto_id == p.id %}selected{% endif %}>
                                             {{ p.nombre }} (stock: {{ p.stock }})
                                         </option>
                                         {% endfor %}
