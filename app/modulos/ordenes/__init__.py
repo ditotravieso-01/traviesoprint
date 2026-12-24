@@ -1203,7 +1203,10 @@ def edit_order(order_id):
                     mesa_nuevo != params.get('mesa', False) or
                     girar_nuevo != params.get('girar', False) or
                     auto_girar_nuevo != params.get('auto_girar', True) or
-                    centrar_nuevo != params.get('centrar', True)
+                    centrar_nuevo != params.get('centrar', True) or
+                    # Antes, cambiar solo el ancho útil no recalculaba la línea.
+                    (ancho_util_override is not None and
+                     abs(ancho_util_override - float(params.get('ancho_util_usado') or 0)) > 0.0005)
                 )
                 if cambio_significativo:
                     _retirar_material_de_linea(order, archivo)
