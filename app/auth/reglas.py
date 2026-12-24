@@ -3,7 +3,7 @@
 Las usan las rutas de app/auth/__init__.py (login, perfil propio y administración de usuarios).
 """
 from urllib.parse import urlparse
-from flask import request, flash
+from flask import request, flash, current_app
 from flask_login import login_user, current_user
 from app.models import Permiso, User
 from app.decorators import user_has_perm
@@ -57,7 +57,7 @@ def _rechaza_dar_mas_permisos(role):
 
 def _renovar_sesion():
     """Tras cambiar la contraseña propia, mantiene abierta solo la sesión actual."""
-    login_user(current_user._get_current_object(), remember='remember_token' in request.cookies)
+    login_user(current_user._get_current_object(), remember=current_app.config.get('REMEMBER_COOKIE_NAME', 'remember_token') in request.cookies)
 
 
 def _next_seguro(next_page):
