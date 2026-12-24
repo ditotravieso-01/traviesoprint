@@ -1321,3 +1321,9 @@
     box-shadow:0 0 0 3px rgba(168,133,79,0.1);
     }
     .wl-nota-inline textarea::placeholder{color:#b8b8c0;font-weight:400;}
+
+/* En líneas de cartel, Cantidad y Unidad muestran "-": si el select nativo está
+   oculto, también se oculta su desplegable personalizado (antes seguía visible y
+   dejaba elegir aunque no sirviera de nada). */
+.cs-select-wrap:has(> select.cs-select-native[style*="display: none"]),
+.cs-select-wrap:has(> select.cs-select-native[style*="display:none"]) { display: none !important; }
