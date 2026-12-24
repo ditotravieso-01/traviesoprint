@@ -1021,7 +1021,7 @@
                         chartInstance.update();
                     }
 
-                    document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
+                    document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('es-ES');
                     document.getElementById('pollingIcon').parentElement.style.color = '#10b981';
                 } catch (e) {
                     console.error('Error actualizando el DOM del dashboard:', e);
@@ -1090,7 +1090,9 @@
             });
         }
         const entregadas = ordenesCache.filter(o => o.column === 'entregados');
-        document.getElementById('resultCount').textContent = `(${filtradas.length} activas, ${entregadas.length} entregadas)`;
+        // El total ya sale en la cabecera: aquí solo se muestra si hay un filtro activo.
+        const totalActivas = ordenesCache.length - entregadas.length;
+        document.getElementById('resultCount').textContent = filtradas.length !== totalActivas ? `(${filtradas.length} de ${totalActivas} activas)` : '';
 
         const agrupadas = {};
         columnasInfo.filter(c => c.id !== 'entregados').forEach(c => agrupadas[c.id] = []);
@@ -1457,7 +1459,9 @@
                 const lineasHtml = (data.archivos || []).map(a => {
                     const estado = a.estado_linea || 'pendiente';
                     const chips = [];
-                    chips.push(`<span class="wl-panel-chip ${estado}">${estado}</span>`);
+                    const ESTADO_TXT = { 'pendiente': 'Pendiente', 'en-proceso': 'En proceso', 'listo': 'Listo', 'bloqueado': 'Bloqueado' };
+                    chips.push(`<span class="wl-panel-chip ${estado}">${ESTADO_TXT[estado] || estado}</span>`);
+                    if (a.es_uvj) chips.push('<span class="wl-panel-chip uvj" title="Impresión UVJ">UVJ</span>');
                     if (a.es_manual) chips.push('<span class="wl-panel-chip manual">manual</span>');
                     if (a.prioridad_linea === 'urgente') chips.push('<span class="wl-panel-chip urg">urgente</span>');
                     if (a.prioridad_linea === 'critica') chips.push('<span class="wl-panel-chip crit">crítica</span>');

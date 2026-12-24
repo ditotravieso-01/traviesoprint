@@ -1327,3 +1327,39 @@
    dejaba elegir aunque no sirviera de nada). */
 .cs-select-wrap:has(> select.cs-select-native[style*="display: none"]),
 .cs-select-wrap:has(> select.cs-select-native[style*="display:none"]) { display: none !important; }
+
+/* ============ LÍNEA DE TRABAJO: filas uniformes, nota plegable y marca UVJ ============ */
+.lineas-table thead th:nth-child(1) { width: 30% !important; }
+.lineas-table thead th:nth-child(2) { width: 24% !important; }
+.lineas-table thead th:nth-child(3) { width: 10% !important; }
+.lineas-table thead th:nth-child(4) { width: 13% !important; }
+.lineas-table thead th:nth-child(5) { width: 15% !important; }
+.lineas-table thead th:nth-child(6) { width: 8% !important; }
+.lineas-table tr.linea-fila > td { vertical-align: top; }
+.lineas-table tr.linea-fila > td:not(:first-child) { padding-top: 14px; }
+.linea-extras { display: flex; align-items: center; gap: 8px; margin-top: 6px; min-width: 0; }
+.linea-nota-btn {
+    display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%;
+    padding: 3px 9px; border: 1px dashed #ddd5c8; border-radius: 999px; background: transparent;
+    font: 600 11px 'Inter', sans-serif; color: #a8854f; cursor: pointer;
+}
+.linea-nota-btn svg { width: 12px; height: 12px; flex-shrink: 0; }
+.linea-nota-btn .linea-nota-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linea-nota-btn.tiene-nota { border-style: solid; background: #faf6f0; color: #78350f; }
+.linea-nota-btn[aria-expanded="true"] { border-color: #a8854f; }
+.linea-uvj {
+    display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; margin-left: auto;
+    font: 700 11px 'Inter', sans-serif; color: #4c1d95; cursor: pointer; white-space: nowrap;
+}
+.lineas-table .linea-uvj input[type="checkbox"] { width: 14px; height: 14px; margin: 0; accent-color: #7c3aed; }
+.linea-nota-panel[hidden] { display: none !important; }
+.lineas-table { table-layout: fixed; }
+.linea-nota-btn { flex: 0 1 auto; }
+
+/* Barra superior de editar/nueva orden: progreso a la izquierda, botones a la derecha. */
+.form-actions-bar .wl-progreso { flex: 1 1 260px; min-width: 0; }
+/* Móvil: separación entre filas de campos (la fecha quedaba pegada al cliente) y campo de cliente a la altura de los demás. */
+@media (max-width: 768px) {
+    .form-grid-2 + .form-grid-2, .form-grid-2 + .form-group, .form-group + .form-grid-2 { margin-top: 14px; }
+    .client-input-shell { min-height: 46px; }
+}

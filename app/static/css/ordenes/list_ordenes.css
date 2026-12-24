@@ -286,7 +286,7 @@
         border-radius: 30px;
         font-weight: 600;
         font-size: 11px;
-        text-transform: capitalize;
+        text-transform: none;
         letter-spacing: 0.3px;
     }
     .status-badge .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
@@ -1160,3 +1160,7 @@
         margin-left: 4px;
         margin-top: 3px;
     }
+
+/* Número de orden largo: se parte en vez de pisar la etiqueta de prioridad. */
+.kanban-card .header > div:first-child { min-width: 0; flex: 1 1 auto; }
+.kanban-card .order-num { overflow-wrap: anywhere; }

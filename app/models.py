@@ -364,6 +364,14 @@ class ArchivoAdjunto(db.Model):
             'parametros_etiqueta': self.parametros_etiqueta
         }
 
+    @property
+    def es_uvj(self):
+        """Impresión UVJ: marcada a mano en la línea o por el material (papel adhesivo por hojas)."""
+        if self.impresion_tipo == 'uvj':
+            return True
+        p = self.get_parametros_etiqueta() if self.parametros_etiqueta else None
+        return bool(p and (p.get('impresion_tipo') == 'uvj' or p.get('hojas_necesarias')))
+
     def get_parametros_etiqueta(self):
         return json.loads(self.parametros_etiqueta) if self.parametros_etiqueta else None
 

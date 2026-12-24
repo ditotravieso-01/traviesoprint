@@ -97,7 +97,7 @@
             {% set columna = order.column or 'pendiente' %}
             {% set estado_nombre = columnas_nombres.get(columna, columna) %}
             {% set clase_estado = 'status-' + columna.replace('_', '-') %}
-            <span class="badge-status {{ clase_estado }}"><span class="dot"></span> {{ estado_nombre }}</span>
+            <span class="badge-status {{ clase_estado }}"><span class="dot"></span> {{ estado_nombre|capitalize }}</span>
             {% set ns_wl = namespace(listo=0, total=0) %}
             {% for a in order.archivos %}
             {% set ns_wl.total = ns_wl.total + 1 %}
@@ -248,7 +248,7 @@
                     </svg>
                 </span>
                 <span class="meta-lbl">Tipo de proyecto</span>
-                <span class="meta-val">{{ order.tipo_proyecto or 'grafica' }}</span>
+                <span class="meta-val">{{ {'grafica': 'Gráfica', 'produccion': 'Producción', 'mixto': 'Mixto', 'otro': 'Otro'}.get(order.tipo_proyecto or 'grafica', order.tipo_proyecto) }}</span>
             </div>
             {% if order.creado_por_odoo %}
             <div class="meta-item">
@@ -512,7 +512,9 @@
                         </div>
                     </div>
                     <span class="wl-info-linea">
-                    <span class="wl-chip {{ archivo.get_estado_linea() }}">{{ archivo.get_estado_linea() }}</span>
+                    {% set _est = archivo.get_estado_linea() %}
+                    <span class="wl-chip {{ _est }}">{{ {'pendiente': 'Pendiente', 'en-proceso': 'En proceso', 'listo': 'Listo'}.get(_est, _est) }}</span>
+                    {% if archivo.es_uvj %}<span class="wl-chip uvj" title="Impresión UVJ">UVJ</span>{% endif %}
                     {% if archivo.es_manual %}<span class="wl-chip manual">manual</span>{% endif %}
                     {% if archivo.prioridad_linea in ('urgente','critica') %}<span class="wl-chip pri-{{ archivo.prioridad_linea }}">{{ archivo.prioridad_linea }}</span>{% endif %}
                     {% if archivo.nota_linea %}<span class="wl-chip wl-chip-nota" title="Esta línea tiene nota del operario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>nota</span>{% endif %}

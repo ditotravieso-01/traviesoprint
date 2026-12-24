@@ -39,6 +39,7 @@
     .wl-panel-linea .wl-panel-chip.en-proceso{background:#fef3c7;color:#92400e;}
     .wl-panel-linea .wl-panel-chip.listo{background:#d1fae5;color:#065f46;}
     .wl-panel-linea .wl-panel-chip.manual{background:#ede9fe;color:#5b21b6;}
+    .wl-panel-linea .wl-panel-chip.uvj{background:#ede9fe;color:#4c1d95;}
     .wl-panel-linea .wl-panel-chip.urg{background:#fee2e2;color:#991b1b;}
     .wl-panel-linea .wl-panel-chip.crit{background:#7f1d1d;color:#fff;}
     .wl-panel-linea .wl-panel-nota{

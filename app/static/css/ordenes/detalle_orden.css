@@ -130,7 +130,7 @@
         border-radius: 30px;
         font-weight: 700;
         font-size: 14px;
-        text-transform: capitalize;
+        text-transform: none;
         box-shadow: 0 2px 8px rgba(0,0,0,0.04);
     }
     .badge-status .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
@@ -1198,3 +1198,4 @@
     margin:0;font:500 13.5px 'Inter',sans-serif;color:#1c1c1e;line-height:1.55;
     white-space:pre-line;word-break:break-word;
     }
+.wl-chip.uvj{background:#ede9fe;color:#4c1d95;}

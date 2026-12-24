@@ -37,7 +37,6 @@ RUTAS_POR_TIPO = {
     'grafica':    ['pendiente', 'por-preparar', 'preparados', 'imprimir-hoy', 'impreso-corte', 'listo', 'entregados'],
     'produccion': ['pendiente', 'por-preparar', 'preparados', 'produccion', 'listo', 'entregados'],
     'mixto':      ['pendiente', 'por-preparar', 'preparados', 'imprimir-hoy', 'impreso-corte', 'produccion', 'listo', 'entregados'],
-    'otro':       ['pendiente', 'entregados'],
 }
 
 TIPO_PROYECTO_DEFAULT = 'grafica'
@@ -46,7 +45,6 @@ TIPO_PROYECTO_LABELS = {
     'grafica':    'Gráfica',
     'produccion': 'Producción',
     'mixto':      'Mixto',
-    'otro':       'Otro',
 }
 
 # Alias legacy — no usar en código nuevo.
@@ -54,7 +52,11 @@ DEFAULT_RUTAS = RUTAS_POR_TIPO
 
 
 def _normalizar_tipo_proyecto(valor):
-    """Devuelve un tipo válido o el default 'grafica'."""
+    """Devuelve un tipo válido o el default 'grafica'.
+
+    El tipo 'otro' (pendiente → entregados directo) se quitó el 24/12/2026:
+    las órdenes antiguas con ese tipo se tratan como 'grafica'.
+    """
     if valor in RUTAS_POR_TIPO:
         return valor
     return TIPO_PROYECTO_DEFAULT
@@ -225,6 +227,7 @@ def _order_to_dict(order):
             'area_m2': area,
             'estado_linea': a.get_estado_linea(),
             'nota_linea': a.nota_linea or '',
+            'es_uvj': a.es_uvj,
             'prioridad_linea': a.prioridad_linea or 'normal',
             'es_manual': bool(a.es_manual),
         })

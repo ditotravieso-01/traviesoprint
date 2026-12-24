@@ -1238,6 +1238,9 @@ function agregarLinea() {
         <td data-label="Nombre visible">
             <input type="hidden" name="fav_ids_new[]" value="">
             <input type="text" name="nombres_visibles[]" placeholder="Nombre visible">
+            <div class="linea-extras">
+                <label class="linea-uvj" title="Impresión UVJ"><input type="checkbox" name="uvj_nuevo[]" value="1"> UVJ</label>
+            </div>
         </td>
         <td data-label="Material (Producto)">
             <select name="productos_ids[]" class="producto-select">${prodOptions}</select>
@@ -2370,7 +2373,7 @@ document.addEventListener('DOMContentLoaded', function() {
             // Se añade un "0" oculto junto a cada casilla desmarcada para mantener la posición.
             orderForm.querySelectorAll('input.cb-cero').forEach(function(h) { h.remove(); });
             const NOMBRES_POSICIONALES = ['mesa_etiqueta[]', 'girar_etiqueta[]', 'auto_girar_etiqueta[]',
-                'centrar_etiqueta[]', 'girar_cartel[]', 'auto_girar_cartel[]', 'centrar_cartel[]'];
+                'centrar_etiqueta[]', 'girar_cartel[]', 'auto_girar_cartel[]', 'centrar_cartel[]', 'uvj_nuevo[]'];
             orderForm.querySelectorAll('input[type="checkbox"]').forEach(function(cb) {
                 if (cb.checked || cb.disabled || NOMBRES_POSICIONALES.indexOf(cb.name) === -1) return;
                 const h = document.createElement('input');
@@ -2522,3 +2525,22 @@ document.addEventListener('DOMContentLoaded', function() {
 
     actualizarTagCliente();
 })();
+
+// ============ NOTA POR LÍNEA: botón que abre/cierra la nota ============
+document.addEventListener('click', function(e) {
+    const btn = e.target.closest('.linea-nota-btn');
+    if (!btn) return;
+    const panel = btn.closest('td').querySelector('.linea-nota-panel');
+    if (!panel) return;
+    const abrir = panel.hidden;
+    panel.hidden = !abrir;
+    btn.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+    if (abrir) panel.querySelector('textarea').focus();
+});
+document.addEventListener('input', function(e) {
+    if (!e.target.matches('.linea-nota-panel textarea')) return;
+    const btn = e.target.closest('td').querySelector('.linea-nota-btn');
+    const txt = e.target.value.trim();
+    btn.classList.toggle('tiene-nota', !!txt);
+    btn.querySelector('.linea-nota-txt').textContent = txt || 'Nota';
+});

@@ -220,6 +220,8 @@
     }
 
     @page { margin: 14mm 16mm; }
+    .uvj-pdf{display:inline-block;padding:1px 5px;border:1px solid #4c1d95;border-radius:3px;font-size:8px;font-weight:700;color:#4c1d95;}
+    .nota-pdf{font-size:8px;color:#78350f;margin-top:2px;}
 </style>
 </head>
 <body>
@@ -317,7 +319,7 @@
             {% set params = archivo.get_parametros_etiqueta() if archivo.parametros_etiqueta else None %}
             {% set tipo = params.tipo if (params and params.tipo is defined) else ('etiqueta' if params else 'otros') %}
             <tr>
-                <td class="nombre">{{ archivo.nombre_visible }}</td>
+                <td class="nombre">{{ archivo.nombre_visible }}{% if archivo.es_uvj %} <span class="uvj-pdf">UVJ</span>{% endif %}{% if archivo.nota_linea %}<div class="nota-pdf">Nota: {{ archivo.nota_linea }}</div>{% endif %}</td>
                 <td class="material">{{ archivo.material or '—' }}</td>
                 <td class="cant">
                     {{ archivo.cantidad|round(2) if archivo.cantidad is not none else '—' }}

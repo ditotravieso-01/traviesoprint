@@ -939,7 +939,7 @@ def create_order():
             column='pendiente', entrada_ok=False, created_by_id=current_user.id
         )
         order.set_servicios(servicios)
-        order.ruta = tipo_proyecto if tipo_proyecto in ('grafica', 'produccion', 'mixto', 'otro') else 'grafica'
+        order.ruta = tipo_proyecto if tipo_proyecto in ('grafica', 'produccion', 'mixto') else 'grafica'
         order.add_history(f'Creada por {current_user.username}')
         db.session.add(order)
         db.session.flush()
@@ -967,6 +967,7 @@ def create_order():
         precio_impresion_cartel_list = request.form.getlist('precio_impresion_cartel[]')
         precio_merma_cartel_list = request.form.getlist('precio_merma_cartel[]')
         tipo_material_cartel_list = request.form.getlist('tipo_material_cartel[]')
+        uvj_nuevo_list = request.form.getlist('uvj_nuevo[]')
         for i, nombre_visible in enumerate(nombres_visibles):
             if not nombre_visible.strip(): continue
             producto_id = int(productos_ids[i]) if i < len(productos_ids) and productos_ids[i] else None
@@ -1015,6 +1016,7 @@ def create_order():
                     db.session.rollback()
                     context = _get_form_context(form_data=request.form, edit=False, order=None)
                     return render_template('form_orden.html', **context)
+                adjunto.impresion_tipo = 'uvj' if i < len(uvj_nuevo_list) and uvj_nuevo_list[i] == '1' else 'normal'
                 db.session.add(adjunto)
                 db.session.add(op)
                 db.session.add(mov)
@@ -1064,6 +1066,7 @@ def create_order():
                     db.session.rollback()
                     context = _get_form_context(form_data=request.form, edit=False, order=None)
                     return render_template('form_orden.html', **context)
+                adjunto.impresion_tipo = 'uvj' if i < len(uvj_nuevo_list) and uvj_nuevo_list[i] == '1' else 'normal'
                 db.session.add(adjunto)
                 db.session.add(op)
                 db.session.add(mov)
@@ -1075,6 +1078,7 @@ def create_order():
                     ruta=None, cantidad=cantidad_original if cantidad_original else None,
                     unidad=unidad, producto_id=producto.id if producto else None
                 )
+                adjunto.impresion_tipo = 'uvj' if i < len(uvj_nuevo_list) and uvj_nuevo_list[i] == '1' else 'normal'
                 db.session.add(adjunto)
         usuarios_ids = []
         usuarios_notificar = request.form.getlist('usuarios_notificar[]')
@@ -1168,6 +1172,8 @@ def edit_order(order_id):
             # ===== Nota por línea (Parte 35) =====
             nota = (request.form.get(f'nota_linea_{archivo_id}') or '').strip()
             archivo.nota_linea = nota if nota else None
+            # Marca de impresión UVJ (con papel adhesivo ya va incluida por el material).
+            archivo.impresion_tipo = 'uvj' if '1' in request.form.getlist(f'uvj_{archivo_id}') else 'normal'
             nombre_visible = request.form.get(f'nombre_visible_{archivo_id}', '').strip()
             cantidad_str = request.form.get(f'cantidad_{archivo_id}', '')
             unidad = request.form.get(f'unidad_{archivo_id}', 'm2')
@@ -1347,6 +1353,7 @@ def edit_order(order_id):
         precio_impresion_cartel_list = request.form.getlist('precio_impresion_cartel[]')
         precio_merma_cartel_list = request.form.getlist('precio_merma_cartel[]')
         tipo_material_cartel_list = request.form.getlist('tipo_material_cartel[]')
+        uvj_nuevo_list = request.form.getlist('uvj_nuevo[]')
         for i, nombre_visible in enumerate(nombres_visibles):
             if not nombre_visible.strip(): continue
             producto_id = int(productos_ids[i]) if i < len(productos_ids) and productos_ids[i] else None
@@ -1394,6 +1401,7 @@ def edit_order(order_id):
                     db.session.rollback()
                     context = _get_form_context(form_data=request.form, edit=True, order=order)
                     return render_template('form_orden.html', **context)
+                adjunto.impresion_tipo = 'uvj' if i < len(uvj_nuevo_list) and uvj_nuevo_list[i] == '1' else 'normal'
                 db.session.add(adjunto)
                 db.session.add(op)
                 db.session.add(mov)
@@ -1443,6 +1451,7 @@ def edit_order(order_id):
                     db.session.rollback()
                     context = _get_form_context(form_data=request.form, edit=True, order=order)
                     return render_template('form_orden.html', **context)
+                adjunto.impresion_tipo = 'uvj' if i < len(uvj_nuevo_list) and uvj_nuevo_list[i] == '1' else 'normal'
                 db.session.add(adjunto)
                 db.session.add(op)
                 db.session.add(mov)
@@ -1454,6 +1463,7 @@ def edit_order(order_id):
                     ruta=None, cantidad=cantidad_original if cantidad_original else None,
                     unidad=unidad, producto_id=producto.id if producto else None
                 )
+                adjunto.impresion_tipo = 'uvj' if i < len(uvj_nuevo_list) and uvj_nuevo_list[i] == '1' else 'normal'
                 db.session.add(adjunto)
         order.add_history(f'Editada por {current_user.username}')
         if order.requiere_revision and len(order.archivos) > 0:
@@ -1823,6 +1833,7 @@ def detalle_json(order_id):
             # ===== Workflow por líneas (Parte 35) =====
             'estado_linea': a.get_estado_linea(),
             'nota_linea': a.nota_linea or '',
+            'es_uvj': a.es_uvj,
             'prioridad_linea': a.prioridad_linea or 'normal',
             'es_manual': bool(a.es_manual),
             # ============================================

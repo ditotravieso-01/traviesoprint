@@ -35,17 +35,8 @@
 <div class="form-container">
 
     <div class="form-actions-bar">
-        <div class="actions-left">
-            <div class="bar-label">
-                {{ 'Editar orden' if edit else 'Nueva orden' }}
-                {% if edit and order %}
-                <span class="bar-sub">{{ order.order_num or 'Sin número' }}</span>
-                {% else %}
-                <span class="bar-sub">Completa los datos para crear</span>
-                {% endif %}
-            </div>
-        </div>
-        </div>
+        {# El título ya sale en la cabecera de la página; antes se repetía aquí y un </div> de más
+           dejaba el progreso y los botones fuera de la barra. #}
         {% if edit and order %}
         {% set ns_wl = namespace(listo=0, total=0) %}
         {% for a in order.archivos %}
@@ -223,14 +214,13 @@
                         <label><input type="radio" name="tipo_proyecto" value="grafica" {% if not form_data or form_data.tipo_proyecto == 'grafica' %}checked{% endif %}> Gráfica</label>
                         <label><input type="radio" name="tipo_proyecto" value="produccion" {% if form_data and form_data.tipo_proyecto == 'produccion' %}checked{% endif %}> Producción</label>
                         <label><input type="radio" name="tipo_proyecto" value="mixto" {% if form_data and form_data.tipo_proyecto == 'mixto' %}checked{% endif %}> Mixto</label>
-                        <label><input type="radio" name="tipo_proyecto" value="otro" {% if form_data and form_data.tipo_proyecto == 'otro' %}checked{% endif %}> Otro</label>
                     </div>
                 </div>
                 <div class="form-group">
                     <label>Prioridad</label>
                     <div class="checkbox-grid">
-                        <label><input type="radio" name="priority" value="urgente" {% if form_data and form_data.priority == 'urgente' %}checked{% endif %}> Urgente</label>
                         <label><input type="radio" name="priority" value="normal" {% if not form_data or form_data.priority == 'normal' %}checked{% endif %}> Normal</label>
+                        <label><input type="radio" name="priority" value="urgente" {% if form_data and form_data.priority == 'urgente' %}checked{% endif %}> Urgente</label>
                         <label><input type="radio" name="priority" value="critica" {% if form_data and form_data.priority == 'critica' %}checked{% endif %}> Crítica</label>
                     </div>
                 </div>
@@ -322,13 +312,20 @@
                                         <input type="hidden" name="fav_id_{{ archivo.id }}" value="{{ params.fav_id }}">
                                     {% endif %}
                                     <input type="text" name="nombre_visible_{{ archivo.id }}" value="{{ archivo.nombre_visible }}" placeholder="Nombre visible">
-                                    <div class="wl-nota-inline">
-                                    <label class="wl-nota-label">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-                                    Nota
-                                    </label>
+                                    <div class="linea-extras">
+                                        <button type="button" class="linea-nota-btn{% if archivo.nota_linea %} tiene-nota{% endif %}" aria-expanded="false" title="Nota de la línea">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                                            <span class="linea-nota-txt">{{ archivo.nota_linea if archivo.nota_linea else 'Nota' }}</span>
+                                        </button>
+                                        <label class="linea-uvj" title="Impresión UVJ{% if archivo.es_uvj and archivo.impresion_tipo != 'uvj' %} (incluida por el material){% endif %}">
+                                            <input type="hidden" name="uvj_{{ archivo.id }}" value="0">
+                                            <input type="checkbox" name="uvj_{{ archivo.id }}" value="1" {% if archivo.es_uvj %}checked{% endif %}> UVJ
+                                        </label>
+                                    </div>
+                                    <div class="wl-nota-inline linea-nota-panel" hidden>
                                     <textarea name="nota_linea_{{ archivo.id }}" rows="2" placeholder="Ej: falta archivo, confirmar color, entregar en 2 tandas...">{{ archivo.nota_linea or '' }}</textarea>
-                                    </div>                                    </td>
+                                    </div>
+                                </td>
                                     
                                 <td data-label="Material (Producto)">
                                     <select name="producto_{{ archivo.id }}" class="producto-select-edit" data-archivo-id="{{ archivo.id }}">

@@ -405,7 +405,7 @@
                             {% set columna = order.column or 'pendiente' %}
                             {% set estado_nombre = columnas_nombres.get(columna, columna) %}
                             {% set clase_estado = 'status-' + columna.replace('_', '-') %}
-                            <span class="status-badge {{ clase_estado }}"><span class="dot"></span> {{ estado_nombre }}</span>
+                            <span class="status-badge {{ clase_estado }}"><span class="dot"></span> {{ estado_nombre|capitalize }}</span>
                         </td>
                         <td>
                             <div style="display:flex; gap:4px; flex-wrap:wrap; align-items:center;">
@@ -519,7 +519,7 @@
                     <span class="badge-prioridad {{ order.priority or 'normal' }}">{{ order.priority or 'normal' }}</span>
                 </div>
                 <div class="sub">
-                    <span class="highlight">{{ order.archivos|length }}</span> líneas
+                    <span class="highlight">{{ order.archivos|length }}</span> {{ 'línea' if order.archivos|length == 1 else 'líneas' }}
                     {% set tipos = order.get_tipos_archivos() %}
                     {% if tipos %}
                         ·
@@ -576,7 +576,7 @@
                 <div style="margin: 4px 0;">
                     {% set estado_nombre = columnas_nombres.get(columna, columna) %}
                     {% set clase_estado = 'status-' + columna.replace('_', '-') %}
-                    <span class="status-badge {{ clase_estado }}"><span class="dot"></span> {{ estado_nombre }}</span>
+                    <span class="status-badge {{ clase_estado }}"><span class="dot"></span> {{ estado_nombre|capitalize }}</span>
                 </div>
                 <div class="actions">
                     <a href="{{ url_for('ordenes.detalle_order', order_id=order.id) }}" class="btn btn-outline" title="Ver detalle">
