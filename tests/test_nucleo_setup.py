@@ -126,7 +126,7 @@ def test_paso2_rechazado(nueva, client, crear_usuario, mensajes, datos, mensaje)
 def test_la_contrasena_del_admin_no_viaja_legible_en_la_cookie(nueva, client):
     client.post('/setup/paso1', data=EMPRESA)
     client.post('/setup/paso2', data=JEFE)
-    datos = client.get_cookie('session').value
+    datos = client.get_cookie('tp_session').value
     comprimida = datos.startswith('.')
     datos = datos.lstrip('.').split('.')[0]
     crudo = base64.urlsafe_b64decode(datos + '=' * (-len(datos) % 4))

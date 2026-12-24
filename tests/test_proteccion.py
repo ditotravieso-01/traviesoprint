@@ -26,7 +26,7 @@ def test_cookie_recordarme(app, client, proto, segura):
     r = client.post('/auth/login', headers={'X-Forwarded-Proto': proto}, data={
         'username': ADMIN[0], 'password': ADMIN[1], 'remember': 'on'})
     cookies = r.headers.getlist('Set-Cookie')
-    assert any(c.startswith('remember_token=') for c in cookies)
+    assert any(c.startswith('tp_remember=') for c in cookies)
     for c in cookies:
         assert c.count('Secure') == (1 if segura else 0)
 
