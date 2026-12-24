@@ -49,6 +49,18 @@ def _sanitize_order_num(value):
     if not s or s.lower() == 'none': return None
     return s
 
+def _num_form(texto, defecto):
+    """Número de un campo del formulario; acepta coma decimal. Vacío o inválido: defecto."""
+    texto = (texto or '').strip().replace(',', '.')
+    if not texto:
+        return defecto
+    try:
+        valor = float(texto)
+    except ValueError:
+        return defecto
+    return valor if math.isfinite(valor) else defecto
+
+
 def validar_lineas_trabajo(form, edit=False):
     errores = []
     nombres = form.getlist('nombres_visibles[]')
@@ -56,8 +68,13 @@ def validar_lineas_trabajo(form, edit=False):
     cantidades = form.getlist('cantidades[]')
     unidades = form.getlist('unidades[]')
     proyectos = form.getlist('proyecto_linea[]')
+    # En pantalla van primero las líneas ya guardadas y después las nuevas.
+    guardadas = 0
+    if edit:
+        _elim = set(form.getlist('eliminar_archivos[]'))
+        guardadas = len([a for a in form.getlist('archivo_ids[]') if a not in _elim])
     for i, nombre in enumerate(nombres):
-        num = i + 1
+        num = guardadas + i + 1
         faltantes = []
         if not (nombre or '').strip(): faltantes.append('Nombre visible')
         producto = productos[i].strip() if i < len(productos) else ''
@@ -68,9 +85,7 @@ def validar_lineas_trabajo(form, edit=False):
             cantidad = cantidades[i].strip() if i < len(cantidades) else ''
             if not cantidad: faltantes.append('Cantidad')
             else:
-                try:
-                    if float(cantidad) <= 0: faltantes.append('Cantidad')
-                except ValueError: faltantes.append('Cantidad')
+                if (_num_form(cantidad, 0) or 0) <= 0: faltantes.append('Cantidad')
             unidad = unidades[i].strip() if i < len(unidades) else ''
             if not unidad: faltantes.append('Unidad')
         if faltantes: errores.append((num, faltantes))
@@ -78,10 +93,10 @@ def validar_lineas_trabajo(form, edit=False):
         from app.models import ArchivoAdjunto as _AA
         archivo_ids = form.getlist('archivo_ids[]')
         ids_a_eliminar = set(form.getlist('eliminar_archivos[]'))
-        offset = len(nombres)
-        for i, archivo_id in enumerate(archivo_ids):
+        num = 0
+        for archivo_id in archivo_ids:
             if archivo_id in ids_a_eliminar: continue
-            num = offset + i + 1
+            num += 1
             faltantes = []
             nombre = form.get(f'nombre_visible_{archivo_id}', '').strip()
             if not nombre: faltantes.append('Nombre visible')
@@ -98,13 +113,11 @@ def validar_lineas_trabajo(form, edit=False):
                 cantidad = form.get(f'cantidad_{archivo_id}', '').strip()
                 if not cantidad: faltantes.append('Cantidad')
                 else:
-                    try:
-                        if float(cantidad) <= 0: faltantes.append('Cantidad')
-                    except ValueError: faltantes.append('Cantidad')
+                    if (_num_form(cantidad, 0) or 0) <= 0: faltantes.append('Cantidad')
                 unidad = form.get(f'unidad_{archivo_id}', '').strip()
                 if not unidad: faltantes.append('Unidad')
             if faltantes: errores.append((num, faltantes))
-    return errores
+    return sorted(errores)
 
 def _extraer_fav_id(form_data, key, default=None):
     raw = (form_data or '').strip() if isinstance(form_data, str) else ''
@@ -959,10 +972,7 @@ def create_order():
             producto_id = int(productos_ids[i]) if i < len(productos_ids) and productos_ids[i] else None
             cantidad_str = cantidades[i] if i < len(cantidades) else ''
             unidad = unidades[i] if i < len(unidades) else 'm2'
-            cantidad_original = None
-            if cantidad_str.strip():
-                try: cantidad_original = float(cantidad_str)
-                except ValueError: cantidad_original = None
+            cantidad_original = _num_form(cantidad_str, None)
             proyecto_linea = proyectos_linea[i] if i < len(proyectos_linea) else 'otros'
             producto = Producto.query.get(producto_id) if producto_id else None
             fav_id = None
@@ -1165,8 +1175,7 @@ def edit_order(order_id):
             producto_nuevo = Producto.query.get(producto_id_nuevo) if producto_id_nuevo else None
             cantidad_original = None
             if cantidad_str:
-                try: cantidad_original = float(cantidad_str)
-                except ValueError: cantidad_original = None
+                cantidad_original = _num_form(cantidad_str, None)
             fav_id_raw = request.form.get(f'fav_id_{archivo_id}', '').strip()
             fav_id_edit = None
             if fav_id_raw:
@@ -1185,8 +1194,9 @@ def edit_order(order_id):
                 if override_etiq_idx < len(precio_etiqueta_edit_list) and precio_etiqueta_edit_list[override_etiq_idx]:
                     try: precio_editado = float(precio_etiqueta_edit_list[override_etiq_idx].replace(',', '.'))
                     except (ValueError, TypeError): pass
-                ancho_nuevo = request.form.get(f'ancho_etiqueta_edit_{archivo_id}', type=float, default=params.get('ancho', 10))
-                alto_nuevo = request.form.get(f'alto_etiqueta_edit_{archivo_id}', type=float, default=params.get('alto', 10))
+                # Acepta coma decimal (1,69); antes se ignoraba y quedaba la medida vieja.
+                ancho_nuevo = _num_form(request.form.get(f'ancho_etiqueta_edit_{archivo_id}'), params.get('ancho', 10))
+                alto_nuevo = _num_form(request.form.get(f'alto_etiqueta_edit_{archivo_id}'), params.get('alto', 10))
                 mesa_nuevo = '1' in request.form.getlist(f'mesa_etiqueta_edit_{archivo_id}')
                 girar_nuevo = '1' in request.form.getlist(f'girar_etiqueta_edit_{archivo_id}')
                 auto_girar_nuevo = '1' in request.form.getlist(f'auto_girar_etiqueta_edit_{archivo_id}')
@@ -1342,10 +1352,7 @@ def edit_order(order_id):
             producto_id = int(productos_ids[i]) if i < len(productos_ids) and productos_ids[i] else None
             cantidad_str = cantidades[i] if i < len(cantidades) else ''
             unidad = unidades[i] if i < len(unidades) else 'm2'
-            cantidad_original = None
-            if cantidad_str.strip():
-                try: cantidad_original = float(cantidad_str)
-                except ValueError: cantidad_original = None
+            cantidad_original = _num_form(cantidad_str, None)
             proyecto_linea = proyectos_linea[i] if i < len(proyectos_linea) else 'otros'
             producto = Producto.query.get(producto_id) if producto_id else None
             fav_id = None
